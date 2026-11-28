@@ -1,7 +1,7 @@
 {
-  "sourceState": "committed local backend Refactor-2; not pushed",
+  "sourceState": "backend Refactor-2 committed locally: G3-03 durable OTP; forgot-password 400/503; not pushed",
   "repository": "supportflow-ai/ai-it-service-desk",
-  "baseCommit": "afc0e965bae73111c72d9946336078e8923742b5",
+  "baseCommit": "7bafb643652c9e8455b3b35a6e1a5ea113b09893",
   "path": "contracts/backend/openapi-baseline.json",
-  "sha256": "51ff60a25a0dd6672bb3a32944b7470285d4e1f00c5bc7a5deda10bbd547516d"
+  "sha256": "8cb0b1494552431d224002328570c873c3fd311b608ea58fbb37f37cb4b2e660"
 }
