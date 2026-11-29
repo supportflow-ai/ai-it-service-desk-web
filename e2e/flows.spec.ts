@@ -174,3 +174,12 @@ test('a signed-in requester at / sees the overview, not the landing page', async
   await expect(page.getByText('Chờ tiếp nhận')).toBeVisible();
   expect(api.requests).toContain('GET /api/auth/me');
 });
+
+test('keeps the landing header at the top while scrolling', async ({ page }) => {
+  await page.goto('/');
+  const header = page.getByRole('banner');
+  await expect(header).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 500));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(500);
+  await expect.poll(async () => (await header.boundingBox())?.y).toBe(0);
+});
