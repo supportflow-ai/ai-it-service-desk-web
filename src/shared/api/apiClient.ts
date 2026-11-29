@@ -23,10 +23,47 @@ export interface ApiConfiguration {
   onUnauthorized: (token: string, version: number) => void;
   onTokenRefreshed?: (token: string, refreshToken?: string) => void;
   refreshAccessToken?: (refreshToken: string) => Promise<RefreshedTokens | null>;
+  /** Reloads the stored tokens, which another tab may have renewed meanwhile. */
+  syncSession?: () => void;
 }
 
 let configuration: ApiConfiguration | undefined;
 let refreshPromise: Promise<string | null> | null = null;
+
+const REFRESH_LOCK = 'supportflow-session-refresh';
+
+/**
+ * The backend rotates refresh tokens and revokes the whole session when a used one comes back, so
+ * tabs sharing the stored token must not refresh at the same time. Web Locks queue them across tabs;
+ * without that API (old browsers, jsdom) only this tab is serialized, by `refreshPromise`.
+ */
+function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
+  return locks ? locks.request(REFRESH_LOCK, task) : task();
+}
+
+/** A token to retry with, or null when the session cannot be renewed. */
+function renewSession(rejectedToken: string): Promise<string | null> {
+  refreshPromise ??= withRefreshLock(async () => {
+    if (!configuration?.refreshAccessToken || !configuration.getRefreshToken) return null;
+    configuration.syncSession?.();
+    // A session without a refresh token cannot be renewed: the 401 stands (and is ignored if the session moved on).
+    const refreshToken = configuration.getRefreshToken();
+    if (!refreshToken) return null;
+    // Already renewed, by another tab or by a refresh that finished after this request was sent.
+    const current = configuration.getAccessToken();
+    if (current && current !== rejectedToken) return current;
+    const result = await configuration.refreshAccessToken(refreshToken);
+    if (!result?.token) return null;
+    configuration.onTokenRefreshed?.(result.token, result.refreshToken);
+    return result.token;
+  })
+    .catch(() => null)
+    .finally(() => {
+      refreshPromise = null;
+    });
+  return refreshPromise;
+}
 
 export const apiClient = axios.create({ headers: { 'Content-Type': 'application/json' } });
 
@@ -40,6 +77,7 @@ export function configureApiClient(options: Partial<ApiConfiguration>) {
     onUnauthorized: options.onUnauthorized ?? configuration?.onUnauthorized ?? (() => {}),
     onTokenRefreshed: options.onTokenRefreshed ?? configuration?.onTokenRefreshed,
     refreshAccessToken: options.refreshAccessToken ?? configuration?.refreshAccessToken,
+    syncSession: options.syncSession ?? configuration?.syncSession,
   };
   if (options.baseURL) {
     apiClient.defaults.baseURL = options.baseURL;
@@ -69,32 +107,12 @@ apiClient.interceptors.response.use(
 
       const session = config?.requestSession;
       if (config && session && !config._retry && configuration?.refreshAccessToken && configuration.getRefreshToken) {
-        const refreshToken = configuration.getRefreshToken();
-        if (refreshToken) {
-          config._retry = true;
-
-          if (!refreshPromise) {
-            refreshPromise = configuration
-              .refreshAccessToken(refreshToken)
-              .then((result) => {
-                if (result?.token) {
-                  configuration?.onTokenRefreshed?.(result.token, result.refreshToken);
-                  return result.token;
-                }
-                return null;
-              })
-              .catch(() => null)
-              .finally(() => {
-                refreshPromise = null;
-              });
-          }
-
-          const newToken = await refreshPromise;
-          if (newToken) {
-            config.headers.Authorization = `Bearer ${newToken}`;
-            config.requestSession = { token: newToken, version: configuration.getSessionVersion() };
-            return apiClient(config);
-          }
+        config._retry = true;
+        const newToken = await renewSession(session.token);
+        if (newToken) {
+          config.headers.Authorization = `Bearer ${newToken}`;
+          config.requestSession = { token: newToken, version: configuration.getSessionVersion() };
+          return apiClient(config);
         }
 
         configuration.onUnauthorized(session.token, session.version);
