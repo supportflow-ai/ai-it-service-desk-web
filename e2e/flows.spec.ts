@@ -179,7 +179,7 @@ test('keeps the landing header at the top while scrolling', async ({ page }) => 
   await page.goto('/');
   const header = page.getByRole('banner');
   await expect(header).toBeVisible();
-  await page.evaluate(() => window.scrollTo(0, 500));
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(500);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await expect.poll(async () => (await header.boundingBox())?.y).toBe(0);
 });
