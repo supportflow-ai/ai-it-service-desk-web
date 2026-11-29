@@ -168,7 +168,9 @@ it('names the category choice and focuses the first invalid field on a failed su
 
 it('rejects descriptions over 10000 characters and lets the requester submit the corrected boundary value', async () => {
   renderCreate();
-  await fillForm();
+  fireEvent.change(await screen.findByLabelText(/Tiêu đề yêu cầu/), { target: { value: 'Không vào được VPN' } });
+  await userEvent.click(screen.getByRole('combobox', { name: 'Danh mục sự cố' }));
+  await userEvent.click(await screen.findByTitle('VPN'));
   const description = screen.getByLabelText('Mô tả chi tiết');
   fireEvent.change(description, { target: { value: 'x'.repeat(10001) } });
   await userEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }));
