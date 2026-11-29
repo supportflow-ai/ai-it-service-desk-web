@@ -65,6 +65,13 @@ describe('ticketPermissions', () => {
     expect(canResolveTicket(requester, ticket(TicketStatus.InProgress), 'workspace')).toBe(false);
   });
 
+  it('offers resolve from PendingExternal too, as the backend domain allows', () => {
+    expect(canResolveTicket(agent, ticket(TicketStatus.PendingExternal), 'workspace')).toBe(true);
+    expect(canResolveTicket(admin, ticket(TicketStatus.PendingExternal), 'workspace')).toBe(true);
+    expect(canResolveTicket(requester, ticket(TicketStatus.PendingExternal), 'workspace')).toBe(false);
+    expect(canResolveTicket(agent, ticket(TicketStatus.PendingExternal), 'requester')).toBe(false);
+  });
+
   it('lets the requester edit their own ticket, or an admin on the workspace, only while Submitted', () => {
     expect(canEditTicket(requester, ticket(TicketStatus.Submitted, requester.userId), 'requester')).toBe(true);
     expect(canEditTicket(agent, ticket(TicketStatus.Submitted, agent.userId), 'requester')).toBe(true);

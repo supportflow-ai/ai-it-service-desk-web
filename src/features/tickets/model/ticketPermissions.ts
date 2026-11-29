@@ -53,8 +53,13 @@ export function canClaimTicket(user: User | null, ticket: TicketFacts, view: Tic
     && (ticket.assignedToId === user.userId || hasAnyRole(user.roles, ['Admin']));
 }
 
+/**
+ * Ticket.Resolve accepts InProgress and PendingExternal. Who may resolve (assigned agent, team lead
+ * or Admin) needs the backend's per-caller allowedActions: the frontend has no team-lead data.
+ */
 export function canResolveTicket(user: User | null, ticket: TicketFacts, view: TicketView) {
-  return view === 'workspace' && isStaff(user) && ticket.status === TicketStatus.InProgress;
+  return view === 'workspace' && isStaff(user)
+    && (ticket.status === TicketStatus.InProgress || ticket.status === TicketStatus.PendingExternal);
 }
 
 export function canCloseTicket(user: User | null, ticket: TicketFacts, view: TicketView) {
