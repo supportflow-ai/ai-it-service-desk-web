@@ -29,6 +29,24 @@ test('restored session creates a ticket with the existing payload and URL', asyn
   expect(api.createdPayload).toEqual({ title: 'Yêu cầu mạng mới', categoryId: 'NET', description: 'Không thể truy cập mạng nội bộ.' });
 });
 
+test('an oversized description stays editable and sends no create request until corrected', async ({ page, api }) => {
+  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.goto('/tickets/new');
+  await page.getByLabel('Tiêu đề yêu cầu').fill('Yêu cầu mạng mới');
+  await page.getByLabel('Danh mục sự cố').click();
+  await page.getByText('Mạng & Wi-Fi', { exact: true }).click();
+  const description = page.getByLabel('Mô tả chi tiết');
+  await description.fill('x'.repeat(10001));
+  await page.getByRole('button', { name: 'Gửi yêu cầu', exact: true }).click();
+  await expect(page.getByText('Mô tả tối đa 10000 ký tự.')).toBeVisible();
+  await expect(description).toHaveValue('x'.repeat(10001));
+  expect(api.createdPayload).toBeNull();
+  await description.fill('x'.repeat(10000));
+  await page.getByRole('button', { name: 'Gửi yêu cầu', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/requester-dashboard/tickets/${ticketA.id}$`));
+  expect(api.createdPayload).toEqual({ title: 'Yêu cầu mạng mới', categoryId: 'NET', description: 'x'.repeat(10000) });
+});
+
 test('server paging uses page=2 and displays the returned page', async ({ page, api }) => {
   api.tickets = Array.from({ length: 12 }, (_, index) => ({ ...ticketA,
     id: `10000000-0000-0000-0000-${String(index + 1).padStart(12, '0')}`,

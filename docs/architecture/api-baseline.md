@@ -1,5 +1,15 @@
 # Frontend API compatibility baseline
 
+## Hardening ngày 2026-11-30 (working tree)
+
+Đối chiếu backend `42158fe` và giới hạn mô tả đã xác nhận trong working tree. Form tạo và sửa phiếu cùng kiểm tra mô tả tối đa 10000 đơn vị UTF-16 sau khi bỏ khoảng trắng đầu/cuối, giống `Ticket.Create` và `Ticket.Update`; input sai được giữ để sửa, không gửi request.
+
+Staff AI adapter dùng `GET /tickets/{id}/triage` và `POST /tickets/{id}/ai-analyze`, đọc trực tiếp `AgentTriageView` và ánh xạ enum dạng số tại API boundary. Quyết định gửi một lần cho toàn analysis qua `POST /tickets/{id}/triage/decision`, kèm `analysisId` đang xem và `expectedRevision` của phiếu hiện tại. Reject yêu cầu lý do; Override yêu cầu lý do, Impact và Urgency. Hợp đồng hiện hành đã có trong snapshot nên không sinh lại snapshot hay kiểu chỉ để sửa caller.
+
+Cache triage có session scope và phép kiểm phiên hiện tại do App truyền; đổi phiên hoặc phiếu sẽ tạo panel mới. Phản hồi muộn của mutation không cập nhật panel hoặc gọi callback phiên mới. Kết quả phân tích mới hủy GET cũ đang chạy trước khi cập nhật cache. Lỗi 403/404 hoặc payload không còn hợp lệ cho staff (kể cả HTTP 200 chuyển sang hình chiếu Requester) xóa dữ liệu analysis đã cache; payload sai vẫn báo `invalid-response`. Lỗi 409/503 giữ input và yêu cầu tải lại thủ công, không tự retry mutation. Callback review từng suggestion vẫn dùng được khi host truyền rõ callback, nhưng không còn HTTP fallback tới endpoint lịch sử.
+
+Capability AI trong route production vẫn mặc định tắt, không gọi endpoint. Phần sửa này không xác nhận AI-01, AI-03 hay DEC-09, không thay quyền hoặc hình chiếu Requester; E2E dùng fixture không thay nghiệm thu với backend thật.
+
 > Mục “Quyền hiện hành” và phần đối chiếu ngày 13/11 ghi lại các mốc được nêu trong từng mục. Web `dev` đã mở `/tickets/new` cho Agent và Admin tại `5492618`. Xem phần cập nhật snapshot bên dưới để biết phiên bản đang ghim.
 
 ## Quyền hiện hành
