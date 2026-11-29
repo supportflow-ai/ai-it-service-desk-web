@@ -52,6 +52,21 @@ it('hides the decorative queue preview from assistive technology', () => {
   expect(screen.getByText('Đang xử lý').closest('[aria-hidden="true"]')).not.toBeNull();
 });
 
+it('directs visitors to create a ticket and look up tickets from the primary and secondary CTAs', () => {
+  renderLanding();
+  const main = screen.getByRole('main');
+  expect(within(main).getAllByRole('link', { name: /Tạo yêu cầu hỗ trợ/i })[0]).toHaveAttribute('href', '/tickets/new');
+  expect(within(main).getAllByRole('link', { name: /Tra cứu phiếu của tôi/i })[0]).toHaveAttribute('href', '/tickets');
+});
+
+it('renders "Vào ứng dụng" in the header when the user is signed in', async () => {
+  sessionStore.setToken('session');
+  server.use(http.get('http://localhost/api/auth/me', () => HttpResponse.json({ ...user, roles: ['Requester'] })));
+  renderLanding();
+  const header = screen.getByRole('banner');
+  expect(await within(header).findByRole('link', { name: /Vào ứng dụng/i })).toHaveAttribute('href', '/tickets');
+});
+
 function renderRoot() {
   const { Wrapper } = createTestWrapper();
   render(

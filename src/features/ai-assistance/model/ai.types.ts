@@ -1,8 +1,7 @@
 import type { TicketCategory } from '@/features/tickets';
 
 /**
- * Panel data models derived from historic Application/AIAssistance models.
- * These are not an enabled or generated HTTP contract.
+ * Presentation models. The API boundary maps numeric enums from the backend contract.
  *
  * IMPORTANT:
  * - ModelScore is a raw score [0.0, 1.0], NOT a calibrated probability.
@@ -57,7 +56,7 @@ export interface RequesterTriageView {
   failureReason: string | null;
 }
 
-/** Agent/Admin presentation projection. HTTP endpoints are not enabled at the baseline. */
+/** Agent/Admin presentation projection. */
 export interface AgentTriageView {
   outcome: TriageOutcome;
   suggestedCategory: TicketCategory | null;
@@ -99,4 +98,23 @@ export interface TicketAIAnalysisResponse {
   suggestions: SuggestionDto[];
   ticketRevision: number;
   stale: boolean;
+}
+
+/** Direct staff projection returned by GET /tickets/{id}/triage. */
+export interface TicketTriageAnalysis extends AgentTriageView {
+  analysisId: string | null;
+  analyzedTicketRevision: number | null;
+  isStale: boolean;
+  decisionStatus: 'Pending' | 'Accepted' | 'Overridden' | 'Rejected' | null;
+}
+
+/** One human decision applies to the entire analysis, never an individual suggestion. */
+export interface TriageDecisionRequest {
+  decision: 'Accept' | 'Override' | 'Reject';
+  analysisId: string;
+  expectedRevision: number;
+  impact?: Impact;
+  urgency?: Urgency;
+  categoryId?: TicketCategory;
+  reason?: string;
 }

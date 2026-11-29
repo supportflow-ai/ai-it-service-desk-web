@@ -1,5 +1,17 @@
 # Frontend API compatibility baseline
 
+## Hardening ngày 2026-11-30
+
+Snapshot và kiểu sinh đã đồng bộ từ backend công khai `ea55384f80f8066eb20eef386028edb15dcc9605`, gồm `TicketDto.allowedActions`, `supportTeamId` và SLA. Phần hợp nhất giữ cách đọc `sla: null` là không có thông tin SLA; các trường mới được ghi nhận trong hợp đồng, không tự suy luận thêm quyền trên giao diện.
+
+Form tạo và sửa phiếu cùng kiểm tra mô tả tối đa 10000 đơn vị UTF-16 sau khi bỏ khoảng trắng đầu/cuối, giống `Ticket.Create` và `Ticket.Update`; input sai được giữ để sửa, không gửi request.
+
+Staff AI adapter dùng `GET /tickets/{id}/triage` và `POST /tickets/{id}/ai-analyze`, đọc trực tiếp `AgentTriageView` và ánh xạ enum dạng số tại API boundary. Quyết định gửi một lần cho toàn analysis qua `POST /tickets/{id}/triage/decision`, kèm `analysisId` đang xem và `expectedRevision` của phiếu hiện tại. Reject yêu cầu lý do; Override yêu cầu lý do, Impact và Urgency. Hợp đồng hiện hành đã có trong snapshot nên không sinh lại snapshot hay kiểu chỉ để sửa caller.
+
+Cache triage có session scope và phép kiểm phiên hiện tại do App truyền; đổi phiên hoặc phiếu sẽ tạo panel mới. Phản hồi muộn của mutation không cập nhật panel hoặc gọi callback phiên mới. Kết quả phân tích mới hủy GET cũ đang chạy trước khi cập nhật cache. Lỗi 403/404 hoặc payload không còn hợp lệ cho staff (kể cả HTTP 200 chuyển sang hình chiếu Requester) xóa dữ liệu analysis đã cache; payload sai vẫn báo `invalid-response`. Lỗi 409/503 giữ input và yêu cầu tải lại thủ công, không tự retry mutation. Callback review từng suggestion vẫn dùng được khi host truyền rõ callback, nhưng không còn HTTP fallback tới endpoint lịch sử.
+
+Capability AI trong route production vẫn mặc định tắt, không gọi endpoint. Phần sửa này không xác nhận AI-01, AI-03 hay DEC-09, không thay quyền hoặc hình chiếu Requester; E2E dùng fixture không thay nghiệm thu với backend thật.
+
 > Mục “Quyền hiện hành” và phần đối chiếu ngày 13/11 ghi lại các mốc được nêu trong từng mục. Web `dev` đã mở `/tickets/new` cho Agent và Admin tại `5492618`. Xem phần cập nhật snapshot bên dưới để biết phiên bản đang ghim.
 
 ## Quyền hiện hành
@@ -436,3 +448,11 @@ test HTTP fixtures live outside production source.
 
 Vitest/MSW integration and Playwright/HTTP-fixture browser smoke tests do not prove a live
 backend integration. Run backend acceptance separately against an explicitly selected version.
+
+## Đồng bộ củng cố production ngày 28/11/2026
+
+Snapshot OpenAPI và kiểu sinh đã đối chiếu với backend `Refactor-2`, commit cục bộ `afc0e965bae73111c72d9946336078e8923742b5` (chưa push); checksum và trạng thái nguồn nằm trong `tests/contracts/backend-source.json`. GET `/api/tickets/{id}/triage` công bố hai hình chiếu bằng `anyOf`. Hình chiếu Agent thêm `analysisId`, `analyzedTicketRevision`, `isStale`, `decisionStatus`. Accept/Reject phải gửi `analysisId` đã hiển thị, không tự chọn analysis mới nhất; Accept/Override gửi `expectedRevision` của phiếu. Quyết định có thể trả 409 hoặc 503 kèm `Retry-After`.
+
+Panel AI tại `WorkspaceAiPanels` vẫn tắt. Adapter và component cũ đang theo quyết định từng suggestion và các route dự kiến `/ai-analysis`, `/ai/suggestions/...`; chúng **chưa tương thích** với quyết định toàn analysis của backend. Đồng bộ snapshot không xác nhận UI đã nối đầu cuối. G7-02 cần thay adapter/luồng duyệt bằng ba route backend thực tế (`/triage`, `/ai-analyze`, `/triage/decision`), kiểm tra runtime, revision, quyền và lỗi trước khi bật capability. Không thay đổi thiết kế LandingPage hay thiết lập test đang dở của người dùng trong đợt này.
+
+Đợt đồng bộ cũng sửa metadata nullable/allOf của tham chiếu OpenAPI và bộ sinh kiểu: `sla` có thể là null đúng với API. Fixture typecheck hiện có được giữ nguyên. Các thay đổi này mô tả đúng dữ liệu đang có, không thêm thao tác nghiệp vụ.

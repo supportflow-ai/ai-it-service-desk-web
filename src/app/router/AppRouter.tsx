@@ -45,7 +45,7 @@ export function AppRouter() {
       ...routes.workspaceTicket,
       // The workspace hosts the AI panel without depending on the ai-assistance feature.
       element: <TicketWorkspacePage aiPanel={({ ticket, reload }) => (
-        <WorkspaceAiPanels ticketId={ticket.id} onTicketChanged={reload} />
+        <WorkspaceAiPanels ticketId={ticket.id} ticketRevision={ticket.revision} onTicketChanged={reload} />
       )} />,
     },
     // A reader who found no answer goes on to a request (PRD J-03).

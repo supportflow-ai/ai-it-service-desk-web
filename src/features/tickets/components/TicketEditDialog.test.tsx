@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, expect, it, vi } from 'vitest';
@@ -56,4 +56,19 @@ it('takes the newer revision only after the user reloads following a conflict', 
   await userEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
   await waitFor(() => expect(revisions).toEqual([7, 9]));
   expect(screen.getByLabelText(/Tiêu đề yêu cầu/)).toHaveValue(`${ticketA.title} (bổ sung)`);
+});
+
+it('uses the backend character count to reject an oversized edit and save a corrected boundary value', async () => {
+  renderDialog();
+  const description = await screen.findByLabelText('Mô tả chi tiết');
+  fireEvent.change(description, { target: { value: '😀'.repeat(5001) } });
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+
+  expect(await screen.findByText('Mô tả tối đa 10000 ký tự.')).toBeInTheDocument();
+  expect(description).toHaveValue('😀'.repeat(5001));
+  expect(revisions).toEqual([]);
+
+  fireEvent.change(description, { target: { value: `  ${'😀'.repeat(5000)}  ` } });
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+  await waitFor(() => expect(revisions).toEqual([7]));
 });

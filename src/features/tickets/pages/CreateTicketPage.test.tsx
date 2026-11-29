@@ -165,3 +165,22 @@ it('names the category choice and focuses the first invalid field on a failed su
   await userEvent.click(screen.getByRole('button', { name: /Gửi yêu cầu/ }));
   await waitFor(() => expect(screen.getByLabelText(/Tiêu đề yêu cầu/)).toHaveFocus());
 });
+
+it('rejects descriptions over 10000 characters and lets the requester submit the corrected boundary value', async () => {
+  renderCreate();
+  fireEvent.change(await screen.findByLabelText(/Tiêu đề yêu cầu/), { target: { value: 'Không vào được VPN' } });
+  await userEvent.click(screen.getByRole('combobox', { name: 'Danh mục sự cố' }));
+  await userEvent.click(await screen.findByTitle('VPN'));
+  const description = screen.getByLabelText('Mô tả chi tiết');
+  fireEvent.change(description, { target: { value: 'x'.repeat(10001) } });
+  await userEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }));
+
+  expect(await screen.findByText('Mô tả tối đa 10000 ký tự.')).toBeInTheDocument();
+  expect(description).toHaveValue('x'.repeat(10001));
+  expect(calls).toEqual([]);
+
+  fireEvent.change(description, { target: { value: `  ${'x'.repeat(10000)}  ` } });
+  await userEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }));
+  await screen.findByTestId('opened');
+  expect(calls).toEqual(['create']);
+});
