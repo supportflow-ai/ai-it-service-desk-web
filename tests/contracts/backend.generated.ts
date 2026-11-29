@@ -258,6 +258,20 @@ export type TagSummaryDto = {
   "articleCount"?: number;
 };
 
+export type TicketAllowedActionsDto = {
+  "claim"?: boolean;
+  "resolve"?: boolean;
+  "pend"?: boolean;
+  "resume"?: boolean;
+  "assign"?: boolean;
+  "unassign"?: boolean;
+  "transfer"?: boolean;
+  "update"?: boolean;
+  "reopen"?: boolean;
+  "close"?: boolean;
+  "cancel"?: boolean;
+};
+
 export type TicketAttachmentDto = {
   "id"?: string;
   "ticketId"?: string;
@@ -303,6 +317,8 @@ export type TicketDto = {
   "impact"?: string | null;
   "urgency"?: string | null;
   "sla"?: (SlaSummaryDto) | null;
+  "supportTeamId"?: string | null;
+  "allowedActions"?: (TicketAllowedActionsDto) | null;
 };
 
 export type TicketStatus = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;

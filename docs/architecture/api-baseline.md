@@ -1,8 +1,10 @@
 # Frontend API compatibility baseline
 
-## Hardening ngày 2026-11-30 (working tree)
+## Hardening ngày 2026-11-30
 
-Đối chiếu backend `42158fe` và giới hạn mô tả đã xác nhận trong working tree. Form tạo và sửa phiếu cùng kiểm tra mô tả tối đa 10000 đơn vị UTF-16 sau khi bỏ khoảng trắng đầu/cuối, giống `Ticket.Create` và `Ticket.Update`; input sai được giữ để sửa, không gửi request.
+Snapshot và kiểu sinh đã đồng bộ từ backend công khai `ea55384f80f8066eb20eef386028edb15dcc9605`, gồm `TicketDto.allowedActions`, `supportTeamId` và SLA. Phần hợp nhất giữ cách đọc `sla: null` là không có thông tin SLA; các trường mới được ghi nhận trong hợp đồng, không tự suy luận thêm quyền trên giao diện.
+
+Form tạo và sửa phiếu cùng kiểm tra mô tả tối đa 10000 đơn vị UTF-16 sau khi bỏ khoảng trắng đầu/cuối, giống `Ticket.Create` và `Ticket.Update`; input sai được giữ để sửa, không gửi request.
 
 Staff AI adapter dùng `GET /tickets/{id}/triage` và `POST /tickets/{id}/ai-analyze`, đọc trực tiếp `AgentTriageView` và ánh xạ enum dạng số tại API boundary. Quyết định gửi một lần cho toàn analysis qua `POST /tickets/{id}/triage/decision`, kèm `analysisId` đang xem và `expectedRevision` của phiếu hiện tại. Reject yêu cầu lý do; Override yêu cầu lý do, Impact và Urgency. Hợp đồng hiện hành đã có trong snapshot nên không sinh lại snapshot hay kiểu chỉ để sửa caller.
 

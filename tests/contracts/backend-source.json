@@ -1,7 +1,7 @@
 {
-  "sourceState": "backend Refactor-2 committed locally: G3-06 and G4 hardening; not pushed",
+  "sourceState": "backend đã đẩy: Identity, Ticketing và AI triage hardening",
   "repository": "supportflow-ai/ai-it-service-desk",
-  "baseCommit": "cb8ee40bc9198cdba3a5b9883b4f1b70200b2350",
+  "baseCommit": "ea55384f80f8066eb20eef386028edb15dcc9605",
   "path": "contracts/backend/openapi-baseline.json",
-  "sha256": "6a77de53b075274bb9b56117b77b65ac017115261f930f68ec3dcec3844db7fd"
+  "sha256": "19ded6edc84769f5fdeb534b67e908f419a90d96bbdc72c9cda65ee56c0a8335"
 }
