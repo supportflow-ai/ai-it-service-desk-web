@@ -31,7 +31,7 @@ Bảng sau giữ yêu cầu từ bản đề xuất v0.2.0 ngày 05/11/2026. Đ�
 | Tạo phiếu | `/tickets/new` | Requester, Agent, Admin | `POST /tickets` |
 | Hàng đợi | `/agent-workspace` | Agent, Admin | `GET /tickets/queue` |
 | Không gian xử lý phiếu | `/agent-workspace/tickets/:id` | Agent, Admin | `GET /tickets/{id}` và các lệnh của nhân viên |
-| Quản trị | `/admin-panel` | Admin | Chưa có; hiển thị `UnavailablePage`, ngoài MVP |
+| Quản trị | `/admin-panel` | Admin | `GET /users`, `PUT /users/{id}/roles` (quản lý vai trò người dùng) |
 
 Guard route chỉ để điều hướng. Backend luôn kiểm tra lại quyền.
 
