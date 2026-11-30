@@ -1,7 +1,7 @@
 {
   "sourceState": "committed backend dev snapshot",
   "repository": "supportflow-ai/ai-it-service-desk",
-  "baseCommit": "2863c05bb4bfd316d9a07fd5af48b5a7ad30290e",
+  "baseCommit": "321fa72a07f3f2fd0c82ee8db894c956fa32ce00",
   "path": "contracts/backend/openapi-baseline.json",
-  "sha256": "4fd135f6183041fdb773b3c6164ad83fed1fd59c216afedef0afbd4f267430c3"
+  "sha256": "19ded6edc84769f5fdeb534b67e908f419a90d96bbdc72c9cda65ee56c0a8335"
 }

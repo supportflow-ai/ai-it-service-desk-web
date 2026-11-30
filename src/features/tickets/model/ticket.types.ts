@@ -79,6 +79,25 @@ export interface CreateTicketPayload {
 /** POST /tickets/{id}/update takes the same three fields, plus the revision on screen. */
 export type UpdateTicketPayload = CreateTicketPayload;
 
+/**
+ * What the signed-in caller may do with a ticket right now, evaluated by the backend from the
+ * caller's role, team lead status and the ticket status (TicketPermissions.EvaluateAllowedActionsAsync).
+ * The UI offers a command only when its flag is true; the server still authorizes each request.
+ */
+export interface TicketAllowedActions {
+  claim: boolean;
+  resolve: boolean;
+  pend: boolean;
+  resume: boolean;
+  assign: boolean;
+  unassign: boolean;
+  transfer: boolean;
+  update: boolean;
+  reopen: boolean;
+  close: boolean;
+  cancel: boolean;
+}
+
 /** The pinned backend TicketDto; the UI never adds fields the server does not send. */
 export interface TicketDto {
   id: string;
@@ -91,6 +110,7 @@ export interface TicketDto {
   requesterDepartmentId?: string | null;
   /** Support Team assigned to handle the ticket (ADR-016). Null/absent means default triage queue. */
   supportTeamId?: string | null;
+  /** Not sent by the backend (TicketDto at 321fa72 has supportTeamId only); the UI falls back to its local team list. */
   supportTeamName?: string | null;
   /** The owner: close, reopen and cancel are allowed to them and to Admin. */
   requesterId: string;
@@ -102,6 +122,11 @@ export interface TicketDto {
   priority?: TicketPriority | null;
   /** Absent while the backend does not send SLA data (a null on the wire is read as absent); never filled in by the client. */
   sla?: SlaSummaryDto;
+  /**
+   * Sent by GET /tickets/{id} and POST /tickets only; absent on lists (a null on the wire is read as absent).
+   * Without it the UI offers no command, rather than guessing from the role.
+   */
+  allowedActions?: TicketAllowedActions;
 }
 
 export interface PagedTicketResult {

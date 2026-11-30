@@ -7,6 +7,7 @@ import type {
   PagedTicketResult,
   SlaClockDto,
   SlaSummaryDto,
+  TicketAllowedActions,
   TicketAttachmentDto,
   TicketDto,
   TimelineItemDto,
@@ -32,6 +33,13 @@ function isSla(value: unknown): value is SlaSummaryDto {
     && (value.resolution === undefined || value.resolution === null || isSlaClock(value.resolution));
 }
 
+const allowedActionKeys = ['claim', 'resolve', 'pend', 'resume', 'assign', 'unassign', 'transfer', 'update', 'reopen', 'close', 'cancel'] as const;
+
+/** A flag the backend leaves out reads as false, so only a wrong type is rejected. */
+function isAllowedActions(value: unknown): value is TicketAllowedActions {
+  return isRecord(value) && allowedActionKeys.every((key) => value[key] === undefined || typeof value[key] === 'boolean');
+}
+
 function isTicket(value: unknown): value is TicketDto {
   return isRecord(value) && typeof value.id === 'string' && typeof value.ticketNumber === 'string'
     && typeof value.title === 'string' && typeof value.description === 'string'
@@ -46,7 +54,8 @@ function isTicket(value: unknown): value is TicketDto {
     && typeof value.revision === 'number' && Number.isInteger(value.revision) && value.revision >= 0
     && (value.priority === undefined || value.priority === null
       || Object.values(TicketPriority).some((priority) => priority === value.priority))
-    && (value.sla === undefined || value.sla === null || isSla(value.sla));
+    && (value.sla === undefined || value.sla === null || isSla(value.sla))
+    && (value.allowedActions === undefined || value.allowedActions === null || isAllowedActions(value.allowedActions));
 }
 
 /** Optional clock numbers and dates arrive as undefined when the backend omits null properties; the model keeps them null. */
@@ -62,16 +71,36 @@ function normalizeClock(clock: SlaClockDto | null | undefined): SlaClockDto | un
   };
 }
 
-/** Keeps `sla` undefined when the backend sent none, so "no data" and "not applicable" stay different. */
+function normalizeAllowedActions(actions: TicketAllowedActions): TicketAllowedActions {
+  return {
+    claim: actions.claim === true,
+    resolve: actions.resolve === true,
+    pend: actions.pend === true,
+    resume: actions.resume === true,
+    assign: actions.assign === true,
+    unassign: actions.unassign === true,
+    transfer: actions.transfer === true,
+    update: actions.update === true,
+    reopen: actions.reopen === true,
+    close: actions.close === true,
+    cancel: actions.cancel === true,
+  };
+}
+
+/**
+ * Keeps `sla` undefined when the backend sent none, so "no data" and "not applicable" stay different.
+ * Likewise `allowedActions` stays undefined when absent (lists never carry it), so the UI offers nothing.
+ * A null on the wire means the same as absent.
+ */
 function normalizeTicket(ticket: TicketDto): TicketDto {
-  if (!ticket.sla) {
-    // A null on the wire means the same as absent.
-    const withoutSla = { ...ticket };
-    delete withoutSla.sla;
-    return withoutSla;
+  const { sla, allowedActions, ...rest } = ticket;
+  const normalized: TicketDto = { ...rest };
+  if (sla) {
+    const { isApplicable, evaluatedAt, overallStatus, firstResponse, resolution } = sla;
+    normalized.sla = { isApplicable, evaluatedAt, overallStatus, firstResponse: normalizeClock(firstResponse), resolution: normalizeClock(resolution) };
   }
-  const { isApplicable, evaluatedAt, overallStatus, firstResponse, resolution } = ticket.sla;
-  return { ...ticket, sla: { isApplicable, evaluatedAt, overallStatus, firstResponse: normalizeClock(firstResponse), resolution: normalizeClock(resolution) } };
+  if (allowedActions) normalized.allowedActions = normalizeAllowedActions(allowedActions);
+  return normalized;
 }
 
 export function readTicket(value: unknown): TicketDto {

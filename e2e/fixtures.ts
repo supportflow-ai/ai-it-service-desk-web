@@ -1,5 +1,6 @@
 import { test as base, expect } from '@playwright/test';
 import { agentDirectory, articlePage, ownDraft, ticketA, user } from '../tests/fixtures';
+import { allowedActionsFor } from '../tests/allowedActions';
 
 type Article = typeof ownDraft;
 const draftArticleId = (article: Article) => `${article.id}/draft`;
@@ -122,7 +123,7 @@ export const test = base.extend<{ api: ApiFixture }>({
         return route.fulfill({ status: 201, json: ticketA });
       }
       const detail = api.tickets.find((ticket) => key === `GET /api/tickets/${ticket.id}`);
-      if (detail) return route.fulfill({ status: api.detailStatus, ...(api.detailStatus === 200 ? { json: detail } : {}) });
+      if (detail) return route.fulfill({ status: api.detailStatus, ...(api.detailStatus === 200 ? { json: { ...detail, allowedActions: allowedActionsFor(api.roles, user.userId, detail) } } : {}) });
       const timelineTicket = api.tickets.find((ticket) => key === `GET /api/tickets/${ticket.id}/timeline`);
       if (timelineTicket) return route.fulfill({ status: 200, json: [] });
       const commentTicket = api.tickets.find((ticket) => key === `POST /api/tickets/${ticket.id}/comments`);

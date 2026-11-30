@@ -72,8 +72,8 @@ export function TicketCommandPanel({ ticket, onReload, view }: TicketCommandPane
   };
 
   const allowed = {
-    claim: canClaimTicket(user, ticket, view),
-    resolve: canResolveTicket(user, ticket, view),
+    claim: canClaimTicket(ticket, view),
+    resolve: canResolveTicket(ticket, view),
     close: canCloseTicket(user, ticket, view),
     reopen: canReopenTicket(user, ticket, view),
     cancel: canCancelTicket(user, ticket, view),

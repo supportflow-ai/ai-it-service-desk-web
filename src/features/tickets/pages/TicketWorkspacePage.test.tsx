@@ -6,6 +6,7 @@ import { beforeEach, expect, it } from 'vitest';
 import { createTestWrapper } from '../../../../tests/render';
 import { server } from '../../../../tests/mocks/server';
 import { agentDirectory, namedAgent, ticketA, user, timelineItemA } from '../../../../tests/fixtures';
+import { allowedActionsFor } from '../../../../tests/allowedActions';
 import { sessionStore } from '@/features/auth';
 import { TicketStatus } from '../model/ticket.types';
 import { TicketWorkspacePage } from './TicketWorkspacePage';
@@ -22,11 +23,16 @@ function renderAt(ticketId: string) {
   );
 }
 
+/** The ticket as the backend sends it to an Agent; `lead` makes that agent the lead of the ticket's team. */
+function withActions<T extends { status: number; requesterId: string; assignedToId: string | null }>(ticket: T, lead = false) {
+  return { ...ticket, allowedActions: allowedActionsFor(['Agent'], user.userId, ticket, { lead }) };
+}
+
 function renderWorkspace(ticket: typeof ticketA = ticketA) {
   server.use(
     http.get(`http://localhost/api/tickets/${ticket.id}`, ({ request }) => {
       requests.push(new URL(request.url).pathname);
-      return HttpResponse.json(ticket);
+      return HttpResponse.json(withActions(ticket));
     }),
     http.get(`http://localhost/api/tickets/${ticket.id}/timeline`, ({ request }) => {
       requests.push(new URL(request.url).pathname);
@@ -102,7 +108,8 @@ it('runs the whole agent flow on one screen: self-assign, claim, comment, resolv
   let status = TicketStatus.Submitted;
   let assignedToId: string | null = null;
   const timeline: (typeof timelineItemA)[] = [];
-  const current = () => HttpResponse.json({ ...ticketA, status, assignedToId });
+  // Only a team lead may assign, so the agent in this flow leads the team.
+  const current = () => HttpResponse.json(withActions({ ...ticketA, status, assignedToId }, true));
   server.use(
     http.get(`http://localhost/api/tickets/${ticketA.id}`, current),
     http.get(`http://localhost/api/tickets/${ticketA.id}/timeline`, () => HttpResponse.json(timeline)),
@@ -155,7 +162,7 @@ it('shows the same not-found page and keeps the session when the ticket is out o
 it('reloads the ticket when a write finds it gone, and hides the stale copy', async () => {
   let gone = false;
   server.use(
-    http.get(`http://localhost/api/tickets/${ticketA.id}`, () => (gone ? new HttpResponse(null, { status: 404 }) : HttpResponse.json(ticketA))),
+    http.get(`http://localhost/api/tickets/${ticketA.id}`, () => (gone ? new HttpResponse(null, { status: 404 }) : HttpResponse.json(withActions(ticketA)))),
     http.get(`http://localhost/api/tickets/${ticketA.id}/timeline`, () => HttpResponse.json([])),
     http.post(`http://localhost/api/tickets/${ticketA.id}/claim`, () => { gone = true; return new HttpResponse(null, { status: 404 }); }),
   );
@@ -170,7 +177,7 @@ it('blocks every other status or assignment action while one is in flight', asyn
   const gate = new Promise<void>((resolve) => { release = resolve; });
   let status = TicketStatus.Submitted;
   server.use(
-    http.get(`http://localhost/api/tickets/${ticketA.id}`, () => HttpResponse.json({ ...ticketA, status })),
+    http.get(`http://localhost/api/tickets/${ticketA.id}`, () => HttpResponse.json(withActions({ ...ticketA, status }, true))),
     http.get(`http://localhost/api/tickets/${ticketA.id}/timeline`, () => HttpResponse.json([])),
     http.post(`http://localhost/api/tickets/${ticketA.id}/claim`, async () => {
       await gate;

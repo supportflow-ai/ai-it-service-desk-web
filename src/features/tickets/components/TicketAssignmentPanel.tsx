@@ -37,10 +37,11 @@ export function TicketAssignmentPanel({ ticket, onReload }: TicketAssignmentPane
   const failedError = assignMutation.isError ? assignMutation.error : unassignMutation.isError ? unassignMutation.error : null;
   const failure = failedError ? describeTicketError(failedError, assignmentMessages) : null;
 
-  const allowSelfAssign = canSelfAssignTicket(user, ticket);
-  const allowUnassign = canUnassignTicket(user, ticket);
-  const allowAssign = canAssignTicket(user, ticket);
-  const allowTransfer = canTransferTicketTeam(user, ticket);
+  // Assign, unassign and transfer are one backend group (team lead or Admin), read from the ticket's allowedActions.
+  const allowSelfAssign = canSelfAssignTicket(ticket);
+  const allowUnassign = canUnassignTicket(ticket);
+  const allowAssign = canAssignTicket(ticket);
+  const allowTransfer = canTransferTicketTeam(ticket);
   const assigningTo = assignMutation.isPending ? assignMutation.variables?.agentId : undefined;
   const currentTeam = ticket.supportTeamId
     ? (getSupportTeam(ticket.supportTeamId) ?? { id: ticket.supportTeamId, name: ticket.supportTeamName ?? ticket.supportTeamId })
