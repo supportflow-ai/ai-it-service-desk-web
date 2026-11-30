@@ -8,6 +8,7 @@ import type {
   ConfirmAttachmentPayload,
   CreateTicketPayload,
   GenerateUploadUrlPayload,
+  PendingTicketStatus,
   TransferTicketTeamPayload,
   UpdateTicketPayload,
 } from '../model/ticket.types';
@@ -90,6 +91,16 @@ export const ticketApi = {
   },
   async resolveTicket(ticketId: string, expectedRevision: number) {
     const response = await apiClient.post<unknown>(`/tickets/${encodeURIComponent(ticketId)}/resolve`, undefined, { params: { expectedRevision } });
+    return readTicket(response.data);
+  },
+  /** InProgress to PendingUser or PendingExternal; the status and revision go in the body. */
+  async pendTicket(ticketId: string, status: PendingTicketStatus, expectedRevision: number) {
+    const response = await apiClient.post<unknown>(`/tickets/${encodeURIComponent(ticketId)}/pending`, { status, expectedRevision });
+    return readTicket(response.data);
+  },
+  /** PendingUser or PendingExternal back to InProgress; the revision is a query parameter. */
+  async resumeTicket(ticketId: string, expectedRevision: number) {
+    const response = await apiClient.post<unknown>(`/tickets/${encodeURIComponent(ticketId)}/resume`, undefined, { params: { expectedRevision } });
     return readTicket(response.data);
   },
   async closeTicket(ticketId: string, expectedRevision: number) {

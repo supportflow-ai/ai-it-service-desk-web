@@ -233,3 +233,18 @@ it('rejects a malformed SLA instead of showing a guess', async () => {
     await expect(ticketApi.getTicketById(ticketA.id)).rejects.toMatchObject({ kind: 'invalid-response' });
   }
 });
+it('pauses a ticket with the status and revision in the body, and resumes it with the revision in the query', async () => {
+  const seen: string[] = [];
+  server.use(http.post(`http://localhost/api/tickets/${ticketA.id}/:command`, async ({ request, params }) => {
+    seen.push(`${String(params.command)}?${new URL(request.url).searchParams.toString()} ${await request.text()}`);
+    return HttpResponse.json(ticketA);
+  }));
+  await ticketApi.pendTicket(ticketA.id, 3, 21);
+  await ticketApi.pendTicket(ticketA.id, 9, 22);
+  await ticketApi.resumeTicket(ticketA.id, 23);
+  expect(seen).toEqual([
+    'pending? {"status":3,"expectedRevision":21}',
+    'pending? {"status":9,"expectedRevision":22}',
+    'resume?expectedRevision=23 ',
+  ]);
+});

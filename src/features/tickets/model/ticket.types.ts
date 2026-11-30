@@ -98,6 +98,9 @@ export interface TicketAllowedActions {
   cancel: boolean;
 }
 
+/** The two states the backend accepts when a ticket is paused: waiting for the requester or for a third party. */
+export type PendingTicketStatus = TicketStatus.PendingUser | TicketStatus.PendingExternal;
+
 /** The pinned backend TicketDto; the UI never adds fields the server does not send. */
 export interface TicketDto {
   id: string;
