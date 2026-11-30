@@ -5,7 +5,7 @@ import { useTicketWrite } from './useTicketWrite';
 export function useTransferTicketTeam(ticketId: string) {
   return useTicketWrite({
     ticketId,
-    action: 'transfer-team',
+    action: 'transfer',
     write: (payload: TransferTicketTeamPayload) => ticketApi.transferTeam(ticketId, payload),
     change: 'state',
   });

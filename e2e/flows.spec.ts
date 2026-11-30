@@ -134,7 +134,7 @@ test('Admin workspace preserves UI with commands and live timeline', async ({ pa
   await expect(page.getByText(/92%/)).toHaveCount(0);
   // The directories load beside the ticket, so only the set of requests is fixed, not their order.
   expect([...api.requests].sort()).toEqual([
-    'GET /api/auth/me', `GET /api/tickets/${ticketA.id}`, 'GET /api/departments', 'GET /api/users?role=Admin', 'GET /api/users?role=Agent',
+    'GET /api/auth/me', `GET /api/tickets/${ticketA.id}`, 'GET /api/departments', 'GET /api/support-teams', 'GET /api/users?role=Admin', 'GET /api/users?role=Agent',
     `GET /api/tickets/${ticketA.id}/timeline`, `GET /api/tickets/${ticketA.id}/attachments`,
   ].sort());
 });
