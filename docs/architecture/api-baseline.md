@@ -2,6 +2,21 @@
 
 > Mục “Quyền hiện hành” và phần đối chiếu ngày 13/11 ghi lại các mốc được nêu trong từng mục. Web `dev` đã mở `/tickets/new` cho Agent và Admin tại `5492618`. Xem phần cập nhật snapshot bên dưới để biết phiên bản đang ghim.
 
+## Cập nhật snapshot lên backend `321fa72` (PR #54, đối chiếu ngày 30/11/2026)
+
+Snapshot trong `tests/contracts/` đổi từ backend `2863c05` (trên Web `dev`) sang `321fa72a07f3f2fd0c82ee8db894c956fa32ce00` (sha256 `19ded6ed…`), theo mục 22 của [AGENTS.md](../../AGENTS.md). Cả hai bản đều có 63 thao tác và không thêm hay bỏ đường dẫn nào.
+
+| Thay đổi | Cách web xử lý |
+| --- | --- |
+| `TicketDto` thêm `supportTeamId` và `allowedActions` (`TicketAllowedActionsDto`: `claim`, `resolve`, `pend`, `resume`, `assign`, `unassign`, `transfer`, `update`, `reopen`, `close`, `cancel`). Backend không gửi `supportTeamName` | Web đọc quyền thao tác từ `allowedActions`, không tự suy từ vai trò; thiếu `allowedActions` thì không hiện thao tác nào (PR #54). Tên đội lấy từ `GET /support-teams` theo `supportTeamId` (PR #55) |
+| `POST /tickets/{id}/transfer` nhận `targetTeamId` kiểu Guid, `reason`, `expectedRevision`; không có người phụ trách mới | Web gọi `/transfer` và bỏ ô chọn kỹ thuật viên mới. Backend tự gỡ phân công nếu người đang phụ trách không thuộc đội mới (PR #55) |
+| `POST /tickets/{id}/pending` (body `status`, `expectedRevision`) và `POST /tickets/{id}/resume` (query `expectedRevision`) | Nút Tạm dừng và Tiếp tục xử lý trên màn workspace (PR #56) |
+| `AgentTriageView` thêm `analysisId`, `analyzedTicketRevision`, `isStale`, `decisionStatus`; `TriageDecisionRequest` thêm `analysisId` | Chưa dùng: panel AI triage đang tắt |
+
+36 thao tác đổi định nghĩa so với `2863c05`; bản này chưa liệt kê chi tiết từng thao tác.
+
+**Khoảng lệch còn mở:** `aiApi.ts` gọi `POST /ai/classify-draft`, `GET` và `POST /tickets/{id}/ai-analysis`, `POST /ai/suggestions/{id}/decision`, đều không có trong snapshot. Backend có `GET /tickets/{id}/triage`, `POST /tickets/{id}/ai-analyze` và `POST /tickets/{id}/triage/decision`. Panel triage đang tắt nên chưa gây lỗi; cần nối lại khi bật AI triage.
+
 ## Quyền hiện hành
 
 Đối chiếu ngày 21/11/2026 tại Web `dev@89eabc4` và Backend `dev@3640c33`. Route Web kiểm vai trò để vào màn hình. Backend kiểm quyền theo từng thao tác và tài nguyên.
