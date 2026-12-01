@@ -21,5 +21,6 @@ export const routeConfig = {
   knowledgeRead: { path: '/knowledge/manage/:id', roles: ['Agent', 'Admin'] },
   knowledgeEdit: { path: '/knowledge/manage/:id/edit', roles: ['Agent', 'Admin'] },
   admin: { path: '/admin-panel', roles: ['Admin'], label: 'Quản trị hệ thống' },
+  supportTeams: { path: '/support-teams', roles: ['Admin'], label: 'Quản lý đội hỗ trợ' },
   forgotPassword: { path: '/forgot-password', roles: [] },
 } as const satisfies Record<string, RouteDefinition>;
