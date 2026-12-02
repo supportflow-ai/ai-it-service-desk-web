@@ -69,6 +69,11 @@ export const ticketApi = {
     const response = await apiClient.get<unknown>('/support-teams', { signal });
     return readSupportTeams(response.data);
   },
+  /** Staff only: one team by id, including a deactivated one that the list leaves out. */
+  async getSupportTeam(teamId: string, signal?: AbortSignal) {
+    const response = await apiClient.get<unknown>(`/support-teams/${encodeURIComponent(teamId)}`, { signal });
+    return readSupportTeam(response.data);
+  },
   /** Admin only. The code cannot be changed later; a code already in use gives 409. */
   async createSupportTeam(payload: CreateSupportTeamPayload) {
     const response = await apiClient.post<unknown>('/support-teams', payload);
