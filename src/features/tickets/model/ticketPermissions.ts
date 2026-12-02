@@ -63,6 +63,15 @@ export function canResolveTicket(ticket: TicketActions, view: TicketView) {
   return view === 'workspace' && isAllowed(ticket, 'resolve');
 }
 
+/** Pause an InProgress ticket (pend) and continue a paused one (resume): the handle group, workspace only. */
+export function canPendTicket(ticket: TicketActions, view: TicketView) {
+  return view === 'workspace' && isAllowed(ticket, 'pend');
+}
+
+export function canResumeTicket(ticket: TicketActions, view: TicketView) {
+  return view === 'workspace' && isAllowed(ticket, 'resume');
+}
+
 // Owner group.
 
 export function canCloseTicket(user: User | null, ticket: TicketFacts, view: TicketView) {
