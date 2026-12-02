@@ -3,9 +3,8 @@ import { Alert, Button, Form, Input, Modal, Select, Space, Tag, Typography } fro
 import { BulbOutlined, SwapOutlined } from '@ant-design/icons';
 import type { TicketDto } from '../model/ticket.types';
 import { ticketCategoryLabels } from '../model/ticketCategories';
-import { getSupportTeam, suggestSupportTeamByCategory, SUPPORT_TEAMS } from '../model/supportTeams';
-import { agentName } from '../model/assignment';
-import { useAgentDirectory } from '../hooks/useAgentDirectory';
+import { suggestSupportTeamByCategory, supportTeamLabel } from '../model/supportTeams';
+import { useSupportTeams } from '../hooks/useSupportTeams';
 import { useTransferTicketTeam } from '../hooks/useTransferTicketTeam';
 import { describeTicketError } from '../lib/ticketErrorMessage';
 
@@ -19,7 +18,6 @@ interface TicketTransferDialogProps {
 interface TransferFormValues {
   targetTeamId: string;
   reason: string;
-  newAssigneeId?: string;
 }
 
 const transferMessages = {
@@ -49,7 +47,7 @@ export function TicketTransferDialog({ ticket, open, onClose, onReload }: Ticket
 
 function TicketTransferForm({ ticket, onClose, onReload }: Omit<TicketTransferDialogProps, 'open'>) {
   const [form] = Form.useForm<TransferFormValues>();
-  const agents = useAgentDirectory();
+  const supportTeams = useSupportTeams();
   const transferMutation = useTransferTicketTeam(ticket.id);
 
   const [base, setBase] = useState({ revision: ticket.revision, adoptReloaded: false });
@@ -59,16 +57,13 @@ function TicketTransferForm({ ticket, onClose, onReload }: Omit<TicketTransferDi
 
   const failure = transferMutation.isError ? describeTicketError(transferMutation.error, transferMessages) : null;
 
-  const currentTeam = ticket.supportTeamId
-    ? (getSupportTeam(ticket.supportTeamId) ?? { id: ticket.supportTeamId, name: ticket.supportTeamName ?? ticket.supportTeamId })
-    : null;
-  const currentTeamName = ticket.supportTeamName ?? (currentTeam ? currentTeam.name : 'Hàng đợi phân loại chung (Triage)');
-
-  const suggestedTeam = suggestSupportTeamByCategory(ticket.categoryId);
-  const isAlreadyInSuggested = ticket.supportTeamId === suggestedTeam.id;
+  const teams = supportTeams.data;
+  const currentTeamName = supportTeamLabel(teams, ticket.supportTeamId, supportTeams.isLoading);
+  const suggestedTeam = teams ? suggestSupportTeamByCategory(teams, ticket.categoryId) : undefined;
+  const canApplySuggestion = !!suggestedTeam && ticket.supportTeamId !== suggestedTeam.id;
 
   const applySuggestedTeam = () => {
-    form.setFieldsValue({ targetTeamId: suggestedTeam.id });
+    if (suggestedTeam) form.setFieldsValue({ targetTeamId: suggestedTeam.id });
   };
 
   const handleFinish = (values: TransferFormValues) => {
@@ -77,7 +72,6 @@ function TicketTransferForm({ ticket, onClose, onReload }: Omit<TicketTransferDi
       {
         targetTeamId: values.targetTeamId,
         reason: values.reason.trim(),
-        newAssigneeId: values.newAssigneeId || null,
         expectedRevision: base.revision,
       },
       {
@@ -92,21 +86,10 @@ function TicketTransferForm({ ticket, onClose, onReload }: Omit<TicketTransferDi
     onReload();
   };
 
-  const teamOptions = SUPPORT_TEAMS.map((team) => ({
+  const teamOptions = (teams ?? []).map((team) => ({
     value: team.id,
-    label: (
-      <div>
-        <div style={{ fontWeight: 500 }}>{team.name}</div>
-        <div style={{ fontSize: 12, color: 'var(--tx-subtle, #888)' }}>{team.description}</div>
-      </div>
-    ),
-    rawName: team.name,
+    label: team.name,
     disabled: team.id === ticket.supportTeamId,
-  }));
-
-  const agentOptions = (agents.data ?? []).map((entry) => ({
-    value: entry.userId,
-    label: agentName(entry),
   }));
 
   return (
@@ -121,6 +104,16 @@ function TicketTransferForm({ ticket, onClose, onReload }: Omit<TicketTransferDi
         />
       )}
 
+      {supportTeams.error && (
+        <Alert
+          type="error"
+          showIcon
+          message="Không tải được danh sách đội hỗ trợ."
+          action={<Button size="small" onClick={() => { void supportTeams.refetch(); }}>Thử lại</Button>}
+          style={{ marginBottom: 16 }}
+        />
+      )}
+
       {/* Thông tin đội hiện tại & Gợi ý định tuyến theo danh mục */}
       <div style={{ background: 'var(--sf-subtle, #f5f5f5)', padding: '10px 14px', borderRadius: 6, marginBottom: 16 }}>
         <Space direction="vertical" size={4} style={{ width: '100%' }}>
@@ -129,20 +122,22 @@ function TicketTransferForm({ ticket, onClose, onReload }: Omit<TicketTransferDi
             <Tag color="default" style={{ fontWeight: 500 }}>{currentTeamName}</Tag>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 }}>
-            <Space size={6} wrap>
-              <BulbOutlined style={{ color: '#faad14' }} />
-              <Typography.Text style={{ fontSize: 13 }}>
-                Gợi ý theo danh mục <strong>{ticketCategoryLabels[ticket.categoryId]}</strong>:
-              </Typography.Text>
-              <Tag color="cyan">{suggestedTeam.name}</Tag>
-            </Space>
-            {!isAlreadyInSuggested && (
-              <Button size="small" type="link" onClick={applySuggestedTeam} style={{ padding: 0 }}>
-                Áp dụng gợi ý
-              </Button>
-            )}
-          </div>
+          {suggestedTeam && (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 }}>
+              <Space size={6} wrap>
+                <BulbOutlined style={{ color: '#faad14' }} />
+                <Typography.Text style={{ fontSize: 13 }}>
+                  Gợi ý theo danh mục <strong>{ticketCategoryLabels[ticket.categoryId]}</strong>:
+                </Typography.Text>
+                <Tag color="cyan">{suggestedTeam.name}</Tag>
+              </Space>
+              {canApplySuggestion && (
+                <Button size="small" type="link" onClick={applySuggestedTeam} style={{ padding: 0 }}>
+                  Áp dụng gợi ý
+                </Button>
+              )}
+            </div>
+          )}
         </Space>
       </div>
 
@@ -151,20 +146,20 @@ function TicketTransferForm({ ticket, onClose, onReload }: Omit<TicketTransferDi
         layout="vertical"
         scrollToFirstError={{ focus: true }}
         disabled={transferMutation.isPending}
-        initialValues={{
-          targetTeamId: !isAlreadyInSuggested ? suggestedTeam.id : undefined,
-        }}
         onFinish={handleFinish}
       >
         <Form.Item
           name="targetTeamId"
           label="Đội nhóm tiếp nhận"
           rules={[{ required: true, message: 'Vui lòng chọn đội nhóm tiếp nhận' }]}
+          extra="Nếu kỹ thuật viên đang phụ trách không thuộc đội mới, ticket sẽ được gỡ phân công."
         >
           <Select
             placeholder="Chọn đội nhóm tiếp nhận xử lý"
             options={teamOptions}
-            optionLabelProp="rawName"
+            loading={supportTeams.isLoading}
+            disabled={!!supportTeams.error}
+            notFoundContent="Chưa có đội hỗ trợ nào."
             style={{ width: '100%' }}
             aria-label="Đội nhóm tiếp nhận"
           />
@@ -184,23 +179,6 @@ function TicketTransferForm({ ticket, onClose, onReload }: Omit<TicketTransferDi
             maxLength={1000}
             showCount
             aria-label="Lý do chuyển đội"
-          />
-        </Form.Item>
-
-        <Form.Item
-          name="newAssigneeId"
-          label="Kỹ thuật viên phụ trách mới (Tùy chọn)"
-          extra="Nếu để trống, ticket sẽ chuyển vào hàng đợi chưa phân công của đội mới."
-        >
-          <Select
-            placeholder="Chọn kỹ thuật viên thuộc đội mới (tùy chọn)"
-            allowClear
-            showSearch
-            optionFilterProp="label"
-            loading={agents.isPending}
-            options={agentOptions}
-            style={{ width: '100%' }}
-            aria-label="Kỹ thuật viên phụ trách mới"
           />
         </Form.Item>
 

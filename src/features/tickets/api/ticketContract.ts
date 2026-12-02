@@ -7,6 +7,7 @@ import type {
   PagedTicketResult,
   SlaClockDto,
   SlaSummaryDto,
+  SupportTeamDto,
   TicketAllowedActions,
   TicketAttachmentDto,
   TicketDto,
@@ -48,7 +49,6 @@ function isTicket(value: unknown): value is TicketDto {
     && Object.values(TicketStatus).some((status) => typeof status === 'number' && status === value.status)
     && (value.requesterDepartmentId === undefined || value.requesterDepartmentId === null || typeof value.requesterDepartmentId === 'string')
     && (value.supportTeamId === undefined || value.supportTeamId === null || typeof value.supportTeamId === 'string')
-    && (value.supportTeamName === undefined || value.supportTeamName === null || typeof value.supportTeamName === 'string')
     && typeof value.requesterId === 'string'
     && (value.assignedToId === null || typeof value.assignedToId === 'string')
     && typeof value.revision === 'number' && Number.isInteger(value.revision) && value.revision >= 0
@@ -214,4 +214,23 @@ export function readAgentDirectory(value: unknown): AgentDirectoryEntry[] {
     throw new AppError('Phản hồi danh sách kỹ thuật viên không hợp lệ.', 'invalid-response');
   }
   return value.map(({ userId, fullName }) => ({ userId, fullName: fullName?.trim() || null }));
+}
+
+type RawSupportTeam = Omit<SupportTeamDto, 'code'> & { code?: string | null };
+
+function isSupportTeam(value: unknown): value is RawSupportTeam {
+  return isRecord(value)
+    && typeof value.id === 'string' && value.id.length > 0
+    && typeof value.name === 'string'
+    && (value.code === undefined || value.code === null || typeof value.code === 'string')
+    && typeof value.isTriageQueue === 'boolean'
+    && typeof value.isActive === 'boolean';
+}
+
+/** GET /support-teams: only what the UI shows (the members are not read); a missing code reads as empty. */
+export function readSupportTeams(value: unknown): SupportTeamDto[] {
+  if (!Array.isArray(value) || !value.every(isSupportTeam)) {
+    throw new AppError('Phản hồi danh sách đội hỗ trợ không hợp lệ.', 'invalid-response');
+  }
+  return value.map(({ id, code, name, isTriageQueue, isActive }) => ({ id, code: code ?? '', name, isTriageQueue, isActive }));
 }

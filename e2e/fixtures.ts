@@ -47,6 +47,7 @@ export const test = base.extend<{ api: ApiFixture }>({
       if (key === 'GET /api/users' && url.searchParams.get('role') === 'Agent') return route.fulfill({ json: agentDirectory });
       if (key === 'GET /api/users' && url.searchParams.get('role') === 'Admin') return route.fulfill({ json: [] });
       if (key === 'GET /api/departments') return route.fulfill({ json: [] });
+      if (key === 'GET /api/support-teams') return route.fulfill({ json: [] });
       if (request.method() === 'PUT' && url.pathname.startsWith('/api/users/') && url.pathname.endsWith('/roles')) {
         return route.fulfill({ json: { message: 'Cập nhật vai trò thành công.' } });
       }
