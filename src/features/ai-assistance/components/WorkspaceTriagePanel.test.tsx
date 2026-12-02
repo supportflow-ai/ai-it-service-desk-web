@@ -72,7 +72,7 @@ it('requires both impact and urgency when overriding the whole analysis', async 
   fireEvent.click(await screen.findByRole('button', { name: 'Ghi đè phân loại' }));
   fireEvent.change(screen.getByLabelText('Lý do quyết định'), { target: { value: 'Kiểm tra thực tế' } });
   const apply = screen.getByRole('button', { name: 'Áp dụng phân loại' });
-  fireEvent.click(apply);
+  await userEvent.click(apply);
   expect(await screen.findByText('Chọn mức ảnh hưởng.')).toBeInTheDocument();
   expect(screen.getByText('Chọn mức khẩn cấp.')).toBeInTheDocument();
   expect(body).toBeUndefined();
@@ -80,7 +80,7 @@ it('requires both impact and urgency when overriding the whole analysis', async 
   fireEvent.click(await screen.findByTitle('Cao'));
   fireEvent.mouseDown(screen.getByLabelText('Mức khẩn cấp'));
   fireEvent.click(within(await screen.findByRole('listbox')).getByTitle('Trung bình'));
-  fireEvent.click(apply);
+  await userEvent.click(apply);
   await waitFor(() => expect(body).toEqual({ decision: 2, analysisId, expectedRevision: 7, impact: 2, urgency: 1, reason: 'Kiểm tra thực tế' }));
 });
 

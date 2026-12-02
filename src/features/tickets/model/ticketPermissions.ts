@@ -53,8 +53,13 @@ export function canClaimTicket(user: User | null, ticket: TicketFacts, view: Tic
     && (ticket.assignedToId === user.userId || hasAnyRole(user.roles, ['Admin']));
 }
 
+/**
+ * Ticket.Resolve accepts InProgress and PendingExternal. Who may resolve (assigned agent, team lead
+ * or Admin) needs the backend's per-caller allowedActions: the frontend has no team-lead data.
+ */
 export function canResolveTicket(user: User | null, ticket: TicketFacts, view: TicketView) {
-  return view === 'workspace' && isStaff(user) && ticket.status === TicketStatus.InProgress;
+  return view === 'workspace' && isStaff(user)
+    && (ticket.status === TicketStatus.InProgress || ticket.status === TicketStatus.PendingExternal);
 }
 
 export function canCloseTicket(user: User | null, ticket: TicketFacts, view: TicketView) {
@@ -99,4 +104,12 @@ export function canSelfAssignTicket(user: User | null, ticket: TicketFacts) {
 /** UnassignTicketUseCase accepts any Agent or Admin, and only on an Assigned ticket. */
 export function canUnassignTicket(user: User | null, ticket: TicketFacts) {
   return isStaff(user) && ticket.status === TicketStatus.Assigned;
+}
+
+/**
+ * Dispatch/transfer ticket to another support team (ADR-016).
+ * Allowed to Agent or Admin on workspace for any active (non-terminal) ticket.
+ */
+export function canTransferTicketTeam(user: User | null, ticket: Pick<TicketDto, 'status'>, view: TicketView = 'workspace') {
+  return view === 'workspace' && isStaff(user) && !isTerminalStatus(ticket.status);
 }

@@ -11,5 +11,6 @@ export function bootstrap() {
     getSessionVersion: () => sessionStore.getSnapshot().version,
     onUnauthorized: sessionStore.expire,
     onTokenRefreshed: (token, refreshToken) => sessionStore.setTokens(token, refreshToken),
+    syncSession: sessionStore.syncFromStorage,
   });
 }

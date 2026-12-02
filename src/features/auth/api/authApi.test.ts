@@ -103,6 +103,54 @@ it('silent-refreshes token on 401 when refreshToken is present, and retries requ
   expect(sessionStore.getSnapshot().refreshToken).toBe('next-refresh');
 });
 
+it('reuses tokens another tab already renewed instead of sending the rotated refresh token again', async () => {
+  sessionStore.setTokens('expired-access', 'used-refresh');
+  let refreshes = 0;
+  server.use(
+    http.get('http://localhost/api/private-data', ({ request }) => (
+      request.headers.get('authorization') === 'Bearer other-tab-access'
+        ? HttpResponse.json({ ok: true })
+        : new HttpResponse(null, { status: 401 })
+    )),
+    http.post('http://localhost/api/auth/refresh', () => {
+      refreshes++;
+      return new HttpResponse(null, { status: 401 });
+    }),
+  );
+  // Another tab rotated the tokens; its storage event has not reached this tab yet.
+  localStorage.setItem('token', 'other-tab-access');
+  localStorage.setItem('refreshToken', 'other-tab-refresh');
+
+  const response = await apiClient.get<{ ok: boolean }>('/private-data');
+  expect(response.data).toEqual({ ok: true });
+  expect(refreshes).toBe(0);
+  expect(sessionStore.getSnapshot()).toMatchObject({ token: 'other-tab-access', refreshToken: 'other-tab-refresh' });
+});
+
+it('refreshes once for requests rejected together, and not again for one that was sent with the old token', async () => {
+  sessionStore.setTokens('expired-access', 'valid-refresh');
+  let refreshes = 0;
+  server.use(
+    http.get('http://localhost/api/private-data', ({ request }) => (
+      request.headers.get('authorization') === 'Bearer new-access-token'
+        ? HttpResponse.json({ ok: true })
+        : new HttpResponse(null, { status: 401 })
+    )),
+    http.post('http://localhost/api/auth/refresh', () => {
+      refreshes++;
+      return HttpResponse.json({ token: 'new-access-token', refreshToken: 'next-refresh', user });
+    }),
+  );
+
+  await Promise.all([apiClient.get('/private-data'), apiClient.get('/private-data'), apiClient.get('/private-data')]);
+  expect(refreshes).toBe(1);
+
+  // A request that left with the old token and comes back 401 after the refresh only needs a retry.
+  const late = await apiClient.get<{ ok: boolean }>('/private-data', { headers: { Authorization: 'Bearer expired-access' } });
+  expect(late.data).toEqual({ ok: true });
+  expect(refreshes).toBe(1);
+});
+
 it('expires session when silent refresh fails', async () => {
   sessionStore.setTokens('expired-access', 'expired-refresh');
   server.use(

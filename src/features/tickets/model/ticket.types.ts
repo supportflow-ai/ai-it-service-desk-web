@@ -89,6 +89,9 @@ export interface TicketDto {
   status: TicketStatus;
   createdAt: string;
   requesterDepartmentId?: string | null;
+  /** Support Team assigned to handle the ticket (ADR-016). Null/absent means default triage queue. */
+  supportTeamId?: string | null;
+  supportTeamName?: string | null;
   /** The owner: close, reopen and cancel are allowed to them and to Admin. */
   requesterId: string;
   /** Null while nobody is assigned. The backend sends no assignee name. */
@@ -151,6 +154,13 @@ export interface AddInternalNotePayload {
   content: string;
 }
 
+export interface TransferTicketTeamPayload {
+  targetTeamId: string;
+  reason: string;
+  newAssigneeId?: string | null;
+  expectedRevision: number;
+}
+
 export interface GenerateUploadUrlPayload {
   fileName: string;
   fileSizeBytes: number;
@@ -163,6 +173,8 @@ export interface UploadUrlResult {
   expirySeconds: number;
   /** Fields of a presigned POST policy; absent or null means a raw PUT to uploadUrl. */
   formData?: Record<string, string> | null;
+  /** Headers the signed PUT URL requires; sent verbatim with a raw PUT. Absent or null means none. */
+  requiredHeaders?: Record<string, string> | null;
 }
 
 export interface ConfirmAttachmentPayload extends GenerateUploadUrlPayload {

@@ -34,13 +34,17 @@ function replace(token: string | null, refreshToken: string | null = null, signe
  * Every tab shares the stored token, so a sign-in, account switch or sign-out in another tab
  * is followed here too; otherwise this tab would keep showing the previous account until reload.
  */
-function followOtherTab(event: StorageEvent) {
-  if (event.key !== null && event.key !== 'token' && event.key !== 'refreshToken') return;
+function syncFromStorage() {
   const token = localStorage.getItem('token');
   const refreshToken = localStorage.getItem('refreshToken');
   if (token !== snapshot.token || refreshToken !== snapshot.refreshToken) {
     publish(token, refreshToken, token === null);
   }
+}
+
+function followOtherTab(event: StorageEvent) {
+  if (event.key !== null && event.key !== 'token' && event.key !== 'refreshToken') return;
+  syncFromStorage();
 }
 
 /** Importing Auth does not access browser storage. */
@@ -59,6 +63,11 @@ export const sessionStore = {
       followingOtherTabs = true;
     }
   },
+  /**
+   * Reads the stored tokens now, without waiting for the `storage` event: another tab may have just
+   * rotated the refresh token, and sending the old one again would make the backend revoke the session.
+   */
+  syncFromStorage,
   setTokens: (token: string, refreshToken?: string | null) => replace(token, refreshToken ?? snapshot.refreshToken),
   setToken: (token: string) => replace(token, snapshot.refreshToken),
   clear: () => replace(null, null, true),
