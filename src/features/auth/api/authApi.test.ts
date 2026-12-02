@@ -204,3 +204,16 @@ it('performs password reset and roles assignment operations', async () => {
   expect(await authApi.resetPassword({ email: 'test@example.com', otpCode: '123456', newPassword: 'new' })).toEqual({ message: 'Đặt lại thành công.' });
   expect(await authApi.assignRoles('user-1', { roles: ['Agent', 'Admin'] })).toEqual({ message: 'Cập nhật vai trò thành công.' });
 });
+
+it('does not report OTP delivery when the reset queue returns 503', async () => {
+  let attempts = 0;
+  server.use(http.post('http://localhost/api/auth/forgot-password', () => {
+    attempts += 1;
+    return HttpResponse.json({ error: 'Queue temporarily unavailable.' }, { status: 503 });
+  }));
+  await expect(authApi.forgotPassword({ email: 'test@example.com' })).rejects.toMatchObject({
+    status: 503,
+    message: 'Máy chủ chưa thể xử lý yêu cầu. Vui lòng thử lại.',
+  });
+  expect(attempts).toBe(1);
+});

@@ -61,7 +61,7 @@ describe('TicketTransferDialog', () => {
   it('submits transfer payload with targetTeamId, reason and expectedRevision', async () => {
     const bodies: unknown[] = [];
     server.use(
-      http.post(`http://localhost/api/tickets/${testTicket.id}/transfer-team`, async ({ request }) => {
+      http.post(`http://localhost/api/tickets/${testTicket.id}/transfer`, async ({ request }) => {
         bodies.push(await request.json());
         return HttpResponse.json({
           ...testTicket,
@@ -102,7 +102,7 @@ describe('TicketTransferDialog', () => {
 
   it('handles 409 conflict error and allows reload', async () => {
     server.use(
-      http.post(`http://localhost/api/tickets/${testTicket.id}/transfer-team`, () =>
+      http.post(`http://localhost/api/tickets/${testTicket.id}/transfer`, () =>
         HttpResponse.json({ error: 'Dữ liệu đã bị thay đổi bởi người khác.' }, { status: 409 }),
       ),
     );

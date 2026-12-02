@@ -103,7 +103,7 @@ it('assigns with the backend agentId payload and unassigns without a body', asyn
 it('transfers ticket team with targetTeamId, reason, expectedRevision, and optional assignee', async () => {
   const calls: unknown[] = [];
   server.use(
-    http.post(`http://localhost/api/tickets/${ticketA.id}/transfer-team`, async ({ request }) => {
+    http.post(`http://localhost/api/tickets/${ticketA.id}/transfer`, async ({ request }) => {
       calls.push(await request.json());
       return HttpResponse.json({
         ...ticketA,

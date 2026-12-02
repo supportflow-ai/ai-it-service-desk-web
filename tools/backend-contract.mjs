@@ -12,9 +12,10 @@ if (hash !== manifest.sha256) throw new Error('OpenAPI checksum changed: review 
 const spec = JSON.parse(specText);
 
 function type(schema) {
-  if (schema.$ref) return schema.$ref.split('/').at(-1);
   let value;
-  if (schema.enum) value = schema.enum.map((item) => JSON.stringify(item)).join(' | ');
+  if (schema.$ref) value = schema.$ref.split('/').at(-1);
+  else if (schema.allOf) value = schema.allOf.map((part) => `(${type(part)})`).join(' & ');
+  else if (schema.enum) value = schema.enum.map((item) => JSON.stringify(item)).join(' | ');
   else if (schema.type === 'array') value = `Array<${type(schema.items)}>`;
   else if (schema.type === 'object') {
     if (schema.properties) value = object(schema);

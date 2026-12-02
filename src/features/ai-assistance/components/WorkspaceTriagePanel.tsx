@@ -1,47 +1,46 @@
-import { AgentReviewPanel } from './AgentReviewPanel';
+import { Button, Space } from 'antd';
+import { ErrorState } from '@/shared/ui/ErrorState';
 import { useTicketAIAnalysis } from '../hooks/useTicketAIAnalysis';
-import { useSuggestionDecision } from '../hooks/useSuggestionDecision';
-import type { SuggestionDecisionRequest } from '../model/ai.types';
+import { AgentReviewPanel } from './AgentReviewPanel';
+import { TriageDecisionForm } from './TriageDecisionForm';
 
 interface WorkspaceTriagePanelProps {
   ticketId: string;
-  /** Refetches the ticket after a review decision changed its fields. */
   onTicketChanged: () => void;
-  /**
-   * Whether the AI triage endpoint is enabled.
-   * Following AGENTS.md §13 and §21, unconfirmed capabilities do not send HTTP requests to projected endpoints.
-   */
+  /** Current ticket revision from the workspace, distinct from the analyzed revision. */
+  ticketRevision?: number | null;
+  /** The host supplies session scope and remounts this panel when the session changes. */
+  sessionVersion?: number;
+  /** Checked before applying a write response, including before React remounts after logout. */
+  isCurrentSession?: () => boolean;
   enabled?: boolean;
 }
 
-/**
- * The AI slot of the agent workspace. Connects to the backend AI analysis and review decision API.
- * Defaults to disabled while backend contract is pending, displaying the clean not-enabled state
- * without sending unconfirmed HTTP requests.
- */
-export function WorkspaceTriagePanel({ ticketId, onTicketChanged, enabled = false }: WorkspaceTriagePanelProps) {
-  const { data, isLoading, reanalyze } = useTicketAIAnalysis(ticketId, enabled);
-  const decision = useSuggestionDecision(undefined, onTicketChanged, ticketId);
+/** Capability remains disabled in production composition until explicitly enabled. */
+export function WorkspaceTriagePanel(props: WorkspaceTriagePanelProps) {
+  return <WorkspaceTriage key={`${props.ticketId}:${props.sessionVersion}`} {...props} />;
+}
 
-  const handleDecision = async (id: string, request: SuggestionDecisionRequest) => {
-    await decision.mutateAsync({ id, request });
+function WorkspaceTriage({ ticketId, onTicketChanged, ticketRevision = null, sessionVersion, isCurrentSession, enabled = false }: WorkspaceTriagePanelProps) {
+  const query = useTicketAIAnalysis(ticketId, enabled, sessionVersion, onTicketChanged, isCurrentSession);
+  const { data, decision, reanalyze } = query;
+  if (!enabled || sessionVersion === undefined) return <AgentReviewPanel result={null} ticketRevision={null} />;
+  const error = decision.error ?? reanalyze.error ?? query.error;
+  const blocked = query.isFetching || query.isError || decision.isError || reanalyze.isPending || reanalyze.isError;
+  const reload = () => {
+    decision.reset();
+    reanalyze.reset();
+    void query.refetch();
+    onTicketChanged();
   };
 
-  if (!enabled) {
-    return <AgentReviewPanel key={ticketId} result={null} ticketRevision={null} onDecided={onTicketChanged} />;
-  }
-
-  return (
-    <AgentReviewPanel
-      key={ticketId}
-      result={data?.result ?? null}
-      ticketRevision={data?.ticketRevision ?? null}
-      suggestions={data?.suggestions ?? []}
-      loading={isLoading}
-      stale={data?.stale ?? false}
-      onDecision={handleDecision}
-      onReanalyze={() => reanalyze()}
-      onDecided={onTicketChanged}
-    />
-  );
+  return <Space direction="vertical" style={{ width: '100%' }}>
+    {error && <><ErrorState error={error} /><Button onClick={reload} disabled={query.isFetching}>Tải lại</Button></>}
+    <AgentReviewPanel result={data ?? null} ticketRevision={ticketRevision} loading={query.isLoading}
+      stale={data?.isStale ?? false} />
+    <Button loading={reanalyze.isPending} disabled={query.isFetching || query.isError || decision.isPending || decision.isError || reanalyze.isError}
+      onClick={() => reanalyze.mutate()}>Phân tích lại</Button>
+    {data?.outcome === 'Success' && <TriageDecisionForm key={data.analysisId} analysis={data} revision={ticketRevision}
+      disabled={blocked} pending={decision.isPending} onDecision={decision.mutateAsync} />}
+  </Space>;
 }

@@ -81,7 +81,7 @@ export const ticketApi = {
   },
   /** Transfer ticket to another support team with mandatory reason and concurrency revision (ADR-016). */
   async transferTeam(ticketId: string, payload: TransferTicketTeamPayload) {
-    const response = await apiClient.post<unknown>(`/tickets/${encodeURIComponent(ticketId)}/transfer-team`, payload);
+    const response = await apiClient.post<unknown>(`/tickets/${encodeURIComponent(ticketId)}/transfer`, payload);
     return readTicket(response.data);
   },
   async claimTicket(ticketId: string, expectedRevision: number) {
