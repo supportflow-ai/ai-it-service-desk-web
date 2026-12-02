@@ -9,6 +9,7 @@ import type {
   ConfirmAttachmentPayload,
   CreateTicketPayload,
   GenerateUploadUrlPayload,
+  PendingTicketStatus,
   TransferTicketTeamPayload,
   UpdateTicketPayload,
 } from '../model/ticket.types';
@@ -17,6 +18,7 @@ import {
   readAttachment,
   readAttachments,
   readDownloadUrlResult,
+  readSupportTeams,
   readTicket,
   readTicketPage,
   readTimeline,
@@ -57,6 +59,11 @@ export const ticketApi = {
     const response = await apiClient.get<unknown>('/users', { params: { role: 'Admin' }, signal });
     return readAgentDirectory(response.data);
   },
+  /** Staff only (403 otherwise): the active support teams a ticket can be transferred to. */
+  async getSupportTeams(signal?: AbortSignal) {
+    const response = await apiClient.get<unknown>('/support-teams', { signal });
+    return readSupportTeams(response.data);
+  },
   async getTicketById(id: string, signal?: AbortSignal) {
     const response = await apiClient.get<unknown>(`/tickets/${encodeURIComponent(id)}`, { signal });
     return readTicket(response.data);
@@ -82,7 +89,7 @@ export const ticketApi = {
   },
   /** Transfer ticket to another support team with mandatory reason and concurrency revision (ADR-016). */
   async transferTeam(ticketId: string, payload: TransferTicketTeamPayload) {
-    const response = await apiClient.post<unknown>(`/tickets/${encodeURIComponent(ticketId)}/transfer-team`, payload);
+    const response = await apiClient.post<unknown>(`/tickets/${encodeURIComponent(ticketId)}/transfer`, payload);
     return readTicket(response.data);
   },
   async claimTicket(ticketId: string, expectedRevision: number) {
@@ -91,6 +98,16 @@ export const ticketApi = {
   },
   async resolveTicket(ticketId: string, expectedRevision: number) {
     const response = await apiClient.post<unknown>(`/tickets/${encodeURIComponent(ticketId)}/resolve`, undefined, { params: { expectedRevision } });
+    return readTicket(response.data);
+  },
+  /** InProgress to PendingUser or PendingExternal; the status and revision go in the body. */
+  async pendTicket(ticketId: string, status: PendingTicketStatus, expectedRevision: number) {
+    const response = await apiClient.post<unknown>(`/tickets/${encodeURIComponent(ticketId)}/pending`, { status, expectedRevision });
+    return readTicket(response.data);
+  },
+  /** PendingUser or PendingExternal back to InProgress; the revision is a query parameter. */
+  async resumeTicket(ticketId: string, expectedRevision: number) {
+    const response = await apiClient.post<unknown>(`/tickets/${encodeURIComponent(ticketId)}/resume`, undefined, { params: { expectedRevision } });
     return readTicket(response.data);
   },
   async closeTicket(ticketId: string, expectedRevision: number) {

@@ -9,19 +9,29 @@ import { sessionStore } from '@/features/auth';
 import { TicketCategory, TicketStatus } from '../model/ticket.types';
 import { TicketTransferDialog } from './TicketTransferDialog';
 
+const L1 = '00000000-0000-0000-0000-0000000000a1';
+const NET = '00000000-0000-0000-0000-0000000000a2';
+const listedTeams = [
+  { id: L1, code: 'L1', name: 'IT Helpdesk Cấp 1', isTriageQueue: false, isActive: true, members: [] },
+  { id: NET, code: 'NET', name: 'Đội Mạng & Hạ tầng', isTriageQueue: false, isActive: true, members: [] },
+];
+
 const testTicket = {
   ...ticketA,
   categoryId: TicketCategory.NET,
   status: TicketStatus.Submitted,
-  supportTeamId: 'team-l1',
-  supportTeamName: 'IT Helpdesk Cấp 1',
+  supportTeamId: L1,
 };
 
-function renderDialog(open = true, onClose = vi.fn(), onReload = vi.fn(), ticket = testTicket) {
+/** `teams` null makes the team list fail. */
+function renderDialog(open = true, onClose = vi.fn(), onReload = vi.fn(), ticket = testTicket, teams: object[] | null = listedTeams) {
   sessionStore.setToken('session');
   server.use(
     http.get('http://localhost/api/auth/me', () => HttpResponse.json({ ...user, roles: ['Agent'] })),
     http.get('http://localhost/api/users', () => HttpResponse.json(agentDirectory)),
+    http.get('http://localhost/api/support-teams', () => (
+      teams ? HttpResponse.json(teams) : HttpResponse.json({ error: 'Lỗi máy chủ' }, { status: 500 })
+    )),
   );
   const { Wrapper } = createTestWrapper();
   return render(
@@ -31,78 +41,71 @@ function renderDialog(open = true, onClose = vi.fn(), onReload = vi.fn(), ticket
 }
 
 describe('TicketTransferDialog', () => {
-  it('renders current team and suggested team for NET category', async () => {
+  it('names the current team and the suggested team from the backend list', async () => {
     renderDialog();
     expect(screen.getByText('Điều phối & Chuyển đội xử lý')).toBeInTheDocument();
-    expect(screen.getByText('IT Helpdesk Cấp 1')).toBeInTheDocument();
-    expect(screen.getAllByText('Đội Mạng & Hạ tầng').length).toBeGreaterThanOrEqual(1);
+    expect(await screen.findByText('IT Helpdesk Cấp 1')).toBeInTheDocument();
+    expect(screen.getByText('Đội Mạng & Hạ tầng')).toBeInTheDocument();
     expect(screen.getByText('Áp dụng gợi ý')).toBeInTheDocument();
+    expect(screen.getByText(/không thuộc đội mới, ticket sẽ được gỡ phân công/)).toBeInTheDocument();
+  });
+
+  it('offers no suggestion when the backend lists no team for the category', async () => {
+    renderDialog(true, vi.fn(), vi.fn(), testTicket, [listedTeams[0]!]);
+    expect(await screen.findByText('IT Helpdesk Cấp 1')).toBeInTheDocument();
+    expect(screen.queryByText('Áp dụng gợi ý')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Gợi ý theo danh mục/)).not.toBeInTheDocument();
+  });
+
+  it('says so and offers a retry when the team list cannot be loaded', async () => {
+    renderDialog(true, vi.fn(), vi.fn(), testTicket, null);
+    expect(await screen.findByText('Không tải được danh sách đội hỗ trợ.', undefined, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Thử lại' })).toBeInTheDocument();
+    expect(screen.queryByText('Áp dụng gợi ý')).not.toBeInTheDocument();
   });
 
   it('validates required fields before submitting', async () => {
     renderDialog();
-    const submitBtn = screen.getByRole('button', { name: /Xác nhận chuyển đội/i });
-    await userEvent.click(submitBtn);
-
+    await userEvent.click(screen.getByRole('button', { name: /Xác nhận chuyển đội/i }));
     expect(await screen.findByText('Vui lòng nhập lý do chuyển đội')).toBeInTheDocument();
+    expect(screen.getByText('Vui lòng chọn đội nhóm tiếp nhận')).toBeInTheDocument();
   });
 
   it('validates reason length minimum 10 characters', async () => {
     renderDialog();
-    const reasonInput = screen.getByLabelText('Lý do chuyển đội');
-    await userEvent.type(reasonInput, 'Ngắn');
-
-    const submitBtn = screen.getByRole('button', { name: /Xác nhận chuyển đội/i });
-    await userEvent.click(submitBtn);
-
+    await userEvent.type(screen.getByLabelText('Lý do chuyển đội'), 'Ngắn');
+    await userEvent.click(screen.getByRole('button', { name: /Xác nhận chuyển đội/i }));
     expect(await screen.findByText('Lý do chuyển đội phải có ít nhất 10 ký tự')).toBeInTheDocument();
   });
 
-  it('submits transfer payload with targetTeamId, reason and expectedRevision', async () => {
+  it('sends targetTeamId, reason and expectedRevision to /transfer, nothing else', async () => {
     const bodies: unknown[] = [];
     server.use(
-      http.post(`http://localhost/api/tickets/${testTicket.id}/transfer-team`, async ({ request }) => {
+      http.post(`http://localhost/api/tickets/${testTicket.id}/transfer`, async ({ request }) => {
         bodies.push(await request.json());
-        return HttpResponse.json({
-          ...testTicket,
-          supportTeamId: 'team-network',
-          supportTeamName: 'Đội Mạng & Hạ tầng',
-        });
+        return HttpResponse.json({ ...testTicket, supportTeamId: NET });
       }),
     );
 
     const onClose = vi.fn();
     renderDialog(true, onClose);
 
-    // Click apply suggestion button
-    const applyBtn = screen.getByText('Áp dụng gợi ý');
-    await userEvent.click(applyBtn);
+    await userEvent.click(await screen.findByText('Áp dụng gợi ý'));
+    await userEvent.type(screen.getByLabelText('Lý do chuyển đội'), 'Sự cố liên quan tới router core cần Đội Mạng hỗ trợ cấu hình');
+    await userEvent.click(screen.getByRole('button', { name: /Xác nhận chuyển đội/i }));
 
-    const reasonInput = screen.getByLabelText('Lý do chuyển đội');
-    await userEvent.type(reasonInput, 'Sự cố liên quan tới router core cần Đội Mạng hỗ trợ cấu hình');
-
-    const submitBtn = screen.getByRole('button', { name: /Xác nhận chuyển đội/i });
-    await userEvent.click(submitBtn);
-
-    await waitFor(() => {
-      expect(bodies).toHaveLength(1);
-    });
-
+    await waitFor(() => expect(bodies).toHaveLength(1));
     expect(bodies[0]).toEqual({
-      targetTeamId: 'team-network',
+      targetTeamId: NET,
       reason: 'Sự cố liên quan tới router core cần Đội Mạng hỗ trợ cấu hình',
-      newAssigneeId: null,
       expectedRevision: testTicket.revision,
     });
-
-    await waitFor(() => {
-      expect(onClose).toHaveBeenCalled();
-    });
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 
   it('handles 409 conflict error and allows reload', async () => {
     server.use(
-      http.post(`http://localhost/api/tickets/${testTicket.id}/transfer-team`, () =>
+      http.post(`http://localhost/api/tickets/${testTicket.id}/transfer`, () =>
         HttpResponse.json({ error: 'Dữ liệu đã bị thay đổi bởi người khác.' }, { status: 409 }),
       ),
     );
@@ -110,19 +113,12 @@ describe('TicketTransferDialog', () => {
     const onReload = vi.fn();
     renderDialog(true, vi.fn(), onReload);
 
-    const applyBtn = screen.getByText('Áp dụng gợi ý');
-    await userEvent.click(applyBtn);
-
-    const reasonInput = screen.getByLabelText('Lý do chuyển đội');
-    await userEvent.type(reasonInput, 'Sự cố chuyển sang đội mạng xử lý gấp');
-
-    const submitBtn = screen.getByRole('button', { name: /Xác nhận chuyển đội/i });
-    await userEvent.click(submitBtn);
+    await userEvent.click(await screen.findByText('Áp dụng gợi ý'));
+    await userEvent.type(screen.getByLabelText('Lý do chuyển đội'), 'Sự cố chuyển sang đội mạng xử lý gấp');
+    await userEvent.click(screen.getByRole('button', { name: /Xác nhận chuyển đội/i }));
 
     expect(await screen.findByText(/Ticket vừa được người khác cập nhật/i)).toBeInTheDocument();
-
-    const reloadBtn = screen.getByRole('button', { name: 'Tải lại' });
-    await userEvent.click(reloadBtn);
+    await userEvent.click(screen.getByRole('button', { name: 'Tải lại' }));
     expect(onReload).toHaveBeenCalled();
   });
 });

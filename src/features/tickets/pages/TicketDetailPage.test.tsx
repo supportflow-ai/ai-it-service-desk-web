@@ -6,12 +6,14 @@ import { beforeEach, expect, it } from 'vitest';
 import { createTestWrapper } from '../../../../tests/render';
 import { server } from '../../../../tests/mocks/server';
 import { ticketA, timelineItemA, user } from '../../../../tests/fixtures';
+import { allowedActionsFor } from '../../../../tests/allowedActions';
 import { sessionStore } from '@/features/auth';
 import { TicketStatus } from '../model/ticket.types';
 import { TicketDetailPage } from './TicketDetailPage';
 
 const leakedNote = { ...timelineItemA, id: '20000000-0000-0000-0000-000000000009', content: 'Ghi chú bí mật', isInternal: true };
-const ownTicket = { ...ticketA, requesterId: user.userId };
+const ownBase = { ...ticketA, requesterId: user.userId };
+const ownTicket = { ...ownBase, allowedActions: allowedActionsFor(['Requester'], user.userId, ownBase) };
 
 function renderRequesterPage() {
   const { Wrapper, queryClient } = createTestWrapper();

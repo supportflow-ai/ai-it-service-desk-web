@@ -100,32 +100,28 @@ it('assigns with the backend agentId payload and unassigns without a body', asyn
   expect((await ticketApi.unassignTicket(ticketA.id, 7)).status).toBe(TicketStatus.Submitted);
   expect(calls).toEqual([{ agentId: 'agent-guid', expectedRevision: 7 }, '']);
 });
-it('transfers ticket team with targetTeamId, reason, expectedRevision, and optional assignee', async () => {
+it('transfers a ticket to a support team at /transfer with the team id, reason and revision', async () => {
+  const targetTeamId = '00000000-0000-0000-0000-0000000000a2';
   const calls: unknown[] = [];
   server.use(
-    http.post(`http://localhost/api/tickets/${ticketA.id}/transfer-team`, async ({ request }) => {
+    http.post(`http://localhost/api/tickets/${ticketA.id}/transfer`, async ({ request }) => {
       calls.push(await request.json());
-      return HttpResponse.json({
-        ...ticketA,
-        supportTeamId: 'team-network',
-        supportTeamName: 'Đội Mạng & Hạ tầng',
-      });
+      return HttpResponse.json({ ...ticketA, supportTeamId: targetTeamId });
     }),
   );
-  const result = await ticketApi.transferTeam(ticketA.id, {
-    targetTeamId: 'team-network',
-    reason: 'Chuyển đội xử lý sự cố mạng',
-    newAssigneeId: 'agent-123',
-    expectedRevision: 5,
-  });
-  expect(result.supportTeamId).toBe('team-network');
-  expect(result.supportTeamName).toBe('Đội Mạng & Hạ tầng');
-  expect(calls).toEqual([{
-    targetTeamId: 'team-network',
-    reason: 'Chuyển đội xử lý sự cố mạng',
-    newAssigneeId: 'agent-123',
-    expectedRevision: 5,
-  }]);
+  const result = await ticketApi.transferTeam(ticketA.id, { targetTeamId, reason: 'Chuyển đội xử lý sự cố mạng', expectedRevision: 5 });
+  expect(result.supportTeamId).toBe(targetTeamId);
+  expect(calls).toEqual([{ targetTeamId, reason: 'Chuyển đội xử lý sự cố mạng', expectedRevision: 5 }]);
+});
+it('reads the support teams, and rejects a list with a malformed team', async () => {
+  const team = { id: '00000000-0000-0000-0000-0000000000a1', code: 'NET', name: 'Đội Mạng', isTriageQueue: false, isActive: true, members: [] };
+  server.use(http.get('http://localhost/api/support-teams', () => HttpResponse.json([team, { ...team, id: '00000000-0000-0000-0000-0000000000a2', code: null }])));
+  expect(await ticketApi.getSupportTeams()).toEqual([
+    { id: team.id, code: 'NET', name: 'Đội Mạng', isTriageQueue: false, isActive: true },
+    { id: '00000000-0000-0000-0000-0000000000a2', code: '', name: 'Đội Mạng', isTriageQueue: false, isActive: true },
+  ]);
+  server.use(http.get('http://localhost/api/support-teams', () => HttpResponse.json([{ ...team, name: 1 }])));
+  await expect(ticketApi.getSupportTeams()).rejects.toMatchObject({ kind: 'invalid-response' });
 });
 it('sends the revision the user acted on with every status and assignment command', async () => {
   const seen: string[] = [];
@@ -232,4 +228,19 @@ it('rejects a malformed SLA instead of showing a guess', async () => {
     server.use(http.get(`http://localhost/api/tickets/${ticketA.id}`, () => HttpResponse.json({ ...ticketA, sla: bad })));
     await expect(ticketApi.getTicketById(ticketA.id)).rejects.toMatchObject({ kind: 'invalid-response' });
   }
+});
+it('pauses a ticket with the status and revision in the body, and resumes it with the revision in the query', async () => {
+  const seen: string[] = [];
+  server.use(http.post(`http://localhost/api/tickets/${ticketA.id}/:command`, async ({ request, params }) => {
+    seen.push(`${String(params.command)}?${new URL(request.url).searchParams.toString()} ${await request.text()}`);
+    return HttpResponse.json(ticketA);
+  }));
+  await ticketApi.pendTicket(ticketA.id, 3, 21);
+  await ticketApi.pendTicket(ticketA.id, 9, 22);
+  await ticketApi.resumeTicket(ticketA.id, 23);
+  expect(seen).toEqual([
+    'pending? {"status":3,"expectedRevision":21}',
+    'pending? {"status":9,"expectedRevision":22}',
+    'resume?expectedRevision=23 ',
+  ]);
 });
