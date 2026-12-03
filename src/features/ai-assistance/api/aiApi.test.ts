@@ -1,101 +1,121 @@
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { server } from '../../../../tests/mocks/server';
-import type { TicketAIAnalysisResponse } from '../model/ai.types';
 import { aiApi } from './aiApi';
 
-const mockResponse: TicketAIAnalysisResponse = {
-  result: {
-    outcome: 'Success',
-    suggestedCategory: 'NET',
-    suggestedImpact: 'Medium',
-    suggestedUrgency: 'High',
-    categoryScore: 0.85,
-    impactScore: 0.65,
-    urgencyScore: 0.9,
-    categoryConfidence: 'High',
-    impactConfidence: 'Medium',
-    urgencyConfidence: 'High',
-    requiresManualTriage: false,
-    failureReason: null,
-    validationErrors: [],
-  },
-  suggestions: [
-    {
-      id: 'sug-1',
-      analysisId: 'ana-1',
-      type: 'Category',
-      suggestedValue: 'NET',
-      modelScore: 0.85,
-      decision: 'Pending',
-      finalValue: null,
-      reviewedBy: null,
-      reviewedAt: null,
-    },
-  ],
-  ticketRevision: 4,
-  stale: false,
+const ANALYSIS_ID = '00000000-0000-0000-0000-0000000000c1';
+
+/** What the backend sends: every enum is a number. */
+const wireAnalysis = {
+  outcome: 0,
+  suggestedCategory: 1,
+  suggestedImpact: 1,
+  suggestedUrgency: 2,
+  categoryScore: 0.85,
+  impactScore: 0.65,
+  urgencyScore: 0.9,
+  categoryConfidence: 2,
+  impactConfidence: 1,
+  urgencyConfidence: 2,
+  requiresManualTriage: false,
+  failureReason: null,
+  validationErrors: [],
+  analysisId: ANALYSIS_ID,
+  analyzedTicketRevision: 4,
+  isStale: false,
+  decisionStatus: 'Pending',
 };
 
 describe('aiApi', () => {
-  it('fetches ticket AI analysis when endpoint returns 200', async () => {
-    server.use(
-      http.get('http://localhost/api/tickets/:id/ai-analysis', () => HttpResponse.json(mockResponse)),
-    );
-
-    const result = await aiApi.getTicketAIAnalysis('ticket-123');
-    expect(result).toEqual(mockResponse);
-    expect(result?.result.suggestedCategory).toBe('NET');
+  it('reads the numeric enums of GET /tickets/{id}/triage into names', async () => {
+    server.use(http.get('http://localhost/api/tickets/:id/triage', () => HttpResponse.json(wireAnalysis)));
+    const result = await aiApi.getTicketTriage('ticket-123');
+    expect(result).toMatchObject({
+      outcome: 'Success',
+      suggestedCategory: 'NET',
+      suggestedImpact: 'Medium',
+      suggestedUrgency: 'High',
+      categoryConfidence: 'High',
+      impactConfidence: 'Medium',
+      analysisId: ANALYSIS_ID,
+      analyzedTicketRevision: 4,
+      isStale: false,
+      decisionStatus: 'Pending',
+    });
   });
 
-  it('returns null gracefully when endpoint returns 404 (not enabled for ticket)', async () => {
-    server.use(
-      http.get('http://localhost/api/tickets/:id/ai-analysis', () => new HttpResponse(null, { status: 404 })),
-    );
-
-    const result = await aiApi.getTicketAIAnalysis('ticket-123');
-    expect(result).toBeNull();
+  it('also reads enums sent as names', async () => {
+    server.use(http.get('http://localhost/api/tickets/:id/triage', () => HttpResponse.json({ ...wireAnalysis, outcome: 'Success', suggestedCategory: 'VPN' })));
+    const result = await aiApi.getTicketTriage('ticket-123');
+    expect(result?.suggestedCategory).toBe('VPN');
   });
 
-  it('returns null gracefully when endpoint returns 501 (not implemented on backend)', async () => {
-    server.use(
-      http.get('http://localhost/api/tickets/:id/ai-analysis', () => new HttpResponse(null, { status: 501 })),
-    );
-
-    const result = await aiApi.getTicketAIAnalysis('ticket-123');
-    expect(result).toBeNull();
+  it('rejects a value outside the contract instead of guessing', async () => {
+    server.use(http.get('http://localhost/api/tickets/:id/triage', () => HttpResponse.json({ ...wireAnalysis, outcome: 99 })));
+    await expect(aiApi.getTicketTriage('ticket-123')).rejects.toMatchObject({ kind: 'invalid-response' });
   });
 
-  it('submits suggestion review decision', async () => {
+  it('does not hide a 404 as "AI not enabled"', async () => {
+    server.use(http.get('http://localhost/api/tickets/:id/triage', () => new HttpResponse(null, { status: 404 })));
+    await expect(aiApi.getTicketTriage('ticket-123')).rejects.toMatchObject({ status: 404 });
+  });
+
+  it.each([501, 503])('returns null when the AI service answers %i', async (status) => {
+    server.use(http.get('http://localhost/api/tickets/:id/triage', () => new HttpResponse(null, { status })));
+    expect(await aiApi.getTicketTriage('ticket-123')).toBeNull();
+  });
+
+  it('sends one decision for the whole analysis with the backend codes and the real revision', async () => {
     let capturedBody: unknown;
     server.use(
-      http.post('http://localhost/api/ai/suggestions/:id/decision', async ({ request }) => {
+      http.post('http://localhost/api/tickets/:id/triage/decision', async ({ request }) => {
         capturedBody = await request.json();
-        return HttpResponse.json({ success: true });
+        return HttpResponse.json({ ticketId: 'ticket-123', decision: 2, appliedToTicket: true, message: 'Đã áp dụng' });
       }),
     );
-
-    await aiApi.submitSuggestionDecision('sug-1', {
-      decision: 'Accepted',
-      ticketRevision: 4,
+    const result = await aiApi.submitTriageDecision('ticket-123', {
+      decision: 'Override', expectedRevision: 4, analysisId: ANALYSIS_ID, impact: 'High', urgency: 'Low', categoryId: 'VPN', reason: 'Sai mức ảnh hưởng',
     });
-
     expect(capturedBody).toEqual({
-      decision: 'Accepted',
-      ticketRevision: 4,
+      decision: 2, expectedRevision: 4, analysisId: ANALYSIS_ID, impact: 2, urgency: 0, categoryId: 'VPN', reason: 'Sai mức ảnh hưởng',
     });
+    expect(result).toEqual({ ticketId: 'ticket-123', decision: 'Override', appliedToTicket: true, message: 'Đã áp dụng' });
   });
 
-  it('triggers ticket analysis', async () => {
-    let called = false;
+  it('sends only the decision, revision and analysis for Accept', async () => {
+    let capturedBody: unknown;
     server.use(
-      http.post('http://localhost/api/tickets/:id/ai-analysis', () => {
-        called = true;
-        return HttpResponse.json({ success: true });
+      http.post('http://localhost/api/tickets/:id/triage/decision', async ({ request }) => {
+        capturedBody = await request.json();
+        return HttpResponse.json({ ticketId: 'ticket-123', decision: 1, appliedToTicket: true, message: null });
       }),
     );
+    await aiApi.submitTriageDecision('ticket-123', { decision: 'Accept', expectedRevision: 4, analysisId: ANALYSIS_ID });
+    expect(capturedBody).toEqual({ decision: 1, expectedRevision: 4, analysisId: ANALYSIS_ID });
+  });
 
-    await aiApi.triggerTicketAnalysis('ticket-123');
+  it('surfaces a 409 conflict from a decision', async () => {
+    server.use(http.post('http://localhost/api/tickets/:id/triage/decision', () => HttpResponse.json({ error: 'conflict' }, { status: 409 })));
+    await expect(aiApi.submitTriageDecision('ticket-123', { decision: 'Accept', expectedRevision: 3, analysisId: ANALYSIS_ID }))
+      .rejects.toMatchObject({ status: 409 });
+  });
+
+  it('triggers a new analysis with POST /ai-analyze and returns it', async () => {
+    let called = false;
+    server.use(
+      http.post('http://localhost/api/tickets/:id/ai-analyze', () => {
+        called = true;
+        return HttpResponse.json(wireAnalysis);
+      }),
+    );
+    const result = await aiApi.triggerTicketAnalysis('ticket-123');
     expect(called).toBe(true);
+    expect(result.analysisId).toBe(ANALYSIS_ID);
+  });
+
+  it('reads the requester draft suggestion with numeric enums', async () => {
+    server.use(http.post('http://localhost/api/ai/classify-draft', () => HttpResponse.json({ outcome: 0, suggestedCategory: 3, categoryConfidence: 1, requiresManualTriage: false, failureReason: null })));
+    const result = await aiApi.classifyDraft({ title: 'Không gửi được mail', description: 'Outlook báo lỗi' });
+    expect(result).toEqual({ outcome: 'Success', suggestedCategory: 'MAIL', categoryConfidence: 'Medium', requiresManualTriage: false, failureReason: null });
   });
 });

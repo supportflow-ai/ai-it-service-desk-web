@@ -4,109 +4,85 @@ import { http, HttpResponse } from 'msw';
 import { expect, it, vi } from 'vitest';
 import { server } from '../../../../tests/mocks/server';
 import { createTestWrapper } from '../../../../tests/render';
-import type { TicketAIAnalysisResponse } from '../model/ai.types';
 import { WorkspaceTriagePanel } from './WorkspaceTriagePanel';
 
-const mockAnalysis: TicketAIAnalysisResponse = {
-  result: {
-    outcome: 'Success',
-    suggestedCategory: 'NET',
-    suggestedImpact: 'Low',
-    suggestedUrgency: 'Medium',
-    categoryScore: 0.9,
-    impactScore: 0.7,
-    urgencyScore: 0.8,
-    categoryConfidence: 'High',
-    impactConfidence: 'Medium',
-    urgencyConfidence: 'High',
-    requiresManualTriage: false,
-    failureReason: null,
-    validationErrors: [],
-  },
-  suggestions: [
-    {
-      id: 'sug-1',
-      analysisId: 'ana-1',
-      type: 'Category',
-      suggestedValue: 'NET',
-      modelScore: 0.9,
-      decision: 'Pending',
-      finalValue: null,
-      reviewedBy: null,
-      reviewedAt: null,
-    },
-  ],
-  ticketRevision: 5,
-  stale: false,
+const TICKET = '10000000-0000-0000-0000-000000000001';
+const ANALYSIS_ID = '00000000-0000-0000-0000-0000000000c1';
+
+/** What the backend sends: every enum is a number. */
+const wireAnalysis = {
+  outcome: 0, suggestedCategory: 1, suggestedImpact: 0, suggestedUrgency: 1,
+  categoryScore: 0.9, impactScore: 0.7, urgencyScore: 0.8,
+  categoryConfidence: 2, impactConfidence: 1, urgencyConfidence: 2,
+  requiresManualTriage: false, failureReason: null, validationErrors: [],
+  analysisId: ANALYSIS_ID, analyzedTicketRevision: 5, isStale: false, decisionStatus: 'Pending',
 };
 
 it('shows the not-enabled state without calling any AI endpoint', () => {
   // The test server fails on any unhandled request, so rendering proves no HTTP is sent.
   const { Wrapper } = createTestWrapper();
-  render(<WorkspaceTriagePanel ticketId="10000000-0000-0000-0000-000000000001" onTicketChanged={() => {}} />, { wrapper: Wrapper });
+  render(<WorkspaceTriagePanel ticketId={TICKET} onTicketChanged={() => {}} />, { wrapper: Wrapper });
   expect(screen.getByText('Gợi ý AI chưa được bật cho ticket này.')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Chấp nhận|Accept/ })).not.toBeInTheDocument();
 });
 
-it('fetches and renders AI suggestions when enabled', async () => {
-  server.use(
-    http.get('http://localhost/api/tickets/:id/ai-analysis', () => HttpResponse.json(mockAnalysis)),
-  );
-
+it('fetches and renders the analysis when enabled', async () => {
+  server.use(http.get('http://localhost/api/tickets/:id/triage', () => HttpResponse.json(wireAnalysis)));
   const { Wrapper } = createTestWrapper();
-  render(<WorkspaceTriagePanel ticketId="10000000-0000-0000-0000-000000000001" onTicketChanged={() => {}} enabled={true} />, { wrapper: Wrapper });
-
+  render(<WorkspaceTriagePanel ticketId={TICKET} ticketRevision={5} onTicketChanged={() => {}} enabled />, { wrapper: Wrapper });
   const matches = await screen.findAllByText('Mạng & Wi-Fi');
   expect(matches.length).toBeGreaterThan(0);
-  expect(screen.getByRole('button', { name: 'Chấp nhận' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Chấp nhận' })).toBeEnabled();
 });
 
-it('submits decision and triggers onTicketChanged when agent accepts a suggestion', async () => {
+it('submits one decision for the analysis and refetches the ticket', async () => {
   let submittedBody: unknown;
   const onTicketChanged = vi.fn();
-
   server.use(
-    http.get('http://localhost/api/tickets/:id/ai-analysis', () => HttpResponse.json(mockAnalysis)),
-    http.post('http://localhost/api/ai/suggestions/:id/decision', async ({ request }) => {
+    http.get('http://localhost/api/tickets/:id/triage', () => HttpResponse.json(wireAnalysis)),
+    http.post('http://localhost/api/tickets/:id/triage/decision', async ({ request }) => {
       submittedBody = await request.json();
-      return HttpResponse.json({ success: true });
+      return HttpResponse.json({ ticketId: TICKET, decision: 1, appliedToTicket: true, message: null });
     }),
   );
-
   const { Wrapper } = createTestWrapper();
-  render(<WorkspaceTriagePanel ticketId="10000000-0000-0000-0000-000000000001" onTicketChanged={onTicketChanged} enabled={true} />, { wrapper: Wrapper });
-
-  const acceptBtn = await screen.findByRole('button', { name: 'Chấp nhận' });
-  await userEvent.click(acceptBtn);
-
+  render(<WorkspaceTriagePanel ticketId={TICKET} ticketRevision={5} onTicketChanged={onTicketChanged} enabled />, { wrapper: Wrapper });
+  await userEvent.click(await screen.findByRole('button', { name: 'Chấp nhận' }));
   await waitFor(() => {
-    expect(submittedBody).toEqual({
-      decision: 'Accepted',
-      ticketRevision: 5,
-    });
+    expect(submittedBody).toEqual({ decision: 1, expectedRevision: 5, analysisId: ANALYSIS_ID });
     expect(onTicketChanged).toHaveBeenCalled();
   });
 });
 
-it('shows stale warning and lets agent reanalyze', async () => {
-  let reanalyzed = false;
+it('blocks the decision when the ticket revision is unknown', async () => {
+  server.use(http.get('http://localhost/api/tickets/:id/triage', () => HttpResponse.json(wireAnalysis)));
+  const { Wrapper } = createTestWrapper();
+  render(<WorkspaceTriagePanel ticketId={TICKET} onTicketChanged={() => {}} enabled />, { wrapper: Wrapper });
+  expect(await screen.findByRole('button', { name: 'Chấp nhận' })).toBeDisabled();
+  expect(screen.getByText(/Chưa có revision/)).toBeInTheDocument();
+});
 
+it('shows the stale warning and lets the agent run a new analysis', async () => {
+  let reanalyzed = false;
   server.use(
-    http.get('http://localhost/api/tickets/:id/ai-analysis', () => HttpResponse.json({ ...mockAnalysis, stale: true })),
-    http.post('http://localhost/api/tickets/:id/ai-analysis', () => {
+    http.get('http://localhost/api/tickets/:id/triage', () => HttpResponse.json({ ...wireAnalysis, isStale: true })),
+    http.post('http://localhost/api/tickets/:id/ai-analyze', () => {
       reanalyzed = true;
-      return HttpResponse.json({ success: true });
+      return HttpResponse.json(wireAnalysis);
     }),
   );
-
   const { Wrapper } = createTestWrapper();
-  render(<WorkspaceTriagePanel ticketId="10000000-0000-0000-0000-000000000001" onTicketChanged={() => {}} enabled={true} />, { wrapper: Wrapper });
-
+  render(<WorkspaceTriagePanel ticketId={TICKET} ticketRevision={5} onTicketChanged={() => {}} enabled />, { wrapper: Wrapper });
   const reanalyzeBtn = await screen.findByRole('button', { name: 'Phân tích lại' });
   expect(screen.getByText('Gợi ý cũ')).toBeInTheDocument();
   await userEvent.click(reanalyzeBtn);
+  await waitFor(() => expect(reanalyzed).toBe(true));
+  await waitFor(() => expect(screen.queryByText('Gợi ý cũ')).not.toBeInTheDocument());
+});
 
-  await waitFor(() => {
-    expect(reanalyzed).toBe(true);
-  });
+it('shows the not-enabled state when the AI service answers 503', async () => {
+  server.use(http.get('http://localhost/api/tickets/:id/triage', () => new HttpResponse(null, { status: 503 })));
+  const { Wrapper } = createTestWrapper();
+  render(<WorkspaceTriagePanel ticketId={TICKET} onTicketChanged={() => {}} enabled />, { wrapper: Wrapper });
+  expect(await screen.findByText('Gợi ý AI chưa được bật cho ticket này.')).toBeInTheDocument();
 });

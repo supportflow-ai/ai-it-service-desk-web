@@ -7,7 +7,7 @@ export function useTicketAIAnalysis(ticketId: string, enabled = true) {
 
   const query = useQuery({
     queryKey: aiQueryKeys.ticketAnalysis(ticketId),
-    queryFn: ({ signal }) => aiApi.getTicketAIAnalysis(ticketId, signal),
+    queryFn: ({ signal }) => aiApi.getTicketTriage(ticketId, signal),
     enabled: enabled && !!ticketId,
     retry: false,
   });
@@ -15,8 +15,9 @@ export function useTicketAIAnalysis(ticketId: string, enabled = true) {
   const reanalyze = useMutation({
     mutationFn: () => aiApi.triggerTicketAnalysis(ticketId),
     retry: false,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: aiQueryKeys.ticketAnalysis(ticketId) });
+    onSuccess: (analysis) => {
+      // The analyze response is the new analysis itself, so it replaces the cached one.
+      queryClient.setQueryData(aiQueryKeys.ticketAnalysis(ticketId), analysis);
     },
   });
 
@@ -24,5 +25,6 @@ export function useTicketAIAnalysis(ticketId: string, enabled = true) {
     ...query,
     reanalyze: reanalyze.mutate,
     isReanalyzing: reanalyze.isPending,
+    reanalyzeError: reanalyze.error,
   };
 }

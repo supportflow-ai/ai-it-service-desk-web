@@ -1,47 +1,41 @@
 import { AgentReviewPanel } from './AgentReviewPanel';
 import { useTicketAIAnalysis } from '../hooks/useTicketAIAnalysis';
-import { useSuggestionDecision } from '../hooks/useSuggestionDecision';
-import type { SuggestionDecisionRequest } from '../model/ai.types';
+import { useTriageDecision } from '../hooks/useSuggestionDecision';
+import type { TriageDecisionRequest } from '../model/ai.types';
 
 interface WorkspaceTriagePanelProps {
   ticketId: string;
+  /** The ticket's current revision, sent with a decision so a ticket changed meanwhile is rejected. */
+  ticketRevision?: number | null;
   /** Refetches the ticket after a review decision changed its fields. */
   onTicketChanged: () => void;
   /**
-   * Whether the AI triage endpoint is enabled.
-   * Following AGENTS.md §13 and §21, unconfirmed capabilities do not send HTTP requests to projected endpoints.
+   * Whether the AI triage endpoints are used. Off by default: until the backend contract is
+   * confirmed against a running backend, no request is sent (AGENTS.md §13).
    */
   enabled?: boolean;
 }
 
-/**
- * The AI slot of the agent workspace. Connects to the backend AI analysis and review decision API.
- * Defaults to disabled while backend contract is pending, displaying the clean not-enabled state
- * without sending unconfirmed HTTP requests.
- */
-export function WorkspaceTriagePanel({ ticketId, onTicketChanged, enabled = false }: WorkspaceTriagePanelProps) {
-  const { data, isLoading, reanalyze } = useTicketAIAnalysis(ticketId, enabled);
-  const decision = useSuggestionDecision(undefined, onTicketChanged, ticketId);
-
-  const handleDecision = async (id: string, request: SuggestionDecisionRequest) => {
-    await decision.mutateAsync({ id, request });
-  };
+/** The AI slot of the agent workspace: the latest analysis of the ticket and the agent's decision on it. */
+export function WorkspaceTriagePanel({ ticketId, ticketRevision = null, onTicketChanged, enabled = false }: WorkspaceTriagePanelProps) {
+  const { data, isLoading, reanalyze, isReanalyzing } = useTicketAIAnalysis(ticketId, enabled);
+  const decision = useTriageDecision(ticketId, onTicketChanged);
 
   if (!enabled) {
-    return <AgentReviewPanel key={ticketId} result={null} ticketRevision={null} onDecided={onTicketChanged} />;
+    return <AgentReviewPanel key={ticketId} result={null} ticketRevision={null} />;
   }
 
   return (
     <AgentReviewPanel
       key={ticketId}
-      result={data?.result ?? null}
-      ticketRevision={data?.ticketRevision ?? null}
-      suggestions={data?.suggestions ?? []}
+      result={data ?? null}
+      ticketRevision={ticketRevision}
       loading={isLoading}
-      stale={data?.stale ?? false}
-      onDecision={handleDecision}
+      onDecision={(request: TriageDecisionRequest) => decision.mutateAsync(request)}
+      decisionPending={decision.isPending}
+      decisionError={decision.error}
       onReanalyze={() => reanalyze()}
-      onDecided={onTicketChanged}
+      reanalyzing={isReanalyzing}
     />
   );
 }

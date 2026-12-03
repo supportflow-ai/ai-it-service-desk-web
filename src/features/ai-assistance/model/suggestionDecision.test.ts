@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { OVERRIDE_REASON_MAX_LENGTH, decisionSummary, validateOverride } from './suggestionDecision';
+import { OVERRIDE_REASON_MAX_LENGTH, decisionStatusMeta, validateOverride } from './suggestionDecision';
 import { reviewHint } from './triageDisplay';
 import { canReviewSuggestion, reviewBlockReason } from './reviewEligibility';
 
 describe('override rules', () => {
-  it('needs a different value and a non-blank reason within the limit', () => {
-    expect(validateOverride('Low', '', 'x')).toBe('Chọn giá trị thay thế.');
-    expect(validateOverride('Low', 'Low', 'x')).toMatch(/trùng gợi ý/);
-    expect(validateOverride('Low', 'High', '   ')).toBe('Nhập lý do điều chỉnh.');
-    expect(validateOverride('Low', 'High', 'x'.repeat(OVERRIDE_REASON_MAX_LENGTH + 1))).toMatch(/tối đa/);
-    expect(validateOverride('Low', 'High', 'Ảnh hưởng cả phòng')).toBeNull();
+  it('needs at least one replacement value and a non-blank reason within the limit', () => {
+    expect(validateOverride('x', false)).toBe('Chọn ít nhất một giá trị thay thế.');
+    expect(validateOverride('   ', true)).toBe('Nhập lý do điều chỉnh.');
+    expect(validateOverride('x'.repeat(OVERRIDE_REASON_MAX_LENGTH + 1), true)).toMatch(/tối đa/);
+    expect(validateOverride('Ảnh hưởng cả phòng', true)).toBeNull();
   });
 });
 
@@ -32,11 +31,12 @@ describe('confidence and decision wording (TC-367)', () => {
     expect(reviewHint(null)).toMatchObject({ label: 'Cần xem xét kỹ', detail: 'AI không có điểm tin cậy cho gợi ý này.' });
   });
 
-  it('says what each decision did, with display labels', () => {
-    expect(decisionSummary('Accepted', 'Mạng', 'Mạng')).toBe('Đã áp dụng giá trị AI gợi ý: Mạng.');
-    expect(decisionSummary('Overridden', 'Thấp', 'Cao')).toBe('Kỹ thuật viên chọn Cao thay cho gợi ý Thấp.');
-    expect(decisionSummary('Rejected', 'Thấp', null)).toBe('Không áp dụng giá trị nào từ AI.');
-    expect(decisionSummary('Pending', 'Thấp', null)).toMatch(/^Chưa có quyết định/);
-    expect(decisionSummary('Expired', 'Thấp', null)).toMatch(/hãy phân tích lại\.$/);
+  it('names the decision status of an analysis', () => {
+    expect(decisionStatusMeta(null).label).toBe('Chờ quyết định');
+    expect(decisionStatusMeta('Pending').label).toBe('Chờ quyết định');
+    expect(decisionStatusMeta('Accepted').label).toBe('Đã chấp nhận');
+    expect(decisionStatusMeta('Overridden').label).toBe('Đã điều chỉnh');
+    expect(decisionStatusMeta('Rejected').label).toBe('Đã từ chối');
+    expect(decisionStatusMeta('Other')).toEqual({ label: 'Other', color: 'default' });
   });
 });

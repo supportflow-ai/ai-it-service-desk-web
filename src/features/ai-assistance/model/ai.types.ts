@@ -1,8 +1,8 @@
 import type { TicketCategory } from '@/features/tickets';
 
 /**
- * Panel data models derived from historic Application/AIAssistance models.
- * These are not an enabled or generated HTTP contract.
+ * Panel data models. The backend sends enums as numbers (no JsonStringEnumConverter); `aiContract.ts`
+ * reads them at the API boundary and turns them into the names below, so the UI never sees numbers.
  *
  * IMPORTANT:
  * - ModelScore is a raw score [0.0, 1.0], NOT a calibrated probability.
@@ -10,7 +10,7 @@ import type { TicketCategory } from '@/features/tickets';
  * - Priority is NEVER included in AI suggestions — computed by system.
  */
 
-// --- Enums ---
+// --- Enums (backend order = the number on the wire) ---
 
 export const Impact = { Low: 'Low', Medium: 'Medium', High: 'High' } as const;
 export type Impact = (typeof Impact)[keyof typeof Impact];
@@ -30,21 +30,9 @@ export const TriageOutcome = {
 } as const;
 export type TriageOutcome = (typeof TriageOutcome)[keyof typeof TriageOutcome];
 
-export const SuggestionDecision = {
-  Pending: 'Pending',
-  Accepted: 'Accepted',
-  Overridden: 'Overridden',
-  Rejected: 'Rejected',
-  Expired: 'Expired',
-} as const;
-export type SuggestionDecision = (typeof SuggestionDecision)[keyof typeof SuggestionDecision];
-
-export const SuggestionType = {
-  Category: 'Category',
-  Impact: 'Impact',
-  Urgency: 'Urgency',
-} as const;
-export type SuggestionType = (typeof SuggestionType)[keyof typeof SuggestionType];
+/** Backend TriageDecisionType: Accept = 1, Override = 2, Reject = 3. */
+export const TriageDecision = { Accept: 'Accept', Override: 'Override', Reject: 'Reject' } as const;
+export type TriageDecision = (typeof TriageDecision)[keyof typeof TriageDecision];
 
 // --- Panel data contracts ---
 
@@ -57,7 +45,7 @@ export interface RequesterTriageView {
   failureReason: string | null;
 }
 
-/** Agent/Admin presentation projection. HTTP endpoints are not enabled at the baseline. */
+/** Agent/Admin projection of one analysis (GET /tickets/{id}/triage, POST /tickets/{id}/ai-analyze). */
 export interface AgentTriageView {
   outcome: TriageOutcome;
   suggestedCategory: TicketCategory | null;
@@ -72,31 +60,32 @@ export interface AgentTriageView {
   requiresManualTriage: boolean;
   failureReason: string | null;
   validationErrors: string[];
+  /** Sent back with the decision. Null while the ticket has no analysis. */
+  analysisId: string | null;
+  /** Revision of the ticket when it was analysed. */
+  analyzedTicketRevision: number | null;
+  /** The title or description changed after the analysis. */
+  isStale: boolean;
+  /** Pending, Accepted, Overridden or Rejected; null while the ticket has no analysis. */
+  decisionStatus: string | null;
 }
 
-export interface SuggestionDto {
-  id: string;
+/** POST /tickets/{id}/triage/decision: one decision for the whole analysis. */
+export interface TriageDecisionRequest {
+  decision: TriageDecision;
+  /** The current revision of the ticket, so a ticket changed meanwhile is rejected (409). */
+  expectedRevision: number;
   analysisId: string;
-  type: SuggestionType;
-  suggestedValue: string;
-  modelScore: number | null;
-  decision: SuggestionDecision;
-  finalValue: string | null;
-  reviewedBy: string | null;
-  reviewedAt: string | null;
-}
-
-export interface SuggestionDecisionRequest {
-  decision: 'Accepted' | 'Overridden' | 'Rejected';
-  finalValue?: string;
-  /** Why the agent overrode the suggestion. AISuggestion.Override has no reason field yet. */
+  /** Only for Override. */
+  impact?: Impact;
+  urgency?: Urgency;
+  categoryId?: TicketCategory;
   reason?: string;
-  ticketRevision: number;
 }
 
-export interface TicketAIAnalysisResponse {
-  result: AgentTriageView;
-  suggestions: SuggestionDto[];
-  ticketRevision: number;
-  stale: boolean;
+export interface TriageDecisionResult {
+  ticketId: string;
+  decision: TriageDecision;
+  appliedToTicket: boolean;
+  message: string | null;
 }
