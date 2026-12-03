@@ -5,8 +5,7 @@ import { useAuth } from '@/features/auth';
 import type { TicketDto } from '../model/ticket.types';
 import { agentName, assignmentLabel } from '../model/assignment';
 import { canAssignTicket, canSelfAssignTicket, canTransferTicketTeam, canUnassignTicket } from '../model/ticketPermissions';
-import { supportTeamLabel } from '../model/supportTeams';
-import { useSupportTeams } from '../hooks/useSupportTeams';
+import { useSupportTeamLabel } from '../hooks/useSupportTeamLabel';
 import { useAgentDirectory } from '../hooks/useAgentDirectory';
 import { useStaffDirectory } from '../hooks/useStaffDirectory';
 import { useAssignTicket } from '../hooks/useAssignTicket';
@@ -29,7 +28,6 @@ export function TicketAssignmentPanel({ ticket, onReload }: TicketAssignmentPane
   // Who can be chosen comes from the agents; the name shown for the current holder may be an Admin's.
   const agents = useAgentDirectory();
   const staff = useStaffDirectory();
-  const supportTeams = useSupportTeams();
   const [chosenAgentId, setChosenAgentId] = useState<string>();
   const [transferOpen, setTransferOpen] = useState(false);
   const assignMutation = useAssignTicket(ticket.id);
@@ -45,7 +43,7 @@ export function TicketAssignmentPanel({ ticket, onReload }: TicketAssignmentPane
   const allowAssign = canAssignTicket(ticket);
   const allowTransfer = canTransferTicketTeam(ticket);
   const assigningTo = assignMutation.isPending ? assignMutation.variables?.agentId : undefined;
-  const currentTeamName = supportTeamLabel(supportTeams.data, ticket.supportTeamId, supportTeams.isLoading);
+  const currentTeamName = useSupportTeamLabel(ticket.supportTeamId);
   const agentOptions = (agents.data ?? []).map((entry) => ({
     value: entry.userId,
     label: agentName(entry),

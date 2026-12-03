@@ -3,6 +3,7 @@ export { TicketDetailPage } from './pages/TicketDetailPage';
 export { CreateTicketPage } from './pages/CreateTicketPage';
 export { TicketWorkspacePage } from './pages/TicketWorkspacePage';
 export { AgentQueuePage } from './pages/AgentQueuePage';
+export { TeamManagementPage } from './pages/TeamManagementPage';
 export { RequesterDashboard } from './components/RequesterDashboard';
 export { TicketStatusTag } from './components/TicketStatusTag';
 export { useTickets } from './hooks/useTickets';

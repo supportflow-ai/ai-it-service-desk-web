@@ -10,7 +10,10 @@ import type {
   CreateTicketPayload,
   GenerateUploadUrlPayload,
   PendingTicketStatus,
+  AddTeamMemberPayload,
+  CreateSupportTeamPayload,
   TransferTicketTeamPayload,
+  UpdateSupportTeamPayload,
   UpdateTicketPayload,
 } from '../model/ticket.types';
 import {
@@ -18,6 +21,8 @@ import {
   readAttachment,
   readAttachments,
   readDownloadUrlResult,
+  readSupportTeam,
+  readSupportTeamMember,
   readSupportTeams,
   readTicket,
   readTicketPage,
@@ -63,6 +68,29 @@ export const ticketApi = {
   async getSupportTeams(signal?: AbortSignal) {
     const response = await apiClient.get<unknown>('/support-teams', { signal });
     return readSupportTeams(response.data);
+  },
+  /** Staff only: one team by id, including a deactivated one that the list leaves out. */
+  async getSupportTeam(teamId: string, signal?: AbortSignal) {
+    const response = await apiClient.get<unknown>(`/support-teams/${encodeURIComponent(teamId)}`, { signal });
+    return readSupportTeam(response.data);
+  },
+  /** Admin only. The code cannot be changed later; a code already in use gives 409. */
+  async createSupportTeam(payload: CreateSupportTeamPayload) {
+    const response = await apiClient.post<unknown>('/support-teams', payload);
+    return readSupportTeam(response.data);
+  },
+  /** Admin only: the name and whether the team is active. */
+  async updateSupportTeam(teamId: string, payload: UpdateSupportTeamPayload) {
+    const response = await apiClient.put<unknown>(`/support-teams/${encodeURIComponent(teamId)}`, payload);
+    return readSupportTeam(response.data);
+  },
+  /** Admin or the team's lead. The user must be an Agent or Admin and not yet a member (409). */
+  async addTeamMember(teamId: string, payload: AddTeamMemberPayload) {
+    const response = await apiClient.post<unknown>(`/support-teams/${encodeURIComponent(teamId)}/members`, payload);
+    return readSupportTeamMember(response.data);
+  },
+  async removeTeamMember(teamId: string, userId: string) {
+    await apiClient.delete(`/support-teams/${encodeURIComponent(teamId)}/members/${encodeURIComponent(userId)}`);
   },
   async getTicketById(id: string, signal?: AbortSignal) {
     const response = await apiClient.get<unknown>(`/tickets/${encodeURIComponent(id)}`, { signal });

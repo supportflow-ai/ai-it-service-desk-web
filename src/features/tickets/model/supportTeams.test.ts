@@ -9,7 +9,7 @@ import {
   TRIAGE_TEAM_NAME,
 } from './supportTeams';
 
-const team = (id: string, code: string, name: string, isActive = true): SupportTeamDto => ({ id, code, name, isTriageQueue: code === 'TRIAGE', isActive });
+const team = (id: string, code: string, name: string, isActive = true): SupportTeamDto => ({ id, code, name, isTriageQueue: code === 'TRIAGE', isActive, members: [] });
 const NET = '00000000-0000-0000-0000-0000000000a2';
 const teams = [
   team('00000000-0000-0000-0000-0000000000a0', 'TRIAGE', 'Hàng đợi phân loại chung (Triage)'),

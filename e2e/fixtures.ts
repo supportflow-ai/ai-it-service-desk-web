@@ -18,13 +18,17 @@ interface ApiFixture {
   articles: Article[];
   /** Bodies of knowledge writes, in order: `METHOD path` + the JSON sent. */
   articleWrites: { key: string; body: unknown }[];
+  /** Teams `GET /api/support-teams` returns; a create appends to it. */
+  supportTeams: Record<string, unknown>[];
+  /** Bodies of support-team writes, in order: `METHOD path` + the JSON sent. */
+  supportTeamWrites: { key: string; body: unknown }[];
 }
 
 export const test = base.extend<{ api: ApiFixture }>({
   api: async ({ page }, provide) => {
     const api: ApiFixture = {
       roles: ['Requester'], meStatus: 200, detailStatus: 200, tickets: [ticketA], requests: [], createdPayload: null, presign: null,
-      confirmedPayloads: [], attachments: [], articles: [], articleWrites: [],
+      confirmedPayloads: [], attachments: [], articles: [], articleWrites: [], supportTeams: [], supportTeamWrites: [],
     };
     const unexpected: string[] = [];
     await page.route('**/api/**', async (route) => {
@@ -47,7 +51,17 @@ export const test = base.extend<{ api: ApiFixture }>({
       if (key === 'GET /api/users' && url.searchParams.get('role') === 'Agent') return route.fulfill({ json: agentDirectory });
       if (key === 'GET /api/users' && url.searchParams.get('role') === 'Admin') return route.fulfill({ json: [] });
       if (key === 'GET /api/departments') return route.fulfill({ json: [] });
-      if (key === 'GET /api/support-teams') return route.fulfill({ json: [] });
+      if (key === 'GET /api/support-teams') return route.fulfill({ json: api.supportTeams });
+      // Like backend CreateSupportTeamUseCase: Admin only, a code already in use is a 409.
+      if (key === 'POST /api/support-teams') {
+        const body = request.postDataJSON() as { code: string; name: string };
+        api.supportTeamWrites.push({ key, body });
+        if (!api.roles.includes('Admin')) return route.fulfill({ status: 403, json: { error: 'Chỉ quản trị viên mới có quyền tạo nhóm hỗ trợ.' } });
+        if (api.supportTeams.some((team) => team.code === body.code)) return route.fulfill({ status: 409, json: { error: 'duplicate' } });
+        const created = { id: `00000000-0000-0000-0000-${String(api.supportTeams.length + 200).padStart(12, '0')}`, ...body, isTriageQueue: false, isActive: true, members: [] };
+        api.supportTeams.push(created);
+        return route.fulfill({ status: 201, json: created });
+      }
       if (request.method() === 'PUT' && url.pathname.startsWith('/api/users/') && url.pathname.endsWith('/roles')) {
         return route.fulfill({ json: { message: 'Cập nhật vai trò thành công.' } });
       }

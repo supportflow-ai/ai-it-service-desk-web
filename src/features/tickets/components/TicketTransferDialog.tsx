@@ -3,8 +3,9 @@ import { Alert, Button, Form, Input, Modal, Select, Space, Tag, Typography } fro
 import { BulbOutlined, SwapOutlined } from '@ant-design/icons';
 import type { TicketDto } from '../model/ticket.types';
 import { ticketCategoryLabels } from '../model/ticketCategories';
-import { suggestSupportTeamByCategory, supportTeamLabel } from '../model/supportTeams';
+import { suggestSupportTeamByCategory } from '../model/supportTeams';
 import { useSupportTeams } from '../hooks/useSupportTeams';
+import { useSupportTeamLabel } from '../hooks/useSupportTeamLabel';
 import { useTransferTicketTeam } from '../hooks/useTransferTicketTeam';
 import { describeTicketError } from '../lib/ticketErrorMessage';
 
@@ -58,7 +59,7 @@ function TicketTransferForm({ ticket, onClose, onReload }: Omit<TicketTransferDi
   const failure = transferMutation.isError ? describeTicketError(transferMutation.error, transferMessages) : null;
 
   const teams = supportTeams.data;
-  const currentTeamName = supportTeamLabel(teams, ticket.supportTeamId, supportTeams.isLoading);
+  const currentTeamName = useSupportTeamLabel(ticket.supportTeamId);
   const suggestedTeam = teams ? suggestSupportTeamByCategory(teams, ticket.categoryId) : undefined;
   const canApplySuggestion = !!suggestedTeam && ticket.supportTeamId !== suggestedTeam.id;
 
