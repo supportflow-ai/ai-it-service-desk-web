@@ -16,6 +16,8 @@ const ragSources: RagSourceAdapter = {
 
 interface WorkspaceAiPanelsProps {
   ticketId: string;
+  /** The revision of the ticket on screen, sent with a triage decision so a ticket changed meanwhile is rejected (409). */
+  ticketRevision: number;
   onTicketChanged: () => void;
 }
 
@@ -25,13 +27,13 @@ interface WorkspaceAiPanelsProps {
  * here against the same role list, so it cannot appear anywhere else this is reused. Hiding is not
  * a security boundary: whatever the panel will read, the backend must authorise.
  */
-export function WorkspaceAiPanels({ ticketId, onTicketChanged }: WorkspaceAiPanelsProps) {
+export function WorkspaceAiPanels({ ticketId, ticketRevision, onTicketChanged }: WorkspaceAiPanelsProps) {
   const { user } = useAuth();
   const showEvidence = hasAnyRole(user?.roles ?? [], routes.workspaceTicket.roles);
   return (
     <Suspense fallback={null}>
       <Space direction="vertical" style={{ width: '100%' }} size={16}>
-        <WorkspaceTriagePanel ticketId={ticketId} onTicketChanged={onTicketChanged} />
+        <WorkspaceTriagePanel ticketId={ticketId} ticketRevision={ticketRevision} onTicketChanged={onTicketChanged} enabled />
         {showEvidence && <WorkspaceRagPanel ticketId={ticketId} sources={ragSources} knowledgeSearchPath={routes.knowledge.path} />}
       </Space>
     </Suspense>

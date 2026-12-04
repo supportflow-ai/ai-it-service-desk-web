@@ -133,6 +133,19 @@ export const test = base.extend<{ api: ApiFixture }>({
       }
       // AI triage is not enabled in the browser smoke run: 501 makes aiApi.classifyDraft return null ("AI chưa bật").
       if (key === 'POST /api/ai/classify-draft') return route.fulfill({ status: 501 });
+      // The agent workspace reads the latest triage of the ticket; enums are numbers on the wire, like the backend.
+      const triageTicket = api.tickets.find((ticket) => key === `GET /api/tickets/${ticket.id}/triage`);
+      if (triageTicket) {
+        return route.fulfill({
+          json: {
+            outcome: 0, suggestedCategory: 1, suggestedImpact: 0, suggestedUrgency: 1,
+            categoryScore: 0.9, impactScore: 0.7, urgencyScore: 0.8,
+            categoryConfidence: 2, impactConfidence: 1, urgencyConfidence: 2,
+            requiresManualTriage: false, failureReason: null, validationErrors: [],
+            analysisId: '00000000-0000-0000-0000-0000000000c1', analyzedTicketRevision: triageTicket.revision, isStale: false, decisionStatus: 'Pending',
+          },
+        });
+      }
       if (key === 'POST /api/tickets') {
         api.createdPayload = request.postDataJSON();
         return route.fulfill({ status: 201, json: ticketA });
