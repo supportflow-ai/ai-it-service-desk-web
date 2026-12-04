@@ -9,7 +9,7 @@ export type RagPanelState =
   | { kind: 'not-enabled' }
   | { kind: 'loading' }
   | { kind: 'unavailable'; reason: 'Unavailable' | 'Timeout' }
-  /** `abstained`: retrieval found nothing close enough. `uncited`: an answer came without a source. */
+  /** `abstained`: kết quả NoEvidence. `uncited`: câu trả lời thiếu nguồn. */
   | { kind: 'no-evidence'; reason: 'abstained' | 'uncited' }
   | { kind: 'answer'; view: RagSuggestionView; answer: string; citations: RagCitation[] };
 
@@ -40,7 +40,7 @@ export const ragUnavailableMessages: Record<'Unavailable' | 'Timeout', string> =
 
 export const ragNoEvidenceMessages: Record<'abstained' | 'uncited', { message: string; description: string }> = {
   abstained: {
-    message: 'AI không tìm thấy bằng chứng đủ gần trong Kho tri thức nên không đưa ra gợi ý.',
+    message: 'Chưa có bằng chứng từ Kho tri thức để đưa ra gợi ý.',
     description: 'Đây không phải lỗi hệ thống. Hãy tra cứu Kho tri thức hoặc xử lý ticket thủ công.',
   },
   uncited: {

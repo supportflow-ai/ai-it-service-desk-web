@@ -21,21 +21,29 @@ it('shows empty tip when title and description are too short', () => {
   expect(screen.getByText('Gợi ý AI chưa được bật. Bạn vẫn có thể gửi yêu cầu bình thường.')).toBeInTheDocument();
 });
 
-it('fetches draft triage and renders suggested category when text is provided', async () => {
+it('sends both trimmed draft fields and renders the suggested category', async () => {
+  let payload: unknown;
   server.use(
-    http.post('http://localhost/api/ai/classify-draft', () => HttpResponse.json(mockDraftView)),
+    http.post('http://localhost/api/ai/classify-draft', async ({ request }) => {
+      payload = await request.json();
+      return HttpResponse.json(mockDraftView);
+    }),
   );
 
   const { Wrapper } = createTestWrapper();
   render(
     <RequesterDraftTriagePanel
-      title="Không thể kết nối VPN"
-      description="Lỗi authentication timeout khi kết nối từ xa"
+      title="  Không thể kết nối VPN "
+      description=" Lỗi authentication timeout khi kết nối từ xa  "
     />,
     { wrapper: Wrapper },
   );
 
   expect(await screen.findByText('VPN')).toBeInTheDocument();
+  expect(payload).toEqual({
+    title: 'Không thể kết nối VPN',
+    description: 'Lỗi authentication timeout khi kết nối từ xa',
+  });
   expect(screen.getByText('Độ tin cậy: Cao')).toBeInTheDocument();
 });
 
