@@ -40,6 +40,27 @@ export type AgentWorkloadDto = {
   "resolvedTicketCount"?: number;
 };
 
+export type AiConfidenceBandMetricDto = {
+  "band"?: string | null;
+  "total"?: number;
+  "accepted"?: number;
+  "overridden"?: number;
+  "rejected"?: number;
+  "pending"?: number;
+};
+
+export type AiPerformanceReportDto = {
+  "totalAnalyses"?: number;
+  "succeededAnalyses"?: number;
+  "failedAnalyses"?: number;
+  "acceptedCount"?: number;
+  "overriddenCount"?: number;
+  "rejectedCount"?: number;
+  "pendingCount"?: number;
+  "acceptanceRate"?: number;
+  "byConfidenceBand"?: Array<AiConfidenceBandMetricDto> | null;
+};
+
 export type ArchiveArticleRequest = {
   "expectedRevision"?: number | null;
 };
@@ -83,6 +104,11 @@ export type AssignTicketRequest = {
 export type ChangePasswordRequest = {
   "currentPassword"?: string | null;
   "newPassword"?: string | null;
+};
+
+export type ClassifyDraftRequest = {
+  "title": string;
+  "description": string;
 };
 
 export type ConfidenceBand = 0 | 1 | 2;
@@ -169,6 +195,26 @@ export type PublishArticleRequest = {
   "expectedRevision"?: number | null;
 };
 
+export type RagCitationDto = {
+  "articleId"?: string;
+  "title"?: string | null;
+  "section"?: string | null;
+  "snippet"?: string | null;
+  "score"?: number | null;
+  "version"?: number | null;
+  "publishedAt"?: string | null;
+};
+
+export type RagSuggestionView = {
+  "outcome"?: string | null;
+  "answer"?: string | null;
+  "citations"?: Array<RagCitationDto> | null;
+  "model"?: string | null;
+  "confidence"?: unknown | null;
+  "score"?: number | null;
+  "generatedAt"?: string | null;
+};
+
 export type RefreshAuthRequest = {
   "refreshToken"?: string | null;
 };
@@ -228,6 +274,12 @@ export type SlaPerformanceReportDto = {
   "resolutionComplianceRate"?: number;
   "averageMttaMinutes"?: number;
   "averageMttrMinutes"?: number;
+};
+
+export type SlaPolicyDto = {
+  "priority"?: string | null;
+  "firstResponseMinutes"?: number;
+  "resolutionMinutes"?: number;
 };
 
 export type SlaSummaryDto = {
@@ -394,6 +446,11 @@ export type UpdateTicketRequest = {
   "description"?: string | null;
   "categoryId"?: string | null;
   "expectedRevision"?: number | null;
+};
+
+export type UpdateUserStatusRequest = {
+  "isActive": boolean;
+  "reason"?: string | null;
 };
 
 export type UploadUrlResult = {

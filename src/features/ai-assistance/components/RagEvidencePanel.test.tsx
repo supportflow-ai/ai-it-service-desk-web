@@ -85,7 +85,7 @@ it('works without a source adapter: plain titles and excerpts', () => {
 
 it('shows abstention as no evidence, not as an error, and offers the knowledge base', async () => {
   renderPanel({ result: { ...answered, outcome: 'NoEvidence', answer: null, citations: [] }, knowledgeSearchPath: '/knowledge' });
-  expect(screen.getByText(/không tìm thấy bằng chứng đủ gần/)).toBeInTheDocument();
+  expect(screen.getByText('Chưa có bằng chứng từ Kho tri thức để đưa ra gợi ý.')).toBeInTheDocument();
   expect(screen.getByText(/Đây không phải lỗi hệ thống/)).toBeInTheDocument();
   expect(screen.queryByText(/không khả dụng|quá thời gian/)).not.toBeInTheDocument();
   expect(screen.queryByRole('region', { name: 'Nguồn tham chiếu' })).not.toBeInTheDocument();
@@ -107,7 +107,7 @@ it.each([
   expect(screen.getByText(message)).toBeInTheDocument();
   expect(screen.getByText(/xử lý thủ công vẫn hoạt động/)).toBeInTheDocument();
   expect(screen.queryByText(/secret provider text/)).not.toBeInTheDocument();
-  expect(screen.queryByText(/không tìm thấy bằng chứng/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/chưa có bằng chứng/i)).not.toBeInTheDocument();
 });
 
 it('offers a retry for an unavailable AI only when the host can run it', async () => {
@@ -125,7 +125,7 @@ it('shows a running request as its own state, hiding an older answer', () => {
   renderPanel({ result: answered, loading: true });
   expect(screen.getByRole('status')).toHaveTextContent('AI đang tìm bằng chứng');
   expect(screen.queryByText(/Hãy cài lại VPN/)).not.toBeInTheDocument();
-  expect(screen.queryByText(/không khả dụng|không tìm thấy bằng chứng|chưa được bật/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/không khả dụng|chưa có bằng chứng|chưa được bật/i)).not.toBeInTheDocument();
 });
 
 it('says the feature is not enabled when there is no result', () => {

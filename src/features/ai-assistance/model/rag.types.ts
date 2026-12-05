@@ -2,10 +2,8 @@ import type { ConfidenceBand } from './ai.types';
 
 /**
  * Presentation models for the RAG evidence panel (TC-229: TC-384, TC-385, TC-386).
- * These are NOT an enabled or generated HTTP contract: neither the backend (OpenAPI baseline) nor
- * ai-service (README: "RAG chưa đưa vào MVP") defines a RAG/generation endpoint yet, so the
- * upstream package AISD-S4-02 has not landed. When it does, map its response to these types at
- * the API boundary; change the types only after the real contract is reviewed.
+ * OpenAPI công bố GET /tickets/{id}/rag-suggestions với kết quả hiện tại NoEvidence.
+ * Các kiểu ở đây phục vụ hiển thị. Khi nối luồng workspace, adapter ánh xạ phản hồi HTTP vào các kiểu này.
  *
  * IMPORTANT:
  * - `score` values are raw model scores, NOT calibrated probabilities (Spec §11.3).
@@ -16,7 +14,7 @@ import type { ConfidenceBand } from './ai.types';
 export const RagOutcome = {
   /** The model answered from retrieved evidence. */
   Answered: 'Answered',
-  /** Retrieval found nothing close enough, so the model abstained. Not an error. */
+  /** Backend trả về trạng thái chưa có bằng chứng. */
   NoEvidence: 'NoEvidence',
   /** The AI service could not be reached or failed. */
   Unavailable: 'Unavailable',

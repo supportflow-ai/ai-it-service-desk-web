@@ -1,6 +1,18 @@
 # Frontend API compatibility baseline
 
-> Mục “Quyền hiện hành” và phần đối chiếu ngày 13/11 ghi lại các mốc được nêu trong từng mục. Web `dev` đã mở `/tickets/new` cho Agent và Admin tại `5492618`. Xem phần cập nhật snapshot bên dưới để biết phiên bản đang ghim.
+> Mục “Quyền hiện hành” và phần đối chiếu ngày 13/11 ghi lại các mốc được nêu trong từng mục. Web `dev` đã mở `/tickets/new` cho Agent và Admin tại `5492618`.
+
+## Snapshot hiện hành từ Backend `6094598` (04/12/2026)
+
+`tests/contracts/backend-source.json` ghim `6094598bd8a64ba4dff989fe4f3b538e8516c1b2`. Snapshot có 66 paths và 70 schemas, với SHA-256 theo chuẩn LF là `d723a904657a2d879b2c7e711a1971b082d344e4d34556a666042226428cc197`. Bản này bổ sung chín đường dẫn vào snapshot.
+
+| Phạm vi | Đối chiếu trên Web |
+| --- | --- |
+| Classify draft và AI triage | `aiApi` gửi classify draft với hai trường đã trim và đọc projection Requester. Hook đợi cả hai trường hợp lệ, tối đa 200 và 10000 ký tự sau trim. Luồng Agent theo #61 dùng `/triage`, `/ai-analyze` và `/triage/decision`. |
+| Ticket SLA, Support Teams và upload | `ticketApi` và `ticketContract` giữ cách đọc SLA và Support Teams của #59. Resolver MIME #53 và regression #62 áp dụng cho hai luồng upload. Các route mới `/api/sla-policies` và `/api/tickets/{id}/similar` có trong snapshot và chưa có luồng Web nối vào. |
+| Admin status và unlock, CSV export | Snapshot có `isActive` bắt buộc, `reason` tùy chọn, các dạng response `message`, `error`, `errors` và lỗi binding theo từng operation. CSV là tệp binary `text/csv` UTF-8 BOM có `Content-Disposition`. Web chưa gọi các route này. |
+| Báo cáo AI, RAG và Attachment DELETE | Snapshot ghi nhận báo cáo AI, RAG `NoEvidence` với `answer: null` và `citations: []`, cùng DELETE `204` cho việc xóa metadata. Các luồng này chưa gọi API từ Web. Phạm vi báo cáo Agent, chức năng truy xuất RAG và bảo đảm dọn object thuộc quyết định Backend. |
+
 
 ## Cập nhật snapshot lên backend `321fa72` (PR #54, đối chiếu ngày 30/11/2026)
 
@@ -15,7 +27,7 @@ Snapshot trong `tests/contracts/` đổi từ backend `2863c05` (trên Web `dev`
 
 36 thao tác đổi định nghĩa so với `2863c05`; bản này chưa liệt kê chi tiết từng thao tác.
 
-**Khoảng lệch còn mở:** `aiApi.ts` gọi `POST /ai/classify-draft`, `GET` và `POST /tickets/{id}/ai-analysis`, `POST /ai/suggestions/{id}/decision`, đều không có trong snapshot. Backend có `GET /tickets/{id}/triage`, `POST /tickets/{id}/ai-analyze` và `POST /tickets/{id}/triage/decision`. Panel triage đang tắt nên chưa gây lỗi; cần nối lại khi bật AI triage.
+**Khoảng lệch tại mốc này** gồm `POST /ai/classify-draft`, `GET` và `POST /tickets/{id}/ai-analysis`, `POST /ai/suggestions/{id}/decision`. Web #61 đã chuyển sang `GET /tickets/{id}/triage`, `POST /tickets/{id}/ai-analyze` và `POST /tickets/{id}/triage/decision`. Snapshot hiện hành cũng có `POST /api/ai/classify-draft`.
 
 ## Quyền hiện hành
 
@@ -396,14 +408,10 @@ it moves the band thresholds, only the backend policy changes.
 
 ## RAG evidence panel (TC-229: TC-384, TC-385, TC-386)
 
-Not enabled, like triage. The backend OpenAPI baseline has no suggestion, RAG or citation
-endpoint, and ai-service lists "RAG chưa đưa vào MVP" and the "RAG/generation contract" as not
-done; the upstream package AISD-S4-02 has not landed. `WorkspaceRagPanel` (injected by the App,
-Agent/Admin only, checked against the `workspaceTicket` role list) therefore shows the
-not-enabled state and sends no request. `rag.types.ts` is a presentation model, not an HTTP
-contract: when AISD-S4-02 defines one, map it to these types at the API boundary and review the
-types against it first (answer, citations with article id, section, snippet, version, date and
-score, model, confidence band, outcome).
+Backend công bố `GET /api/tickets/{id}/rag-suggestions`. Phản hồi hiện tại là `NoEvidence` với
+`answer: null` và `citations: []`. `WorkspaceRagPanel` hiển thị trạng thái chưa bật cho Agent/Admin
+theo route `workspaceTicket`. Luồng truy xuất chờ nghiệm thu và tích hợp. Khi nối luồng, adapter
+ánh xạ HTTP vào các kiểu hiển thị trong `rag.types.ts`.
 
 What the panel already renders (`RagEvidencePanel`, covered by tests):
 

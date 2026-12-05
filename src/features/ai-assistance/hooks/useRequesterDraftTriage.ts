@@ -25,13 +25,16 @@ export function useRequesterDraftTriage({
     return () => clearTimeout(timer);
   }, [title, description, debounceMs]);
 
-  const hasMeaningfulText = debounced.title.trim().length >= 3 || debounced.description.trim().length >= 5;
+  const draft = { title: debounced.title.trim(), description: debounced.description.trim() };
+  const titleLength = draft.title.length;
+  const descriptionLength = draft.description.length;
+  const matchesContract = titleLength > 0 && titleLength <= 200 && descriptionLength > 0 && descriptionLength <= 10_000;
+  const hasMeaningfulText = titleLength >= 3 || descriptionLength >= 5;
 
   return useQuery({
-    queryKey: aiQueryKeys.classifyDraft(debounced.title.trim(), debounced.description.trim()),
-    queryFn: ({ signal }) =>
-      aiApi.classifyDraft({ title: debounced.title.trim(), description: debounced.description.trim() }, signal),
-    enabled: enabled && hasMeaningfulText,
+    queryKey: aiQueryKeys.classifyDraft(draft.title, draft.description),
+    queryFn: ({ signal }) => aiApi.classifyDraft(draft, signal),
+    enabled: enabled && matchesContract && hasMeaningfulText,
     retry: false,
     staleTime: 60_000,
   });

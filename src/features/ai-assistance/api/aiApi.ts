@@ -12,7 +12,7 @@ function isAiUnavailable(status: number | undefined) {
 }
 
 export const aiApi = {
-  /** Requester only: a stateless category suggestion while the ticket is being written. */
+  /** Gợi ý danh mục trong lúc soạn phiếu. Backend kiểm tra quyền của người gọi. */
   async classifyDraft(payload: { title: string; description: string }, signal?: AbortSignal): Promise<RequesterTriageView | null> {
     try {
       const response = await apiClient.post<unknown>('/ai/classify-draft', payload, { signal });
