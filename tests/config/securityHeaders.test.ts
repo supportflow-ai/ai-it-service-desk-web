@@ -10,7 +10,7 @@ const vercel = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8')) as {
 };
 
 const required = ['X-Content-Type-Options', 'Referrer-Policy', 'X-Frame-Options', 'Permissions-Policy'];
-const cspName = 'Content-Security-Policy-Report-Only';
+const cspName = 'Content-Security-Policy';
 const cspDirectives = ["default-src 'self'", "object-src 'none'", "frame-ancestors 'none'", "'unsafe-inline'"];
 
 describe('security headers', () => {
@@ -30,13 +30,13 @@ describe('security headers', () => {
     }
   });
 
-  it('ships the CSP report-only, allowing only what the app needs', () => {
-    // Enforcing before the API and storage origins are in connect-src would break uploads and API calls.
+  it('enforces CSP allowing only what the app needs (API, R2 storage, fonts)', () => {
     for (const content of [nginx, vercel.headers?.[0]?.headers.find((header) => header.key === cspName)?.value ?? '']) {
       for (const directive of cspDirectives) expect(content).toContain(directive);
       expect(content).toContain('https://fonts.googleapis.com');
       expect(content).toContain('https://fonts.gstatic.com');
-      expect(content).not.toContain('Content-Security-Policy:');
+      expect(content).toContain('https://*.r2.cloudflarestorage.com');
+      expect(content).not.toContain('Content-Security-Policy-Report-Only');
     }
   });
 });
