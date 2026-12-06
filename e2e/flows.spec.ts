@@ -157,3 +157,59 @@ test('a signed-in requester at / sees the overview, not the landing page', async
   await expect(page.getByText('Chờ tiếp nhận')).toBeVisible();
   expect(api.requests).toContain('GET /api/auth/me');
 });
+
+const triagePath = `/agent-workspace/tickets/${ticketA.id}`;
+const decisionKey = `POST /api/tickets/${ticketA.id}/triage/decision`;
+
+test.describe('agent AI triage panel', () => {
+  test.beforeEach(async ({ page, api }) => {
+    api.roles = ['Agent'];
+    await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+    await page.goto(triagePath);
+    await expect(page.getByRole('button', { name: 'Chấp nhận' })).toBeVisible();
+  });
+
+  test('accept sends decision 1 with the ticket revision and the analysis id', async ({ page, api }) => {
+    await page.getByRole('button', { name: 'Chấp nhận' }).click();
+    await expect(page.getByText('Chấp nhận', { exact: true })).toHaveCount(0);
+    expect(api.triageWrites).toEqual([{ key: decisionKey, body: { decision: 1, expectedRevision: ticketA.revision, analysisId: '00000000-0000-0000-0000-0000000000c1' } }]);
+  });
+
+  test('reject asks for confirmation first and then sends decision 3', async ({ page, api }) => {
+    await page.getByRole('button', { name: 'Từ chối', exact: true }).click();
+    expect(api.triageWrites).toEqual([]);
+    await page.getByRole('button', { name: 'Xác nhận từ chối' }).click();
+    await expect.poll(() => api.triageWrites.length).toBe(1);
+    expect(api.triageWrites[0]).toMatchObject({ key: decisionKey, body: { decision: 3 } });
+  });
+
+  test('override needs a reason, then sends decision 2 with the chosen values', async ({ page, api }) => {
+    await page.getByRole('button', { name: 'Chọn giá trị khác' }).click();
+    await page.getByRole('button', { name: 'Áp dụng' }).click();
+    expect(api.triageWrites).toEqual([]);
+    await page.getByRole('combobox', { name: 'Mức khẩn cấp thay thế' }).click();
+    await page.locator('.ant-select-dropdown:visible .ant-select-item-option').last().click();
+    await page.getByLabel('Lý do điều chỉnh').fill('Ảnh hưởng nhiều người dùng.');
+    await page.getByRole('button', { name: 'Áp dụng' }).click();
+    await expect.poll(() => api.triageWrites.length).toBe(1);
+    expect(api.triageWrites[0]).toMatchObject({ key: decisionKey, body: { decision: 2, urgency: 2, reason: 'Ảnh hưởng nhiều người dùng.' } });
+  });
+
+  test('a 409 shows the error and keeps the decision buttons so the agent can retry', async ({ page, api }) => {
+    api.triageDecisionStatus = 409;
+    await page.getByRole('button', { name: 'Chấp nhận' }).click();
+    await expect.poll(() => api.triageWrites.length).toBe(1);
+    await expect(page.getByRole('button', { name: 'Chấp nhận' })).toBeEnabled();
+  });
+
+  test('a stale analysis blocks decisions until it is analysed again', async ({ page, api }) => {
+    api.triage.isStale = true;
+    await page.reload();
+    await expect(page.getByText('Gợi ý cũ')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Chấp nhận' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Phân tích lại' }).click();
+    await expect(page.getByText('Gợi ý cũ')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Chấp nhận' })).toBeEnabled();
+    expect(api.triageWrites).toEqual([{ key: `POST /api/tickets/${ticketA.id}/ai-analyze`, body: null }]);
+  });
+});
