@@ -30,6 +30,7 @@ interface WorkspaceAiPanelsProps {
  */
 export function WorkspaceAiPanels({ ticketId, ticketRevision, onTicketChanged }: WorkspaceAiPanelsProps) {
   const { user, sessionVersion } = useAuth();
+  const agentTriageEnabled = import.meta.env.VITE_ENABLE_AGENT_AI_PANEL !== 'false';
   const showEvidence = hasAnyRole(user?.roles ?? [], routes.workspaceTicket.roles);
   return (
     <ErrorBoundary compact fallbackTitle="Không hiển thị được bảng AI">
@@ -41,7 +42,7 @@ export function WorkspaceAiPanels({ ticketId, ticketRevision, onTicketChanged }:
             sessionVersion={sessionVersion}
             isCurrentSession={() => sessionStore.getSnapshot().version === sessionVersion}
             onTicketChanged={onTicketChanged}
-            enabled
+            enabled={agentTriageEnabled}
           />
           {showEvidence && <WorkspaceRagPanel ticketId={ticketId} sources={ragSources} knowledgeSearchPath={routes.knowledge.path} />}
         </Space>
