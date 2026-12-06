@@ -14,16 +14,16 @@ export type AddTeamMemberRequest = {
 };
 
 export type AgentTriageView = {
-  "outcome": unknown;
-  "suggestedCategory"?: unknown | null;
-  "suggestedImpact"?: unknown | null;
-  "suggestedUrgency"?: unknown | null;
+  "outcome": (TriageOutcome);
+  "suggestedCategory"?: (TicketCategory) | null;
+  "suggestedImpact"?: (Impact) | null;
+  "suggestedUrgency"?: (Urgency) | null;
   "categoryScore"?: number | null;
   "impactScore"?: number | null;
   "urgencyScore"?: number | null;
-  "categoryConfidence"?: unknown | null;
-  "impactConfidence"?: unknown | null;
-  "urgencyConfidence"?: unknown | null;
+  "categoryConfidence"?: (ConfidenceBand) | null;
+  "impactConfidence"?: (ConfidenceBand) | null;
+  "urgencyConfidence"?: (ConfidenceBand) | null;
   "requiresManualTriage"?: boolean;
   "failureReason"?: string | null;
   "validationErrors"?: Array<string> | null;
@@ -69,7 +69,7 @@ export type ArticleDto = {
   "id"?: string;
   "title"?: string | null;
   "content"?: string | null;
-  "status"?: unknown;
+  "status"?: (ArticleStatus);
   "authorId"?: string;
   "version"?: number;
   "revision"?: number;
@@ -187,7 +187,7 @@ export type PagedTicketResult = {
 };
 
 export type PendingTicketRequest = {
-  "status"?: unknown;
+  "status"?: (TicketStatus);
   "expectedRevision"?: number | null;
 };
 
@@ -210,7 +210,7 @@ export type RagSuggestionView = {
   "answer"?: string | null;
   "citations"?: Array<RagCitationDto> | null;
   "model"?: string | null;
-  "confidence"?: unknown | null;
+  "confidence"?: (ConfidenceBand) | null;
   "score"?: number | null;
   "generatedAt"?: string | null;
 };
@@ -234,9 +234,9 @@ export type RepublishArticleRequest = {
 };
 
 export type RequesterTriageView = {
-  "outcome": unknown;
-  "suggestedCategory"?: unknown | null;
-  "categoryConfidence"?: unknown | null;
+  "outcome": (TriageOutcome);
+  "suggestedCategory"?: (TicketCategory) | null;
+  "categoryConfidence"?: (ConfidenceBand) | null;
   "requiresManualTriage"?: boolean;
   "failureReason"?: string | null;
 };
@@ -286,8 +286,8 @@ export type SlaSummaryDto = {
   "isApplicable"?: boolean;
   "evaluatedAt"?: string;
   "overallStatus"?: string | null;
-  "firstResponse"?: unknown | null;
-  "resolution"?: unknown | null;
+  "firstResponse"?: (SlaClockSummaryDto) | null;
+  "resolution"?: (SlaClockSummaryDto) | null;
 };
 
 export type SupportTeamDto = {
@@ -368,9 +368,9 @@ export type TicketDto = {
   "priority"?: string | null;
   "impact"?: string | null;
   "urgency"?: string | null;
-  "sla"?: unknown | null;
+  "sla"?: (SlaSummaryDto) | null;
   "supportTeamId"?: string | null;
-  "allowedActions"?: unknown | null;
+  "allowedActions"?: (TicketAllowedActionsDto) | null;
 };
 
 export type TicketStatus = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
@@ -393,9 +393,9 @@ export type TransferTicketRequest = {
 };
 
 export type TriageDecisionRequest = {
-  "decision"?: unknown;
-  "impact"?: unknown | null;
-  "urgency"?: unknown | null;
+  "decision"?: (TriageDecisionType);
+  "impact"?: (Impact) | null;
+  "urgency"?: (Urgency) | null;
   "categoryId"?: string | null;
   "reason"?: string | null;
   "expectedRevision"?: number | null;
@@ -404,7 +404,7 @@ export type TriageDecisionRequest = {
 
 export type TriageDecisionResultDto = {
   "ticketId"?: string;
-  "decision"?: unknown;
+  "decision"?: (TriageDecisionType);
   "appliedToTicket"?: boolean;
   "message"?: string | null;
 };
@@ -414,8 +414,8 @@ export type TriageDecisionType = 1 | 2 | 3;
 export type TriageOutcome = 0 | 1 | 2 | 3 | 4;
 
 export type TriageTicketRequest = {
-  "impact"?: unknown;
-  "urgency"?: unknown;
+  "impact"?: (Impact);
+  "urgency"?: (Urgency);
   "expectedRevision"?: number | null;
 };
 

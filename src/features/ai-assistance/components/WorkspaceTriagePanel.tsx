@@ -9,6 +9,10 @@ interface WorkspaceTriagePanelProps {
   ticketRevision?: number | null;
   /** Refetches the ticket after a review decision changed its fields. */
   onTicketChanged: () => void;
+  /** Session version used to scope cached triage data per authenticated session. */
+  sessionVersion?: number;
+  /** Returns false once the user has switched or ended the session. */
+  isCurrentSession?: () => boolean;
   /**
    * Whether the AI triage endpoints are used. Off by default: until the backend contract is
    * confirmed against a running backend, no request is sent (AGENTS.md §13).
@@ -17,9 +21,16 @@ interface WorkspaceTriagePanelProps {
 }
 
 /** The AI slot of the agent workspace: the latest analysis of the ticket and the agent's decision on it. */
-export function WorkspaceTriagePanel({ ticketId, ticketRevision = null, onTicketChanged, enabled = false }: WorkspaceTriagePanelProps) {
-  const { data, isLoading, reanalyze, isReanalyzing } = useTicketAIAnalysis(ticketId, enabled);
-  const decision = useTriageDecision(ticketId, onTicketChanged);
+export function WorkspaceTriagePanel({
+  ticketId,
+  ticketRevision = null,
+  onTicketChanged,
+  sessionVersion,
+  isCurrentSession,
+  enabled = false,
+}: WorkspaceTriagePanelProps) {
+  const { data, isLoading, reanalyze, isReanalyzing } = useTicketAIAnalysis(ticketId, enabled, sessionVersion, isCurrentSession);
+  const decision = useTriageDecision(ticketId, onTicketChanged, sessionVersion, isCurrentSession);
 
   if (!enabled) {
     return <AgentReviewPanel key={ticketId} result={null} ticketRevision={null} />;
