@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Space } from 'antd';
-import { hasAnyRole, sessionStore, useAuth } from '@/features/auth';
+import { hasAnyRole, useAuth } from '@/features/auth';
 import { articleExcerpt, publishedSectionLink } from '@/features/knowledge';
 import type { RagSourceAdapter } from '@/features/ai-assistance';
 import { routeConfig as routes } from './routeConfig';
@@ -16,7 +16,8 @@ const ragSources: RagSourceAdapter = {
 
 interface WorkspaceAiPanelsProps {
   ticketId: string;
-  ticketRevision?: number | null;
+  /** The revision of the ticket on screen, sent with a triage decision so a ticket changed meanwhile is rejected (409). */
+  ticketRevision: number;
   onTicketChanged: () => void;
 }
 
@@ -27,13 +28,12 @@ interface WorkspaceAiPanelsProps {
  * a security boundary: whatever the panel will read, the backend must authorise.
  */
 export function WorkspaceAiPanels({ ticketId, ticketRevision, onTicketChanged }: WorkspaceAiPanelsProps) {
-  const { user, sessionVersion } = useAuth();
+  const { user } = useAuth();
   const showEvidence = hasAnyRole(user?.roles ?? [], routes.workspaceTicket.roles);
   return (
     <Suspense fallback={null}>
       <Space direction="vertical" style={{ width: '100%' }} size={16}>
-        <WorkspaceTriagePanel ticketId={ticketId} ticketRevision={ticketRevision} sessionVersion={sessionVersion}
-          isCurrentSession={() => sessionStore.getSnapshot().version === sessionVersion} onTicketChanged={onTicketChanged} />
+        <WorkspaceTriagePanel ticketId={ticketId} ticketRevision={ticketRevision} onTicketChanged={onTicketChanged} enabled />
         {showEvidence && <WorkspaceRagPanel ticketId={ticketId} sources={ragSources} knowledgeSearchPath={routes.knowledge.path} />}
       </Space>
     </Suspense>
