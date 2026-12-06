@@ -3,7 +3,7 @@ import type { AxiosProgressEvent } from 'axios';
 import { AppError, normalizeError } from './httpError';
 
 // A separate instance: presigned storage URLs must never receive the API bearer token.
-const storageClient = axios.create();
+const storageClient = axios.create({ timeout: 120_000 });
 
 export interface PresignedUploadOptions {
   contentType?: string;
@@ -33,7 +33,10 @@ export async function uploadToPresignedUrl(uploadUrl: string, file: Blob, option
       body.append('file', file);
       await storageClient.post(uploadUrl, body, config);
     } else {
-      const headers: Record<string, string> = { ...requiredHeaders };
+      // Browsers set Content-Length themselves (from the body, so it matches the signature) and refuse a script-set one.
+      const headers: Record<string, string> = Object.fromEntries(
+        Object.entries(requiredHeaders ?? {}).filter(([name]) => name.toLowerCase() !== 'content-length'),
+      );
       if (!Object.keys(headers).some((name) => name.toLowerCase() === 'content-type')) {
         headers['Content-Type'] = contentType || file.type || 'application/octet-stream';
       }

@@ -5,17 +5,28 @@ import { expect, it, vi } from 'vitest';
 import { createTestWrapper } from '../../../../tests/render';
 import { server } from '../../../../tests/mocks/server';
 import { ticketA, user } from '../../../../tests/fixtures';
+import { allowedActionsFor } from '../../../../tests/allowedActions';
 import { sessionStore } from '@/features/auth';
 import { TicketCategory, TicketStatus } from '../model/ticket.types';
 import type { TicketView } from '../model/ticketPermissions';
 import { TicketCommandPanel } from './TicketCommandPanel';
 
-interface PanelOptions { view?: TicketView; onReload?: () => void; requesterId?: string }
+interface PanelOptions {
+  view?: TicketView;
+  onReload?: () => void;
+  requesterId?: string;
+  assignedToId?: string | null;
+  /** The caller leads the ticket's support team. */
+  lead?: boolean;
+  /** The backend sent no allowedActions (a ticket read from a list). */
+  omitActions?: boolean;
+}
 
-function renderPanel(roles: string[], status: TicketStatus, { view = 'workspace', onReload = () => {}, requesterId = ticketA.requesterId }: PanelOptions = {}) {
+function renderPanel(roles: string[], status: TicketStatus, { view = 'workspace', onReload = () => {}, requesterId = ticketA.requesterId, assignedToId = null, lead = false, omitActions = false }: PanelOptions = {}) {
   sessionStore.setToken('session');
   server.use(http.get('http://localhost/api/auth/me', () => HttpResponse.json({ ...user, roles })));
-  const ticket = { ...ticketA, categoryId: TicketCategory.NET, status, requesterId };
+  const base = { ...ticketA, categoryId: TicketCategory.NET, status, requesterId, assignedToId };
+  const ticket = omitActions ? base : { ...base, allowedActions: allowedActionsFor(roles, user.userId, base, { lead }) };
   const { Wrapper } = createTestWrapper();
   render(<TicketCommandPanel ticket={ticket} onReload={onReload} view={view} />, { wrapper: Wrapper });
 }
@@ -127,7 +138,7 @@ it('explains a resolve rejected for lack of permission and offers a reload', asy
     HttpResponse.json({ error: 'Forbidden' }, { status: 403 })
   )));
   const onReload = vi.fn();
-  renderPanel(['Agent'], TicketStatus.InProgress, { onReload });
+  renderPanel(['Agent'], TicketStatus.InProgress, { onReload, assignedToId: user.userId });
   await userEvent.click(await screen.findByRole('button', { name: /Giải quyết/ }));
   await userEvent.click(await screen.findByRole('button', { name: 'Xác nhận giải quyết' }));
   expect(await screen.findByText(/chỉ kỹ thuật viên được phân công, Trưởng nhóm phụ trách hoặc Quản trị viên/)).toBeInTheDocument();
@@ -181,5 +192,86 @@ it('offers edit only while Submitted, and on the workspace only to an admin', as
 it.each([['Admin', true], ['Agent', false]] as const)('shows edit on the workspace to %s: %s', async (role, shown) => {
   renderPanel([role], TicketStatus.Submitted);
   expect(await screen.findByRole('button', { name: /Nhận xử lý/ })).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /Sửa yêu cầu/ }) !== null).toBe(shown);
+  // The claim button comes from the ticket alone, so the signed-in user may not have loaded yet: wait for the edit button.
+  if (shown) expect(await screen.findByRole('button', { name: /Sửa yêu cầu/ })).toBeInTheDocument();
+  else expect(screen.queryByRole('button', { name: /Sửa yêu cầu/ })).not.toBeInTheDocument();
+});
+
+it('offers nothing when the backend sent no allowedActions, even to an admin', async () => {
+  renderPanel(['Admin'], TicketStatus.Submitted, { omitActions: true });
+  expect(await screen.findByText(/Không có thao tác nào khả dụng/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Nhận xử lý/ })).not.toBeInTheDocument();
+});
+
+it('does not offer resolve to an agent who is neither the assignee nor the team lead', async () => {
+  renderPanel(['Agent'], TicketStatus.InProgress, { assignedToId: '00000000-0000-0000-0000-000000000099' });
+  expect(await screen.findByText(/Không có thao tác nào khả dụng/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Giải quyết/ })).not.toBeInTheDocument();
+});
+
+it('offers resolve to the team lead of a ticket held by someone else', async () => {
+  renderPanel(['Agent'], TicketStatus.InProgress, { assignedToId: '00000000-0000-0000-0000-000000000099', lead: true });
+  expect(await screen.findByRole('button', { name: /Giải quyết/ })).toBeEnabled();
+});
+
+it('lets the assigned agent pause an in-progress ticket, waiting for the requester by default', async () => {
+  const sent: unknown[] = [];
+  server.use(http.post(`http://localhost/api/tickets/${ticketA.id}/pending`, async ({ request }) => {
+    sent.push(await request.json());
+    return HttpResponse.json({ ...ticketA, status: TicketStatus.PendingUser });
+  }));
+  renderPanel(['Agent'], TicketStatus.InProgress, { assignedToId: user.userId });
+  expect(screen.queryByRole('button', { name: /Tiếp tục xử lý/ })).not.toBeInTheDocument();
+  await userEvent.click(await screen.findByRole('button', { name: /Tạm dừng/ }));
+  expect(sent).toEqual([]);
+  await userEvent.click(await screen.findByRole('button', { name: 'Xác nhận tạm dừng' }));
+  await waitFor(() => expect(sent).toEqual([{ status: TicketStatus.PendingUser, expectedRevision: ticketA.revision }]));
+});
+
+it('sends PendingExternal when the agent chooses to wait for a third party', async () => {
+  const sent: unknown[] = [];
+  server.use(http.post(`http://localhost/api/tickets/${ticketA.id}/pending`, async ({ request }) => {
+    sent.push(await request.json());
+    return HttpResponse.json({ ...ticketA, status: TicketStatus.PendingExternal });
+  }));
+  renderPanel(['Agent'], TicketStatus.InProgress, { assignedToId: user.userId });
+  await userEvent.click(await screen.findByRole('button', { name: /Tạm dừng/ }));
+  await userEvent.click(await screen.findByLabelText(/Chờ đối tác/));
+  await userEvent.click(screen.getByRole('button', { name: 'Xác nhận tạm dừng' }));
+  await waitFor(() => expect(sent).toEqual([{ status: TicketStatus.PendingExternal, expectedRevision: ticketA.revision }]));
+});
+
+it.each([TicketStatus.PendingUser, TicketStatus.PendingExternal])('lets the assigned agent resume a ticket paused as %s with the revision on screen', async (status) => {
+  const sent: (string | null)[] = [];
+  server.use(http.post(`http://localhost/api/tickets/${ticketA.id}/resume`, ({ request }) => {
+    sent.push(new URL(request.url).searchParams.get('expectedRevision'));
+    return HttpResponse.json({ ...ticketA, status: TicketStatus.InProgress });
+  }));
+  renderPanel(['Agent'], status, { assignedToId: user.userId });
+  expect(screen.queryByRole('button', { name: /Tạm dừng/ })).not.toBeInTheDocument();
+  await userEvent.click(await screen.findByRole('button', { name: /Tiếp tục xử lý/ }));
+  await waitFor(() => expect(sent).toEqual([String(ticketA.revision)]));
+});
+
+it('offers neither pause nor resume to an agent who is not the assignee or team lead, nor on the requester screen', async () => {
+  renderPanel(['Agent'], TicketStatus.InProgress, { assignedToId: '00000000-0000-0000-0000-000000000099' });
+  expect(await screen.findByText(/Không có thao tác nào khả dụng/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Tạm dừng/ })).not.toBeInTheDocument();
+});
+
+it('keeps pause off the requester screen even for the assigned agent', async () => {
+  renderPanel(['Agent'], TicketStatus.InProgress, { view: 'requester', assignedToId: user.userId });
+  expect(await screen.findByText(/Không có thao tác nào khả dụng/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Tạm dừng/ })).not.toBeInTheDocument();
+});
+
+it('explains a pause rejected for lack of permission and offers a reload', async () => {
+  server.use(http.post(`http://localhost/api/tickets/${ticketA.id}/pending`, () => HttpResponse.json({ error: 'Forbidden' }, { status: 403 })));
+  const onReload = vi.fn();
+  renderPanel(['Agent'], TicketStatus.InProgress, { assignedToId: user.userId, onReload });
+  await userEvent.click(await screen.findByRole('button', { name: /Tạm dừng/ }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Xác nhận tạm dừng' }));
+  expect(await screen.findByText(/Bạn không thể tạm dừng hoặc tiếp tục ticket này/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Tải lại' }));
+  expect(onReload).toHaveBeenCalledOnce();
 });

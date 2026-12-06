@@ -1,51 +1,51 @@
 import { describe, expect, it } from 'vitest';
 import { TicketCategory } from './ticket.types';
+import type { SupportTeamDto } from './ticket.types';
 import {
-  CATEGORY_TEAM_ROUTING,
-  getSupportTeam,
-  SUPPORT_TEAMS,
+  CATEGORY_TEAM_CODE,
+  findSupportTeam,
   suggestSupportTeamByCategory,
+  supportTeamLabel,
+  TRIAGE_TEAM_NAME,
 } from './supportTeams';
 
+const team = (id: string, code: string, name: string, isActive = true): SupportTeamDto => ({ id, code, name, isTriageQueue: code === 'TRIAGE', isActive, members: [] });
+const NET = '00000000-0000-0000-0000-0000000000a2';
+const teams = [
+  team('00000000-0000-0000-0000-0000000000a0', 'TRIAGE', 'Hàng đợi phân loại chung (Triage)'),
+  team('00000000-0000-0000-0000-0000000000a1', 'L1', 'IT Helpdesk Cấp 1'),
+  team(NET, 'NET', 'Đội Mạng & Hạ tầng'),
+];
+
 describe('supportTeams model', () => {
-  it('contains all standard support teams from ADR-016', () => {
-    const ids = SUPPORT_TEAMS.map((t) => t.id);
-    expect(ids).toContain('team-triage');
-    expect(ids).toContain('team-l1');
-    expect(ids).toContain('team-network');
-    expect(ids).toContain('team-software');
-    expect(ids).toContain('team-security');
-    expect(ids).toContain('team-hardware');
+  it('suggests the listed team whose code matches the category, ignoring case', () => {
+    expect(suggestSupportTeamByCategory(teams, TicketCategory.NET)?.id).toBe(NET);
+    expect(suggestSupportTeamByCategory(teams, TicketCategory.VPN)?.id).toBe(NET);
+    expect(suggestSupportTeamByCategory([team(NET, 'net', 'Đội Mạng')], TicketCategory.NET)?.id).toBe(NET);
+    expect(suggestSupportTeamByCategory(teams, TicketCategory.OTHER)?.name).toBe('IT Helpdesk Cấp 1');
   });
 
-  it('retrieves support team by id', () => {
-    const team = getSupportTeam('team-network');
-    expect(team).toBeDefined();
-    expect(team?.name).toBe('Đội Mạng & Hạ tầng');
-    expect(team?.code).toBe('NET');
-
-    expect(getSupportTeam(undefined)).toBeUndefined();
-    expect(getSupportTeam(null)).toBeUndefined();
-    expect(getSupportTeam('non-existent')).toBeUndefined();
+  it('suggests nothing when no active listed team has the code', () => {
+    expect(suggestSupportTeamByCategory(teams, TicketCategory.SEC)).toBeUndefined();
+    expect(suggestSupportTeamByCategory([team(NET, 'NET', 'Đội Mạng', false)], TicketCategory.NET)).toBeUndefined();
+    expect(suggestSupportTeamByCategory([], TicketCategory.NET)).toBeUndefined();
   });
 
-  it('suggests appropriate team based on ticket category', () => {
-    expect(suggestSupportTeamByCategory(TicketCategory.NET).id).toBe('team-network');
-    expect(suggestSupportTeamByCategory(TicketCategory.VPN).id).toBe('team-network');
-    expect(suggestSupportTeamByCategory(TicketCategory.SW).id).toBe('team-software');
-    expect(suggestSupportTeamByCategory(TicketCategory.MAIL).id).toBe('team-software');
-    expect(suggestSupportTeamByCategory(TicketCategory.ACC).id).toBe('team-software');
-    expect(suggestSupportTeamByCategory(TicketCategory.SEC).id).toBe('team-security');
-    expect(suggestSupportTeamByCategory(TicketCategory.ACCESS).id).toBe('team-security');
-    expect(suggestSupportTeamByCategory(TicketCategory.HW).id).toBe('team-hardware');
-    expect(suggestSupportTeamByCategory(TicketCategory.PRINT).id).toBe('team-hardware');
-    expect(suggestSupportTeamByCategory(TicketCategory.EQUIP).id).toBe('team-hardware');
-    expect(suggestSupportTeamByCategory(TicketCategory.OTHER).id).toBe('team-l1');
+  it('has a team code for every category', () => {
+    for (const category of Object.values(TicketCategory)) expect(CATEGORY_TEAM_CODE[category]).toBeTruthy();
   });
 
-  it('covers all categories in CATEGORY_TEAM_ROUTING', () => {
-    for (const category of Object.values(TicketCategory)) {
-      expect(CATEGORY_TEAM_ROUTING[category]).toBeDefined();
-    }
+  it('finds a team by id', () => {
+    expect(findSupportTeam(teams, NET)?.name).toBe('Đội Mạng & Hạ tầng');
+    expect(findSupportTeam(teams, 'missing')).toBeUndefined();
+    expect(findSupportTeam(undefined, NET)).toBeUndefined();
+    expect(findSupportTeam(teams, null)).toBeUndefined();
+  });
+
+  it('labels the team holding a ticket', () => {
+    expect(supportTeamLabel(teams, null, false)).toBe(TRIAGE_TEAM_NAME);
+    expect(supportTeamLabel(teams, NET, false)).toBe('Đội Mạng & Hạ tầng');
+    expect(supportTeamLabel(undefined, NET, true)).toBe('Đang tải…');
+    expect(supportTeamLabel(teams, 'missing', false)).toBe('Không xác định');
   });
 });

@@ -1,5 +1,6 @@
 import { test as base, expect } from '@playwright/test';
 import { agentDirectory, articlePage, ownDraft, ticketA, user } from '../tests/fixtures';
+import { allowedActionsFor } from '../tests/allowedActions';
 
 type Article = typeof ownDraft;
 const draftArticleId = (article: Article) => `${article.id}/draft`;
@@ -17,13 +18,17 @@ interface ApiFixture {
   articles: Article[];
   /** Bodies of knowledge writes, in order: `METHOD path` + the JSON sent. */
   articleWrites: { key: string; body: unknown }[];
+  /** Teams `GET /api/support-teams` returns; a create appends to it. */
+  supportTeams: Record<string, unknown>[];
+  /** Bodies of support-team writes, in order: `METHOD path` + the JSON sent. */
+  supportTeamWrites: { key: string; body: unknown }[];
 }
 
 export const test = base.extend<{ api: ApiFixture }>({
   api: async ({ page }, provide) => {
     const api: ApiFixture = {
       roles: ['Requester'], meStatus: 200, detailStatus: 200, tickets: [ticketA], requests: [], createdPayload: null, presign: null,
-      confirmedPayloads: [], attachments: [], articles: [], articleWrites: [],
+      confirmedPayloads: [], attachments: [], articles: [], articleWrites: [], supportTeams: [], supportTeamWrites: [],
     };
     const unexpected: string[] = [];
     await page.route('**/api/**', async (route) => {
@@ -46,6 +51,17 @@ export const test = base.extend<{ api: ApiFixture }>({
       if (key === 'GET /api/users' && url.searchParams.get('role') === 'Agent') return route.fulfill({ json: agentDirectory });
       if (key === 'GET /api/users' && url.searchParams.get('role') === 'Admin') return route.fulfill({ json: [] });
       if (key === 'GET /api/departments') return route.fulfill({ json: [] });
+      if (key === 'GET /api/support-teams') return route.fulfill({ json: api.supportTeams });
+      // Like backend CreateSupportTeamUseCase: Admin only, a code already in use is a 409.
+      if (key === 'POST /api/support-teams') {
+        const body = request.postDataJSON() as { code: string; name: string };
+        api.supportTeamWrites.push({ key, body });
+        if (!api.roles.includes('Admin')) return route.fulfill({ status: 403, json: { error: 'Chỉ quản trị viên mới có quyền tạo nhóm hỗ trợ.' } });
+        if (api.supportTeams.some((team) => team.code === body.code)) return route.fulfill({ status: 409, json: { error: 'duplicate' } });
+        const created = { id: `00000000-0000-0000-0000-${String(api.supportTeams.length + 200).padStart(12, '0')}`, ...body, isTriageQueue: false, isActive: true, members: [] };
+        api.supportTeams.push(created);
+        return route.fulfill({ status: 201, json: created });
+      }
       if (request.method() === 'PUT' && url.pathname.startsWith('/api/users/') && url.pathname.endsWith('/roles')) {
         return route.fulfill({ json: { message: 'Cập nhật vai trò thành công.' } });
       }
@@ -117,12 +133,25 @@ export const test = base.extend<{ api: ApiFixture }>({
       }
       // AI triage is not enabled in the browser smoke run: 501 makes aiApi.classifyDraft return null ("AI chưa bật").
       if (key === 'POST /api/ai/classify-draft') return route.fulfill({ status: 501 });
+      // The agent workspace reads the latest triage of the ticket; enums are numbers on the wire, like the backend.
+      const triageTicket = api.tickets.find((ticket) => key === `GET /api/tickets/${ticket.id}/triage`);
+      if (triageTicket) {
+        return route.fulfill({
+          json: {
+            outcome: 0, suggestedCategory: 1, suggestedImpact: 0, suggestedUrgency: 1,
+            categoryScore: 0.9, impactScore: 0.7, urgencyScore: 0.8,
+            categoryConfidence: 2, impactConfidence: 1, urgencyConfidence: 2,
+            requiresManualTriage: false, failureReason: null, validationErrors: [],
+            analysisId: '00000000-0000-0000-0000-0000000000c1', analyzedTicketRevision: triageTicket.revision, isStale: false, decisionStatus: 'Pending',
+          },
+        });
+      }
       if (key === 'POST /api/tickets') {
         api.createdPayload = request.postDataJSON();
         return route.fulfill({ status: 201, json: ticketA });
       }
       const detail = api.tickets.find((ticket) => key === `GET /api/tickets/${ticket.id}`);
-      if (detail) return route.fulfill({ status: api.detailStatus, ...(api.detailStatus === 200 ? { json: detail } : {}) });
+      if (detail) return route.fulfill({ status: api.detailStatus, ...(api.detailStatus === 200 ? { json: { ...detail, allowedActions: allowedActionsFor(api.roles, user.userId, detail) } } : {}) });
       const timelineTicket = api.tickets.find((ticket) => key === `GET /api/tickets/${ticket.id}/timeline`);
       if (timelineTicket) return route.fulfill({ status: 200, json: [] });
       const commentTicket = api.tickets.find((ticket) => key === `POST /api/tickets/${ticket.id}/comments`);

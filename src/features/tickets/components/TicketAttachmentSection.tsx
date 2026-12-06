@@ -65,6 +65,7 @@ export function TicketAttachmentSection({ ticketId, status }: TicketAttachmentSe
             size="small"
             icon={<UploadOutlined />}
             loading={upload.isUploading}
+            disabled={upload.isConfirming}
             onClick={() => fileInputRef.current?.click()}
             style={{ borderRadius: 6 }}
           >

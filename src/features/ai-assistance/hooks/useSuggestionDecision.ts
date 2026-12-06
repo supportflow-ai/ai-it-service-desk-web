@@ -1,29 +1,38 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { AppError } from '@/shared/api/httpError';
+import { AppError, normalizeError } from '@/shared/api/httpError';
+import { aiApi } from '../api/aiApi';
 import { aiQueryKeys } from '../api/aiQueries';
-import type { SuggestionDecisionRequest } from '../model/ai.types';
+import type { TriageDecisionRequest, TriageDecisionResult } from '../model/ai.types';
 
-export type DecisionHandler = (id: string, request: SuggestionDecisionRequest) => Promise<void>;
-
-/** Never retried. `onDecided` lets the host refetch the ticket the decision may have changed. */
-export function useSuggestionDecision(
-  onDecision?: DecisionHandler,
+/** Never retried. The ticket may have changed, so the host refetches it through `onDecided`. */
+export function useTriageDecision(
+  ticketId: string,
   onDecided?: () => void,
-  ticketId?: string,
+  sessionVersion?: number,
+  isCurrentSession?: () => boolean,
 ) {
   const queryClient = useQueryClient();
+  const queryKey = aiQueryKeys.ticketAnalysis(ticketId, sessionVersion);
+  const isActive = () => isCurrentSession?.() ?? true;
 
-  return useMutation({
-    mutationFn: ({ id, request }: { id: string; request: SuggestionDecisionRequest }) => {
-      if (onDecision) return onDecision(id, request);
-      throw new AppError('Chưa có thao tác duyệt riêng từng gợi ý.', 'unknown');
+  return useMutation<TriageDecisionResult, Error, TriageDecisionRequest>({
+    mutationFn: (request) => {
+      if (!isActive()) throw new AppError('Đã hủy yêu cầu.', 'canceled');
+      return aiApi.submitTriageDecision(ticketId, request);
     },
     retry: false,
     onSuccess: () => {
-      if (ticketId) {
-        void queryClient.invalidateQueries({ queryKey: aiQueryKeys.ticketAnalysis(ticketId) });
-      }
+      if (!isActive()) return;
+      void queryClient.invalidateQueries({ queryKey });
       onDecided?.();
+    },
+    onError: async (error) => {
+      if (!isActive()) return;
+      const normalized = normalizeError(error);
+      if (normalized.status === 403 || normalized.status === 404 || normalized.kind === 'invalid-response') {
+        await queryClient.cancelQueries({ queryKey });
+        queryClient.setQueryData(queryKey, null);
+      }
     },
   });
 }

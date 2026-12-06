@@ -4,6 +4,7 @@ import type { ThemeConfig } from 'antd';
 import type { ReactNode } from 'react';
 import { AuthProvider } from '@/features/auth';
 import { shouldRetryQuery } from '@/shared/api/httpError';
+import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
 import { ThemeModeProvider } from './ThemeModeProvider';
 import { useThemeMode } from './themeMode';
 
@@ -138,16 +139,18 @@ function ThemedConfigProvider({ children }: AppProvidersProps) {
  */
 export function AppProviders({ children }: AppProvidersProps) {
   return (
-    <ThemeModeProvider>
-      <ThemedConfigProvider>
-        <QueryClientProvider client={queryClient}>
-          <AntApp>
-            <AuthProvider>
-              {children}
-            </AuthProvider>
-          </AntApp>
-        </QueryClientProvider>
-      </ThemedConfigProvider>
-    </ThemeModeProvider>
+    <ErrorBoundary>
+      <ThemeModeProvider>
+        <ThemedConfigProvider>
+          <QueryClientProvider client={queryClient}>
+            <AntApp>
+              <AuthProvider>
+                {children}
+              </AuthProvider>
+            </AntApp>
+          </QueryClientProvider>
+        </ThemedConfigProvider>
+      </ThemeModeProvider>
+    </ErrorBoundary>
   );
 }

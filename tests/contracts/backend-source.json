@@ -1,7 +1,7 @@
 {
-  "sourceState": "backend đã đẩy: Identity, Ticketing và AI triage hardening",
+  "sourceState": "committed backend dev snapshot",
   "repository": "supportflow-ai/ai-it-service-desk",
-  "baseCommit": "ea55384f80f8066eb20eef386028edb15dcc9605",
+  "baseCommit": "6094598bd8a64ba4dff989fe4f3b538e8516c1b2",
   "path": "contracts/backend/openapi-baseline.json",
-  "sha256": "19ded6edc84769f5fdeb534b67e908f419a90d96bbdc72c9cda65ee56c0a8335"
+  "sha256": "d723a904657a2d879b2c7e711a1971b082d344e4d34556a666042226428cc197"
 }

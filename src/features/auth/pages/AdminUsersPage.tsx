@@ -21,58 +21,55 @@ const ALL_ROLES: { label: string; value: Role }[] = [
 ];
 
 export function AdminUsersPage() {
-  const [roleFilter, setRoleFilter] = useState<'All' | 'Agent' | 'Admin'>('All');
+  const [roleFilter, setRoleFilter] = useState<'All' | Role>('All');
   const [selectedUser, setSelectedUser] = useState<UserTableRow | null>(null);
   const [selectedRoles, setSelectedRoles] = useState<Role[]>([]);
   const [modalError, setModalError] = useState<string | null>(null);
 
+  const requestersQuery = useUsers('Requester');
   const agentsQuery = useUsers('Agent');
   const adminsQuery = useUsers('Admin');
   const assignRolesMutation = useAssignRoles();
 
-  const loading = agentsQuery.isPending || adminsQuery.isPending;
-  const error = agentsQuery.error || adminsQuery.error;
+  const loading = requestersQuery.isPending || agentsQuery.isPending || adminsQuery.isPending;
+  const error = requestersQuery.error || agentsQuery.error || adminsQuery.error;
 
   const users: UserTableRow[] = useMemo(() => {
+    const requesters = requestersQuery.data ?? [];
     const agents = agentsQuery.data ?? [];
     const admins = adminsQuery.data ?? [];
 
     const map = new Map<string, UserTableRow>();
 
-    agents.forEach((agent) => {
-      map.set(agent.userId, {
-        key: agent.userId,
-        userId: agent.userId,
-        fullName: agent.fullName,
-        roles: ['Agent'],
-      });
-    });
-
-    admins.forEach((admin) => {
-      const existing = map.get(admin.userId);
+    const addRole = (entry: { userId: string; fullName: string | null }, role: Role) => {
+      const existing = map.get(entry.userId);
       if (existing) {
-        if (!existing.roles.includes('Admin')) {
-          existing.roles.push('Admin');
+        if (!existing.roles.includes(role)) {
+          existing.roles.push(role);
+        }
+        if (!existing.fullName && entry.fullName) {
+          existing.fullName = entry.fullName;
         }
       } else {
-        map.set(admin.userId, {
-          key: admin.userId,
-          userId: admin.userId,
-          fullName: admin.fullName,
-          roles: ['Admin'],
+        map.set(entry.userId, {
+          key: entry.userId,
+          userId: entry.userId,
+          fullName: entry.fullName,
+          roles: [role],
         });
       }
-    });
+    };
+
+    requesters.forEach((user) => addRole(user, 'Requester'));
+    agents.forEach((agent) => addRole(agent, 'Agent'));
+    admins.forEach((admin) => addRole(admin, 'Admin'));
 
     const all = Array.from(map.values());
-    if (roleFilter === 'Agent') {
-      return all.filter((u) => u.roles.includes('Agent'));
-    }
-    if (roleFilter === 'Admin') {
-      return all.filter((u) => u.roles.includes('Admin'));
+    if (roleFilter !== 'All') {
+      return all.filter((u) => u.roles.includes(roleFilter));
     }
     return all;
-  }, [agentsQuery.data, adminsQuery.data, roleFilter]);
+  }, [requestersQuery.data, agentsQuery.data, adminsQuery.data, roleFilter]);
 
   const handleOpenModal = (record: UserTableRow) => {
     setSelectedUser(record);
@@ -153,7 +150,7 @@ export function AdminUsersPage() {
         <div style={{ marginBottom: 16 }}>
           <ErrorState
             error={error}
-            onRetry={() => { void Promise.all([agentsQuery.refetch(), adminsQuery.refetch()]); }}
+            onRetry={() => { void Promise.all([requestersQuery.refetch(), agentsQuery.refetch(), adminsQuery.refetch()]); }}
           />
         </div>
       )}
@@ -168,6 +165,7 @@ export function AdminUsersPage() {
             buttonStyle="solid"
           >
             <Radio.Button value="All">Tất cả</Radio.Button>
+            <Radio.Button value="Requester">Người dùng</Radio.Button>
             <Radio.Button value="Agent">Kỹ thuật viên</Radio.Button>
             <Radio.Button value="Admin">Quản trị viên</Radio.Button>
           </Radio.Group>

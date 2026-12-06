@@ -1,18 +1,34 @@
 # Frontend API compatibility baseline
 
-## Hardening ngày 2026-11-30
+> Mục “Quyền hiện hành” và phần đối chiếu ngày 13/11 ghi lại các mốc được nêu trong từng mục. Web `dev` đã mở `/tickets/new` cho Agent và Admin tại `5492618`.
 
-Snapshot và kiểu sinh đã đồng bộ từ backend công khai `ea55384f80f8066eb20eef386028edb15dcc9605`, gồm `TicketDto.allowedActions`, `supportTeamId` và SLA. Phần hợp nhất giữ cách đọc `sla: null` là không có thông tin SLA; các trường mới được ghi nhận trong hợp đồng, không tự suy luận thêm quyền trên giao diện.
+## Snapshot hiện hành từ Backend `6094598` (04/12/2026)
 
-Form tạo và sửa phiếu cùng kiểm tra mô tả tối đa 10000 đơn vị UTF-16 sau khi bỏ khoảng trắng đầu/cuối, giống `Ticket.Create` và `Ticket.Update`; input sai được giữ để sửa, không gửi request.
+`tests/contracts/backend-source.json` ghim `6094598bd8a64ba4dff989fe4f3b538e8516c1b2`. Snapshot có 66 paths và 70 schemas, với SHA-256 theo chuẩn LF là `d723a904657a2d879b2c7e711a1971b082d344e4d34556a666042226428cc197`. Bản này bổ sung chín đường dẫn vào snapshot.
 
-Staff AI adapter dùng `GET /tickets/{id}/triage` và `POST /tickets/{id}/ai-analyze`, đọc trực tiếp `AgentTriageView` và ánh xạ enum dạng số tại API boundary. Quyết định gửi một lần cho toàn analysis qua `POST /tickets/{id}/triage/decision`, kèm `analysisId` đang xem và `expectedRevision` của phiếu hiện tại. Reject yêu cầu lý do; Override yêu cầu lý do, Impact và Urgency. Hợp đồng hiện hành đã có trong snapshot nên không sinh lại snapshot hay kiểu chỉ để sửa caller.
+| Phạm vi | Đối chiếu trên Web |
+| --- | --- |
+| Classify draft và AI triage | `aiApi` gửi classify draft với hai trường đã trim và đọc projection Requester. Hook đợi cả hai trường hợp lệ, tối đa 200 và 10000 ký tự sau trim. Luồng Agent theo #61 dùng `/triage`, `/ai-analyze` và `/triage/decision`. |
+| Ticket SLA, Support Teams và upload | `ticketApi` và `ticketContract` giữ cách đọc SLA và Support Teams của #59. Resolver MIME #53 và regression #62 áp dụng cho hai luồng upload. Các route mới `/api/sla-policies` và `/api/tickets/{id}/similar` có trong snapshot và chưa có luồng Web nối vào. |
+| Admin status và unlock, CSV export | Snapshot có `isActive` bắt buộc, `reason` tùy chọn, các dạng response `message`, `error`, `errors` và lỗi binding theo từng operation. CSV là tệp binary `text/csv` UTF-8 BOM có `Content-Disposition`. Web chưa gọi các route này. |
+| Báo cáo AI, RAG và Attachment DELETE | Snapshot ghi nhận báo cáo AI, RAG `NoEvidence` với `answer: null` và `citations: []`, cùng DELETE `204` cho việc xóa metadata. Các luồng này chưa gọi API từ Web. Phạm vi báo cáo Agent, chức năng truy xuất RAG và bảo đảm dọn object thuộc quyết định Backend. |
 
-Cache triage có session scope và phép kiểm phiên hiện tại do App truyền; đổi phiên hoặc phiếu sẽ tạo panel mới. Phản hồi muộn của mutation không cập nhật panel hoặc gọi callback phiên mới. Kết quả phân tích mới hủy GET cũ đang chạy trước khi cập nhật cache. Lỗi 403/404 hoặc payload không còn hợp lệ cho staff (kể cả HTTP 200 chuyển sang hình chiếu Requester) xóa dữ liệu analysis đã cache; payload sai vẫn báo `invalid-response`. Lỗi 409/503 giữ input và yêu cầu tải lại thủ công, không tự retry mutation. Callback review từng suggestion vẫn dùng được khi host truyền rõ callback, nhưng không còn HTTP fallback tới endpoint lịch sử.
+Form tạo và sửa phiếu kiểm tra mô tả tối đa 10.000 đơn vị UTF-16 sau khi bỏ khoảng trắng đầu/cuối, giống `Ticket.Create` và `Ticket.Update`; input sai được giữ để sửa, không gửi request.
 
-Capability AI trong route production vẫn mặc định tắt, không gọi endpoint. Phần sửa này không xác nhận AI-01, AI-03 hay DEC-09, không thay quyền hoặc hình chiếu Requester; E2E dùng fixture không thay nghiệm thu với backend thật.
+## Cập nhật snapshot lên backend `321fa72` (PR #54, đối chiếu ngày 30/11/2026)
 
-> Mục “Quyền hiện hành” và phần đối chiếu ngày 13/11 ghi lại các mốc được nêu trong từng mục. Web `dev` đã mở `/tickets/new` cho Agent và Admin tại `5492618`. Xem phần cập nhật snapshot bên dưới để biết phiên bản đang ghim.
+Snapshot trong `tests/contracts/` đổi từ backend `2863c05` (trên Web `dev`) sang `321fa72a07f3f2fd0c82ee8db894c956fa32ce00` (sha256 `19ded6ed…`), theo mục 22 của [AGENTS.md](../../AGENTS.md). Cả hai bản đều có 63 thao tác và không thêm hay bỏ đường dẫn nào.
+
+| Thay đổi | Cách web xử lý |
+| --- | --- |
+| `TicketDto` thêm `supportTeamId` và `allowedActions` (`TicketAllowedActionsDto`: `claim`, `resolve`, `pend`, `resume`, `assign`, `unassign`, `transfer`, `update`, `reopen`, `close`, `cancel`). Backend không gửi `supportTeamName` | Web đọc quyền thao tác từ `allowedActions`, không tự suy từ vai trò; thiếu `allowedActions` thì không hiện thao tác nào (PR #54). Tên đội lấy từ `GET /support-teams` theo `supportTeamId` (PR #55) |
+| `POST /tickets/{id}/transfer` nhận `targetTeamId` kiểu Guid, `reason`, `expectedRevision`; không có người phụ trách mới | Web gọi `/transfer` và bỏ ô chọn kỹ thuật viên mới. Backend tự gỡ phân công nếu người đang phụ trách không thuộc đội mới (PR #55) |
+| `POST /tickets/{id}/pending` (body `status`, `expectedRevision`) và `POST /tickets/{id}/resume` (query `expectedRevision`) | Nút Tạm dừng và Tiếp tục xử lý trên màn workspace (PR #56) |
+| `AgentTriageView` thêm `analysisId`, `analyzedTicketRevision`, `isStale`, `decisionStatus`; `TriageDecisionRequest` thêm `analysisId` | Đã bật ở nhánh `feat/enable-agent-ai-panel` (Agent/Admin); gọi `/triage`, `/ai-analyze` và `/triage/decision` kèm revision |
+
+36 thao tác đổi định nghĩa so với `2863c05`; bản này chưa liệt kê chi tiết từng thao tác.
+
+**Khoảng lệch tại mốc này** gồm `POST /ai/classify-draft`, `GET` và `POST /tickets/{id}/ai-analysis`, `POST /ai/suggestions/{id}/decision`. Web #61 đã chuyển sang `GET /tickets/{id}/triage`, `POST /tickets/{id}/ai-analyze` và `POST /tickets/{id}/triage/decision`. Snapshot hiện hành cũng có `POST /api/ai/classify-draft`.
 
 ## Quyền hiện hành
 
@@ -262,7 +278,7 @@ what backend `007a258` implements. Every screen shows one perspective, whatever 
 | `/tickets/new`, `/requester-dashboard/tickets` | Every role (Agent and Admin may raise a request too, owner's decision 2026-11-13) | Create (with files, attached once the ticket exists) and list own tickets (PR-01, US-062) |
 | `/requester-dashboard/tickets/:id` | Every role, as the ticket's requester (US-021) | Owner commands only (edit/cancel while Submitted, close/reopen when Resolved, when `requesterId` is the viewer), public timeline and public comments, attachments. No internal notes, internal composer, claim or resolve, even for staff viewing their own request. Staff opening someone else's ticket here are sent to `/agent-workspace/tickets/:id` |
 | `/agent-workspace`, `/agent-workspace/tickets/:id` | Agent, Admin | Queue, assignment, claim, resolve, public comment and internal note (UX-05); Admin may also close/reopen/cancel, as the backend allows |
-| `/admin-panel` | Admin | Not supported yet: no admin endpoints |
+| `/admin-panel` | Admin | Lists users and changes their roles: `GET /users`, `PUT /users/{id}/roles` |
 
 The menu follows the same split (Requester: Tổng quan, Tạo yêu cầu, Yêu cầu của tôi, Kho tri thức; staff: Hàng
 đợi xử lý, Kho tri thức, Tạo yêu cầu, plus Quản trị hệ thống for Admin; "Yêu cầu của tôi" is shown to Requesters only) and the sidebar names the
@@ -393,14 +409,10 @@ it moves the band thresholds, only the backend policy changes.
 
 ## RAG evidence panel (TC-229: TC-384, TC-385, TC-386)
 
-Not enabled, like triage. The backend OpenAPI baseline has no suggestion, RAG or citation
-endpoint, and ai-service lists "RAG chưa đưa vào MVP" and the "RAG/generation contract" as not
-done; the upstream package AISD-S4-02 has not landed. `WorkspaceRagPanel` (injected by the App,
-Agent/Admin only, checked against the `workspaceTicket` role list) therefore shows the
-not-enabled state and sends no request. `rag.types.ts` is a presentation model, not an HTTP
-contract: when AISD-S4-02 defines one, map it to these types at the API boundary and review the
-types against it first (answer, citations with article id, section, snippet, version, date and
-score, model, confidence band, outcome).
+Backend công bố `GET /api/tickets/{id}/rag-suggestions`. Phản hồi hiện tại là `NoEvidence` với
+`answer: null` và `citations: []`. `WorkspaceRagPanel` hiển thị trạng thái chưa bật cho Agent/Admin
+theo route `workspaceTicket`. Luồng truy xuất chờ nghiệm thu và tích hợp. Khi nối luồng, adapter
+ánh xạ HTTP vào các kiểu hiển thị trong `rag.types.ts`.
 
 What the panel already renders (`RagEvidencePanel`, covered by tests):
 

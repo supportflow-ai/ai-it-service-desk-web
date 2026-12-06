@@ -1,13 +1,20 @@
 import { hasAnyRole } from '@/features/auth';
 import type { User } from '@/features/auth';
 import { TicketStatus } from './ticket.types';
-import type { TicketDto } from './ticket.types';
+import type { TicketAllowedActions, TicketDto } from './ticket.types';
 import { isTerminalStatus } from './ticketStatus';
 
 // These are UI eligibility checks only. The server still authorizes each request.
-// Role rules mirror the backend use cases pinned on `dev` (ServiceDesk.Application/Ticketing).
+// What the caller may do with a ticket comes from the backend's `allowedActions`, which already
+// combines role, team lead status and ticket status; the frontend has no team data to recompute it.
+// Without `allowedActions` nothing is offered. The three groups below are separate on the backend
+// and stay separate here:
+//   handle  - claim, resolve        : assigned agent, lead of the ticket's team, or Admin
+//   manage  - assign, unassign, transfer : lead of the ticket's team, or Admin
+//   owner   - update, close, reopen, cancel : the requester, or Admin
 
-type TicketFacts = Pick<TicketDto, 'status' | 'requesterId' | 'assignedToId'>;
+type TicketFacts = Pick<TicketDto, 'status' | 'requesterId' | 'allowedActions'>;
+type TicketActions = Pick<TicketDto, 'allowedActions'>;
 
 /**
  * Which screen a ticket is shown on. The requester screen offers only what the ticket's owner
@@ -20,12 +27,16 @@ function isStaff(user: User | null) {
   return !!user && hasAnyRole(user.roles, ['Agent', 'Admin']);
 }
 
+function isAllowed(ticket: TicketActions, action: keyof TicketAllowedActions) {
+  return ticket.allowedActions?.[action] === true;
+}
+
 /**
- * Close/reopen/cancel use cases accept the ticket's requester or an Admin. The owner does it from
- * their own screen; on the workspace only an Admin may do it on their behalf.
+ * Owner commands. The backend flag is true for the requester and for an Admin; the owner does it
+ * from their own screen, and on the workspace only an Admin does it on their behalf.
  */
-function mayActForOwner(user: User | null, ticket: TicketFacts, view: TicketView) {
-  if (!user) return false;
+function mayActForOwner(user: User | null, ticket: TicketFacts, view: TicketView, action: keyof TicketAllowedActions) {
+  if (!user || !isAllowed(ticket, action)) return false;
   return view === 'requester' ? ticket.requesterId === user.userId : hasAnyRole(user.roles, ['Admin']);
 }
 
@@ -42,46 +53,66 @@ export function canSeeInternalNotes(user: User | null, view: TicketView) {
   return view === 'workspace' && canAddInternalNote(user);
 }
 
-/**
- * ClaimTicketUseCase accepts Agent or Admin on Submitted and Assigned tickets, but a ticket assigned
- * to another agent only from an Admin (403 otherwise).
- */
-export function canClaimTicket(user: User | null, ticket: TicketFacts, view: TicketView) {
-  if (view !== 'workspace' || !user || !isStaff(user)) return false;
-  if (ticket.status === TicketStatus.Submitted) return true;
-  return ticket.status === TicketStatus.Assigned
-    && (ticket.assignedToId === user.userId || hasAnyRole(user.roles, ['Admin']));
+// Handle group (workspace only).
+
+export function canClaimTicket(ticket: TicketActions, view: TicketView) {
+  return view === 'workspace' && isAllowed(ticket, 'claim');
 }
 
-/**
- * Ticket.Resolve accepts InProgress and PendingExternal. Who may resolve (assigned agent, team lead
- * or Admin) needs the backend's per-caller allowedActions: the frontend has no team-lead data.
- */
-export function canResolveTicket(user: User | null, ticket: TicketFacts, view: TicketView) {
-  return view === 'workspace' && isStaff(user)
-    && (ticket.status === TicketStatus.InProgress || ticket.status === TicketStatus.PendingExternal);
+export function canResolveTicket(ticket: TicketActions, view: TicketView) {
+  return view === 'workspace' && isAllowed(ticket, 'resolve');
 }
+
+/** Pause an InProgress ticket (pend) and continue a paused one (resume): the handle group, workspace only. */
+export function canPendTicket(ticket: TicketActions, view: TicketView) {
+  return view === 'workspace' && isAllowed(ticket, 'pend');
+}
+
+export function canResumeTicket(ticket: TicketActions, view: TicketView) {
+  return view === 'workspace' && isAllowed(ticket, 'resume');
+}
+
+// Owner group.
 
 export function canCloseTicket(user: User | null, ticket: TicketFacts, view: TicketView) {
-  return mayActForOwner(user, ticket, view) && ticket.status === TicketStatus.Resolved;
+  return mayActForOwner(user, ticket, view, 'close');
 }
 
 export function canReopenTicket(user: User | null, ticket: TicketFacts, view: TicketView) {
-  return mayActForOwner(user, ticket, view) && ticket.status === TicketStatus.Resolved;
+  return mayActForOwner(user, ticket, view, 'reopen');
 }
 
 export function canCancelTicket(user: User | null, ticket: TicketFacts, view: TicketView) {
-  return mayActForOwner(user, ticket, view) && ticket.status === TicketStatus.Submitted;
+  return mayActForOwner(user, ticket, view, 'cancel');
 }
 
-/** UpdateTicketUseCase: the requester or an Admin, and only while nobody has taken it (Submitted). */
+/** The requester or an Admin, and only while nobody has taken the ticket (Submitted). */
 export function canEditTicket(user: User | null, ticket: TicketFacts, view: TicketView) {
-  return mayActForOwner(user, ticket, view) && ticket.status === TicketStatus.Submitted;
+  return mayActForOwner(user, ticket, view, 'update');
 }
 
-/** AssignTicketUseCase accepts any Agent or Admin on every ticket that has not ended. */
-export function canAssignTicket(user: User | null, ticket: Pick<TicketDto, 'status'>) {
-  return isStaff(user) && !isTerminalStatus(ticket.status);
+// Manage group (workspace only; the assignment panel is not rendered on the requester screen).
+
+/** Assign to an agent: the lead of the ticket's team or an Admin, on every ticket that has not ended. */
+export function canAssignTicket(ticket: TicketActions) {
+  return isAllowed(ticket, 'assign');
+}
+
+/**
+ * Self-assign goes through the assign command, so it needs the manage right, not just claim, and
+ * only takes a ticket nobody holds (Submitted).
+ */
+export function canSelfAssignTicket(ticket: Pick<TicketDto, 'status' | 'allowedActions'>) {
+  return isAllowed(ticket, 'assign') && ticket.status === TicketStatus.Submitted;
+}
+
+export function canUnassignTicket(ticket: TicketActions) {
+  return isAllowed(ticket, 'unassign');
+}
+
+/** Dispatch/transfer ticket to another support team (ADR-016). */
+export function canTransferTicketTeam(ticket: TicketActions, view: TicketView = 'workspace') {
+  return view === 'workspace' && isAllowed(ticket, 'transfer');
 }
 
 /**
@@ -94,22 +125,4 @@ export function canAddPublicComment(ticket: Pick<TicketDto, 'status'>) {
 
 export function canAttachFiles(ticket: Pick<TicketDto, 'status'>) {
   return !isTerminalStatus(ticket.status);
-}
-
-/** Self-assign only takes a ticket nobody holds (Submitted); the backend accepts Agent or Admin as assignee. */
-export function canSelfAssignTicket(user: User | null, ticket: TicketFacts) {
-  return isStaff(user) && ticket.status === TicketStatus.Submitted;
-}
-
-/** UnassignTicketUseCase accepts any Agent or Admin, and only on an Assigned ticket. */
-export function canUnassignTicket(user: User | null, ticket: TicketFacts) {
-  return isStaff(user) && ticket.status === TicketStatus.Assigned;
-}
-
-/**
- * Dispatch/transfer ticket to another support team (ADR-016).
- * Allowed to Agent or Admin on workspace for any active (non-terminal) ticket.
- */
-export function canTransferTicketTeam(user: User | null, ticket: Pick<TicketDto, 'status'>, view: TicketView = 'workspace') {
-  return view === 'workspace' && isStaff(user) && !isTerminalStatus(ticket.status);
 }

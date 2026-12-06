@@ -5,7 +5,7 @@ import { useAuth } from '@/features/auth';
 import type { TicketDto } from '../model/ticket.types';
 import { agentName, assignmentLabel } from '../model/assignment';
 import { canAssignTicket, canSelfAssignTicket, canTransferTicketTeam, canUnassignTicket } from '../model/ticketPermissions';
-import { getSupportTeam } from '../model/supportTeams';
+import { useSupportTeamLabel } from '../hooks/useSupportTeamLabel';
 import { useAgentDirectory } from '../hooks/useAgentDirectory';
 import { useStaffDirectory } from '../hooks/useStaffDirectory';
 import { useAssignTicket } from '../hooks/useAssignTicket';
@@ -37,15 +37,13 @@ export function TicketAssignmentPanel({ ticket, onReload }: TicketAssignmentPane
   const failedError = assignMutation.isError ? assignMutation.error : unassignMutation.isError ? unassignMutation.error : null;
   const failure = failedError ? describeTicketError(failedError, assignmentMessages) : null;
 
-  const allowSelfAssign = canSelfAssignTicket(user, ticket);
-  const allowUnassign = canUnassignTicket(user, ticket);
-  const allowAssign = canAssignTicket(user, ticket);
-  const allowTransfer = canTransferTicketTeam(user, ticket);
+  // Assign, unassign and transfer are one backend group (team lead or Admin), read from the ticket's allowedActions.
+  const allowSelfAssign = canSelfAssignTicket(ticket);
+  const allowUnassign = canUnassignTicket(ticket);
+  const allowAssign = canAssignTicket(ticket);
+  const allowTransfer = canTransferTicketTeam(ticket);
   const assigningTo = assignMutation.isPending ? assignMutation.variables?.agentId : undefined;
-  const currentTeam = ticket.supportTeamId
-    ? (getSupportTeam(ticket.supportTeamId) ?? { id: ticket.supportTeamId, name: ticket.supportTeamName ?? ticket.supportTeamId })
-    : null;
-  const currentTeamName = ticket.supportTeamName ?? (currentTeam ? currentTeam.name : 'Hàng đợi phân loại chung (Triage)');
+  const currentTeamName = useSupportTeamLabel(ticket.supportTeamId);
   const agentOptions = (agents.data ?? []).map((entry) => ({
     value: entry.userId,
     label: agentName(entry),

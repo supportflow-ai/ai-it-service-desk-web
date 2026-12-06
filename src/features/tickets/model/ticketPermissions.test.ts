@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { User } from '@/features/auth';
 import { TicketStatus } from './ticket.types';
+import type { TicketAllowedActions } from './ticket.types';
 import {
   canAddInternalNote,
   canAddPublicComment,
@@ -28,9 +29,19 @@ const agent = userWith(['Agent']);
 const admin = userWith(['Admin']);
 const unknownRole = userWith([]);
 
-/** A ticket owned by someone other than every user above, and by default assigned to nobody. */
-function ticket(status: TicketStatus, requesterId = 'someone-else', assignedToId: string | null = null) {
-  return { status, requesterId, assignedToId };
+/** Every flag false, then the ones the backend grants: the backend decides, the UI only reads. */
+function actions(...granted: (keyof TicketAllowedActions)[]): TicketAllowedActions {
+  const all: TicketAllowedActions = {
+    claim: false, resolve: false, pend: false, resume: false, assign: false, unassign: false,
+    transfer: false, update: false, reopen: false, close: false, cancel: false,
+  };
+  for (const key of granted) all[key] = true;
+  return all;
+}
+
+/** A ticket owned by someone other than every user above. Without `allowed` the backend sent no allowedActions. */
+function ticket(status: TicketStatus, requesterId = 'someone-else', allowed?: TicketAllowedActions) {
+  return { status, requesterId, allowedActions: allowed };
 }
 
 describe('ticketPermissions', () => {
@@ -50,52 +61,127 @@ describe('ticketPermissions', () => {
     expect(canSeeInternalNotes(requester, 'workspace')).toBe(false);
   });
 
-  it('offers claim and resolve to agents and admins on the workspace only', () => {
-    for (const user of [agent, admin]) {
-      expect(canClaimTicket(user, ticket(TicketStatus.Submitted), 'workspace')).toBe(true);
-      expect(canClaimTicket(user, ticket(TicketStatus.Assigned, 'someone-else', user.userId), 'workspace')).toBe(true);
-      expect(canClaimTicket(user, ticket(TicketStatus.InProgress), 'workspace')).toBe(false);
-      expect(canResolveTicket(user, ticket(TicketStatus.InProgress), 'workspace')).toBe(true);
-      expect(canResolveTicket(user, ticket(TicketStatus.Submitted), 'workspace')).toBe(false);
-      // A staff member viewing their own request is a requester there.
-      expect(canClaimTicket(user, ticket(TicketStatus.Submitted, user.userId), 'requester')).toBe(false);
-      expect(canResolveTicket(user, ticket(TicketStatus.InProgress, user.userId), 'requester')).toBe(false);
+  it('offers nothing when the backend sent no allowedActions, whatever the role', () => {
+    const bare = ticket(TicketStatus.Submitted);
+    expect(canClaimTicket(bare, 'workspace')).toBe(false);
+    expect(canResolveTicket(bare, 'workspace')).toBe(false);
+    expect(canAssignTicket(bare)).toBe(false);
+    expect(canSelfAssignTicket(bare)).toBe(false);
+    expect(canUnassignTicket(bare)).toBe(false);
+    expect(canTransferTicketTeam(bare)).toBe(false);
+    for (const user of [requester, agent, admin]) {
+      expect(canEditTicket(user, ticket(TicketStatus.Submitted, user.userId), 'requester')).toBe(false);
+      expect(canCancelTicket(user, ticket(TicketStatus.Submitted, user.userId), 'requester')).toBe(false);
+      expect(canCloseTicket(user, ticket(TicketStatus.Resolved, user.userId), 'requester')).toBe(false);
+      expect(canReopenTicket(user, ticket(TicketStatus.Resolved, user.userId), 'requester')).toBe(false);
     }
-    expect(canClaimTicket(requester, ticket(TicketStatus.Submitted), 'workspace')).toBe(false);
-    expect(canResolveTicket(requester, ticket(TicketStatus.InProgress), 'workspace')).toBe(false);
   });
 
-  it('offers resolve from PendingExternal too, as the backend domain allows', () => {
-    expect(canResolveTicket(agent, ticket(TicketStatus.PendingExternal), 'workspace')).toBe(true);
-    expect(canResolveTicket(admin, ticket(TicketStatus.PendingExternal), 'workspace')).toBe(true);
-    expect(canResolveTicket(requester, ticket(TicketStatus.PendingExternal), 'workspace')).toBe(false);
-    expect(canResolveTicket(agent, ticket(TicketStatus.PendingExternal), 'requester')).toBe(false);
+  describe('handle group (claim, resolve)', () => {
+    it('follows the backend flags on the workspace', () => {
+      expect(canClaimTicket(ticket(TicketStatus.Submitted, 'x', actions('claim')), 'workspace')).toBe(true);
+      expect(canClaimTicket(ticket(TicketStatus.Submitted, 'x', actions('resolve')), 'workspace')).toBe(false);
+      expect(canResolveTicket(ticket(TicketStatus.InProgress, 'x', actions('resolve')), 'workspace')).toBe(true);
+      expect(canResolveTicket(ticket(TicketStatus.InProgress, 'x', actions('claim')), 'workspace')).toBe(false);
+    });
+
+    it('resolves from PendingExternal when the backend allows it', () => {
+      expect(canResolveTicket(ticket(TicketStatus.PendingExternal, 'x', actions('resolve')), 'workspace')).toBe(true);
+      expect(canResolveTicket(ticket(TicketStatus.PendingExternal, 'x', actions()), 'workspace')).toBe(false);
+    });
+
+    it('is never offered on the requester screen, even to a staff member viewing their own request', () => {
+      const own = ticket(TicketStatus.InProgress, agent.userId, actions('claim', 'resolve'));
+      expect(canClaimTicket(own, 'requester')).toBe(false);
+      expect(canResolveTicket(own, 'requester')).toBe(false);
+    });
   });
 
-  it('lets the requester edit their own ticket, or an admin on the workspace, only while Submitted', () => {
-    expect(canEditTicket(requester, ticket(TicketStatus.Submitted, requester.userId), 'requester')).toBe(true);
-    expect(canEditTicket(agent, ticket(TicketStatus.Submitted, agent.userId), 'requester')).toBe(true);
-    expect(canEditTicket(requester, ticket(TicketStatus.Assigned, requester.userId), 'requester')).toBe(false);
-    expect(canEditTicket(requester, ticket(TicketStatus.Submitted), 'requester')).toBe(false);
-    expect(canEditTicket(admin, ticket(TicketStatus.Submitted), 'workspace')).toBe(true);
-    expect(canEditTicket(admin, ticket(TicketStatus.InProgress), 'workspace')).toBe(false);
-    expect(canEditTicket(agent, ticket(TicketStatus.Submitted), 'workspace')).toBe(false);
-    expect(canEditTicket(null, ticket(TicketStatus.Submitted), 'requester')).toBe(false);
+  describe('manage group (assign, unassign, transfer)', () => {
+    it('follows the backend flags, each on its own', () => {
+      expect(canAssignTicket(ticket(TicketStatus.Assigned, 'x', actions('assign')))).toBe(true);
+      expect(canAssignTicket(ticket(TicketStatus.Assigned, 'x', actions('unassign', 'transfer')))).toBe(false);
+      expect(canUnassignTicket(ticket(TicketStatus.Assigned, 'x', actions('unassign')))).toBe(true);
+      expect(canUnassignTicket(ticket(TicketStatus.Assigned, 'x', actions('assign', 'transfer')))).toBe(false);
+      expect(canTransferTicketTeam(ticket(TicketStatus.Assigned, 'x', actions('transfer')))).toBe(true);
+      expect(canTransferTicketTeam(ticket(TicketStatus.Assigned, 'x', actions('assign', 'unassign')))).toBe(false);
+    });
+
+    it('offers transfer on the workspace only', () => {
+      const allowed = ticket(TicketStatus.Submitted, 'x', actions('transfer'));
+      expect(canTransferTicketTeam(allowed, 'workspace')).toBe(true);
+      expect(canTransferTicketTeam(allowed, 'requester')).toBe(false);
+    });
+
+    it('offers self-assign only with the assign right and only on a ticket nobody holds', () => {
+      expect(canSelfAssignTicket(ticket(TicketStatus.Submitted, 'x', actions('assign')))).toBe(true);
+      expect(canSelfAssignTicket(ticket(TicketStatus.Assigned, 'x', actions('assign')))).toBe(false);
+      // A plain agent may claim a Submitted ticket but not assign it: no assign flag, no self-assign.
+      expect(canSelfAssignTicket(ticket(TicketStatus.Submitted, 'x', actions('claim')))).toBe(false);
+    });
   });
 
-  it('lets only an admin claim a ticket assigned to another agent', () => {
-    expect(canClaimTicket(agent, ticket(TicketStatus.Assigned, 'someone-else', 'other-agent'), 'workspace')).toBe(false);
-    expect(canClaimTicket(admin, ticket(TicketStatus.Assigned, 'someone-else', 'other-agent'), 'workspace')).toBe(true);
+  describe('groups stay independent', () => {
+    it('an assigned agent who is not team lead can handle but not manage', () => {
+      const assignedAgent = ticket(TicketStatus.InProgress, 'x', actions('resolve', 'pend'));
+      expect(canResolveTicket(assignedAgent, 'workspace')).toBe(true);
+      expect(canAssignTicket(assignedAgent)).toBe(false);
+      expect(canTransferTicketTeam(assignedAgent)).toBe(false);
+    });
+
+    it('a lead who does not hold the ticket can manage but not resolve it', () => {
+      const lead = ticket(TicketStatus.Submitted, 'x', actions('assign', 'transfer', 'claim'));
+      expect(canAssignTicket(lead)).toBe(true);
+      expect(canTransferTicketTeam(lead)).toBe(true);
+      expect(canResolveTicket(lead, 'workspace')).toBe(false);
+    });
+
+    it('manage and handle rights do not grant owner commands', () => {
+      const staff = ticket(TicketStatus.Resolved, 'someone-else', actions('claim', 'resolve', 'assign', 'unassign', 'transfer'));
+      expect(canCloseTicket(agent, staff, 'workspace')).toBe(false);
+      expect(canReopenTicket(admin, staff, 'workspace')).toBe(false);
+      expect(canEditTicket(admin, staff, 'workspace')).toBe(false);
+    });
   });
 
-  it('lets staff assign any ticket that has not ended', () => {
-    for (const status of [TicketStatus.Submitted, TicketStatus.Assigned, TicketStatus.InProgress, TicketStatus.Resolved]) {
-      expect(canAssignTicket(agent, ticket(status))).toBe(true);
-      expect(canAssignTicket(admin, ticket(status))).toBe(true);
-      expect(canAssignTicket(requester, ticket(status))).toBe(false);
-    }
-    expect(canAssignTicket(agent, ticket(TicketStatus.Closed))).toBe(false);
-    expect(canAssignTicket(admin, ticket(TicketStatus.Cancelled))).toBe(false);
+  describe('owner group (update, close, reopen, cancel)', () => {
+    it('gives the owner their commands on their own screen, whatever their role', () => {
+      for (const user of [requester, agent, admin, userWith(['Requester', 'Agent'])]) {
+        const resolved = ticket(TicketStatus.Resolved, user.userId, actions('close', 'reopen'));
+        const submitted = ticket(TicketStatus.Submitted, user.userId, actions('update', 'cancel'));
+        expect(canCloseTicket(user, resolved, 'requester')).toBe(true);
+        expect(canReopenTicket(user, resolved, 'requester')).toBe(true);
+        expect(canCancelTicket(user, submitted, 'requester')).toBe(true);
+        expect(canEditTicket(user, submitted, 'requester')).toBe(true);
+      }
+    });
+
+    it('does not offer them to someone who does not own the ticket on the requester screen', () => {
+      for (const user of [requester, agent, admin]) {
+        expect(canCloseTicket(user, ticket(TicketStatus.Resolved, 'someone-else', actions('close')), 'requester')).toBe(false);
+        expect(canCancelTicket(user, ticket(TicketStatus.Submitted, 'someone-else', actions('cancel')), 'requester')).toBe(false);
+        expect(canEditTicket(user, ticket(TicketStatus.Submitted, 'someone-else', actions('update')), 'requester')).toBe(false);
+      }
+    });
+
+    it('lets only an admin act for the owner on the workspace, and only with the backend flag', () => {
+      const resolved = ticket(TicketStatus.Resolved, 'someone-else', actions('close', 'reopen'));
+      const submitted = ticket(TicketStatus.Submitted, 'someone-else', actions('update', 'cancel'));
+      expect(canCloseTicket(admin, resolved, 'workspace')).toBe(true);
+      expect(canReopenTicket(admin, resolved, 'workspace')).toBe(true);
+      expect(canCancelTicket(admin, submitted, 'workspace')).toBe(true);
+      expect(canEditTicket(admin, submitted, 'workspace')).toBe(true);
+      expect(canCloseTicket(agent, ticket(TicketStatus.Resolved, agent.userId, actions('close')), 'workspace')).toBe(false);
+      expect(canCancelTicket(agent, ticket(TicketStatus.Submitted, agent.userId, actions('cancel')), 'workspace')).toBe(false);
+      expect(canCloseTicket(admin, ticket(TicketStatus.Resolved, 'someone-else', actions()), 'workspace')).toBe(false);
+    });
+
+    it('offers nothing when the backend flag is false, even for the owner', () => {
+      expect(canCloseTicket(requester, ticket(TicketStatus.InProgress, requester.userId, actions()), 'requester')).toBe(false);
+      expect(canReopenTicket(requester, ticket(TicketStatus.Closed, requester.userId, actions()), 'requester')).toBe(false);
+      expect(canCancelTicket(requester, ticket(TicketStatus.Assigned, requester.userId, actions()), 'requester')).toBe(false);
+      expect(canEditTicket(requester, ticket(TicketStatus.Assigned, requester.userId, actions()), 'requester')).toBe(false);
+    });
   });
 
   it('takes no public comment or new file on a closed or cancelled ticket', () => {
@@ -109,66 +195,11 @@ describe('ticketPermissions', () => {
     }
   });
 
-  it('gives the owner close, reopen and cancel on their own screen, whatever their role', () => {
-    for (const user of [requester, agent, admin, userWith(['Requester', 'Agent'])]) {
-      expect(canCloseTicket(user, ticket(TicketStatus.Resolved, user.userId), 'requester')).toBe(true);
-      expect(canReopenTicket(user, ticket(TicketStatus.Resolved, user.userId), 'requester')).toBe(true);
-      expect(canCancelTicket(user, ticket(TicketStatus.Submitted, user.userId), 'requester')).toBe(true);
-      expect(canCloseTicket(user, ticket(TicketStatus.Resolved), 'requester')).toBe(false);
-      expect(canCancelTicket(user, ticket(TicketStatus.Submitted), 'requester')).toBe(false);
-    }
-  });
-
-  it('lets only an admin close, reopen or cancel from the workspace, as the backend allows', () => {
-    expect(canCloseTicket(admin, ticket(TicketStatus.Resolved), 'workspace')).toBe(true);
-    expect(canReopenTicket(admin, ticket(TicketStatus.Resolved), 'workspace')).toBe(true);
-    expect(canCancelTicket(admin, ticket(TicketStatus.Submitted), 'workspace')).toBe(true);
-    expect(canCloseTicket(agent, ticket(TicketStatus.Resolved, agent.userId), 'workspace')).toBe(false);
-    expect(canCancelTicket(agent, ticket(TicketStatus.Submitted, agent.userId), 'workspace')).toBe(false);
-  });
-
-  it('rejects transitions from the wrong status', () => {
-    expect(canCloseTicket(requester, ticket(TicketStatus.InProgress, requester.userId), 'requester')).toBe(false);
-    expect(canReopenTicket(requester, ticket(TicketStatus.Closed, requester.userId), 'requester')).toBe(false);
-    expect(canCancelTicket(requester, ticket(TicketStatus.Assigned, requester.userId), 'requester')).toBe(false);
-  });
-
-  it('offers self-assign to staff only on tickets nobody holds', () => {
-    expect(canSelfAssignTicket(agent, ticket(TicketStatus.Submitted))).toBe(true);
-    expect(canSelfAssignTicket(admin, ticket(TicketStatus.Submitted))).toBe(true);
-    expect(canSelfAssignTicket(agent, ticket(TicketStatus.Assigned))).toBe(false);
-    expect(canSelfAssignTicket(requester, ticket(TicketStatus.Submitted))).toBe(false);
-  });
-
-  it('offers unassign to staff only on assigned tickets, never on in-progress ones', () => {
-    expect(canUnassignTicket(agent, ticket(TicketStatus.Assigned))).toBe(true);
-    expect(canUnassignTicket(admin, ticket(TicketStatus.Assigned))).toBe(true);
-    expect(canUnassignTicket(agent, ticket(TicketStatus.InProgress))).toBe(false);
-    expect(canUnassignTicket(requester, ticket(TicketStatus.Assigned))).toBe(false);
-  });
-
-  it('lets staff transfer ticket between support teams for active tickets on workspace', () => {
-    for (const user of [agent, admin]) {
-      expect(canTransferTicketTeam(user, ticket(TicketStatus.Submitted), 'workspace')).toBe(true);
-      expect(canTransferTicketTeam(user, ticket(TicketStatus.Assigned), 'workspace')).toBe(true);
-      expect(canTransferTicketTeam(user, ticket(TicketStatus.InProgress), 'workspace')).toBe(true);
-      expect(canTransferTicketTeam(user, ticket(TicketStatus.Closed), 'workspace')).toBe(false);
-      expect(canTransferTicketTeam(user, ticket(TicketStatus.Cancelled), 'workspace')).toBe(false);
-      expect(canTransferTicketTeam(user, ticket(TicketStatus.Submitted), 'requester')).toBe(false);
-    }
-    expect(canTransferTicketTeam(requester, ticket(TicketStatus.Submitted), 'workspace')).toBe(false);
-    expect(canTransferTicketTeam(null, ticket(TicketStatus.Submitted), 'workspace')).toBe(false);
-  });
-
-  it('grants nothing to unknown roles or anonymous users', () => {
+  it('grants no owner command to unknown roles or anonymous users', () => {
     for (const user of [unknownRole, null]) {
-      expect(canClaimTicket(user, ticket(TicketStatus.Submitted), 'workspace')).toBe(false);
-      expect(canResolveTicket(user, ticket(TicketStatus.InProgress), 'workspace')).toBe(false);
-      expect(canCloseTicket(user, ticket(TicketStatus.Resolved), 'workspace')).toBe(false);
-      expect(canCancelTicket(user, ticket(TicketStatus.Submitted), 'requester')).toBe(false);
-      expect(canSelfAssignTicket(user, ticket(TicketStatus.Submitted))).toBe(false);
-      expect(canUnassignTicket(user, ticket(TicketStatus.Assigned))).toBe(false);
-      expect(canAssignTicket(user, ticket(TicketStatus.Submitted))).toBe(false);
+      expect(canCloseTicket(user, ticket(TicketStatus.Resolved, 'someone-else', actions('close')), 'workspace')).toBe(false);
+      expect(canCancelTicket(user, ticket(TicketStatus.Submitted, 'someone-else', actions('cancel')), 'requester')).toBe(false);
+      expect(canEditTicket(user, ticket(TicketStatus.Submitted, 'someone-else', actions('update')), 'requester')).toBe(false);
     }
   });
 });

@@ -10,8 +10,13 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const state: unknown = location.state;
-  const from = isRecord(state) && isRecord(state.from) && typeof state.from.pathname === 'string'
+  const fromPath = isRecord(state) && isRecord(state.from) && typeof state.from.pathname === 'string'
     && state.from.pathname.startsWith('/') && !state.from.pathname.startsWith('//') ? state.from.pathname : '/';
+  const fromSearch = isRecord(state) && isRecord(state.from) && typeof state.from.search === 'string'
+    && state.from.search.startsWith('?') ? state.from.search : '';
+  const fromHash = isRecord(state) && isRecord(state.from) && typeof state.from.hash === 'string'
+    && state.from.hash.startsWith('#') ? state.from.hash : '';
+  const from = fromPath === '/' ? '/' : `${fromPath}${fromSearch}${fromHash}`;
   const loginError = auth.loginError ? describeLoginError(auth.loginError) : null;
   return (
     <Card style={{ width: 400, maxWidth: 'calc(100% - 32px)', margin: '48px auto' }}>

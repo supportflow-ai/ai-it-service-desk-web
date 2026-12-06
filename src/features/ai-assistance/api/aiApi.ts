@@ -1,39 +1,67 @@
 import { apiClient } from '@/shared/api/apiClient';
 import { normalizeError } from '@/shared/api/httpError';
-import type { RequesterTriageView, TicketTriageAnalysis, TriageDecisionRequest } from '../model/ai.types';
-import { readTriage, triageDecisionWire } from './triageContract';
+import type { AgentTriageView, RequesterTriageView, TriageDecisionRequest, TriageDecisionResult } from '../model/ai.types';
+import { impactCode, readAgentTriage, readRequesterTriage, readTriageDecisionResult, triageDecisionCode, urgencyCode } from './aiContract';
+
+/**
+ * 501 and 503 mean the AI service is not available: the callers show "AI chưa bật". Any other
+ * failure, 404 included, is a real error and is not turned into an empty result (AGENTS §13).
+ */
+function isAiUnavailable(status: number | undefined) {
+  return status === 501 || status === 503;
+}
 
 export const aiApi = {
+  /** Gợi ý danh mục trong lúc soạn phiếu. Backend kiểm tra quyền của người gọi. */
   async classifyDraft(payload: { title: string; description: string }, signal?: AbortSignal): Promise<RequesterTriageView | null> {
     try {
-      const response = await apiClient.post<RequesterTriageView>('/ai/classify-draft', payload, { signal });
-      return response.data;
+      const response = await apiClient.post<unknown>('/ai/classify-draft', payload, { signal });
+      return readRequesterTriage(response.data);
     } catch (error) {
       const normalized = normalizeError(error);
-      if (normalized.status === 404 || normalized.status === 501) {
-        return null;
-      }
+      if (isAiUnavailable(normalized.status)) return null;
       throw normalized;
     }
   },
 
-  async getTicketAIAnalysis(ticketId: string, signal?: AbortSignal): Promise<TicketTriageAnalysis> {
+  /** Agent/Admin: the latest analysis of a ticket. */
+  async getTicketTriage(ticketId: string, signal?: AbortSignal): Promise<AgentTriageView | null> {
     try {
-      const response = await apiClient.get<unknown>(`/tickets/${ticketId}/triage`, { signal });
-      return readTriage(response.data);
-    } catch (error) { throw normalizeError(error); }
+      const response = await apiClient.get<unknown>(`/tickets/${encodeURIComponent(ticketId)}/triage`, { signal });
+      return readAgentTriage(response.data);
+    } catch (error) {
+      const normalized = normalizeError(error);
+      if (isAiUnavailable(normalized.status)) return null;
+      throw normalized;
+    }
   },
 
-  async submitTriageDecision(ticketId: string, request: TriageDecisionRequest, signal?: AbortSignal): Promise<void> {
+  /** Agent/Admin: runs a new analysis and returns it. */
+  async triggerTicketAnalysis(ticketId: string, signal?: AbortSignal): Promise<AgentTriageView> {
     try {
-      await apiClient.post(`/tickets/${ticketId}/triage/decision`, triageDecisionWire(request), { signal });
-    } catch (error) { throw normalizeError(error); }
+      const response = await apiClient.post<unknown>(`/tickets/${encodeURIComponent(ticketId)}/ai-analyze`, undefined, { signal });
+      return readAgentTriage(response.data);
+    } catch (error) {
+      throw normalizeError(error);
+    }
   },
 
-  async triggerTicketAnalysis(ticketId: string, signal?: AbortSignal): Promise<TicketTriageAnalysis> {
+  /** Agent/Admin: accept, override or reject the analysis as a whole. The ticket changes only on the backend's answer. */
+  async submitTriageDecision(ticketId: string, request: TriageDecisionRequest, signal?: AbortSignal): Promise<TriageDecisionResult> {
+    const body = {
+      decision: triageDecisionCode[request.decision],
+      expectedRevision: request.expectedRevision,
+      analysisId: request.analysisId,
+      ...(request.impact ? { impact: impactCode[request.impact] } : {}),
+      ...(request.urgency ? { urgency: urgencyCode[request.urgency] } : {}),
+      ...(request.categoryId ? { categoryId: request.categoryId } : {}),
+      ...(request.reason ? { reason: request.reason } : {}),
+    };
     try {
-      const response = await apiClient.post<unknown>(`/tickets/${ticketId}/ai-analyze`, undefined, { signal });
-      return readTriage(response.data);
-    } catch (error) { throw normalizeError(error); }
+      const response = await apiClient.post<unknown>(`/tickets/${encodeURIComponent(ticketId)}/triage/decision`, body, { signal });
+      return readTriageDecisionResult(response.data);
+    } catch (error) {
+      throw normalizeError(error);
+    }
   },
 };

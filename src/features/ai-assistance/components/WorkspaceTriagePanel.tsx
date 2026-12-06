@@ -1,46 +1,55 @@
-import { Button, Space } from 'antd';
-import { ErrorState } from '@/shared/ui/ErrorState';
-import { useTicketAIAnalysis } from '../hooks/useTicketAIAnalysis';
 import { AgentReviewPanel } from './AgentReviewPanel';
-import { TriageDecisionForm } from './TriageDecisionForm';
+import { useTicketAIAnalysis } from '../hooks/useTicketAIAnalysis';
+import { useTriageDecision } from '../hooks/useSuggestionDecision';
+import type { TriageDecisionRequest } from '../model/ai.types';
 
 interface WorkspaceTriagePanelProps {
   ticketId: string;
-  onTicketChanged: () => void;
-  /** Current ticket revision from the workspace, distinct from the analyzed revision. */
+  /** The ticket's current revision, sent with a decision so a ticket changed meanwhile is rejected. */
   ticketRevision?: number | null;
-  /** The host supplies session scope and remounts this panel when the session changes. */
+  /** Refetches the ticket after a review decision changed its fields. */
+  onTicketChanged: () => void;
+  /** Session version used to scope cached triage data per authenticated session. */
   sessionVersion?: number;
-  /** Checked before applying a write response, including before React remounts after logout. */
+  /** Returns false once the user has switched or ended the session. */
   isCurrentSession?: () => boolean;
+  /**
+   * Whether the AI triage endpoints are used. Off by default: until the backend contract is
+   * confirmed against a running backend, no request is sent (AGENTS.md §13).
+   */
   enabled?: boolean;
 }
 
-/** Capability remains disabled in production composition until explicitly enabled. */
-export function WorkspaceTriagePanel(props: WorkspaceTriagePanelProps) {
-  return <WorkspaceTriage key={`${props.ticketId}:${props.sessionVersion}`} {...props} />;
-}
+/** The AI slot of the agent workspace: the latest analysis of the ticket and the agent's decision on it. */
+export function WorkspaceTriagePanel({
+  ticketId,
+  ticketRevision = null,
+  onTicketChanged,
+  sessionVersion,
+  isCurrentSession,
+  enabled = false,
+}: WorkspaceTriagePanelProps) {
+  const { data, isLoading, error, refetch, reanalyze, isReanalyzing, reanalyzeError } = useTicketAIAnalysis(ticketId, enabled, sessionVersion, isCurrentSession);
+  const decision = useTriageDecision(ticketId, onTicketChanged, sessionVersion, isCurrentSession);
 
-function WorkspaceTriage({ ticketId, onTicketChanged, ticketRevision = null, sessionVersion, isCurrentSession, enabled = false }: WorkspaceTriagePanelProps) {
-  const query = useTicketAIAnalysis(ticketId, enabled, sessionVersion, onTicketChanged, isCurrentSession);
-  const { data, decision, reanalyze } = query;
-  if (!enabled || sessionVersion === undefined) return <AgentReviewPanel result={null} ticketRevision={null} />;
-  const error = decision.error ?? reanalyze.error ?? query.error;
-  const blocked = query.isFetching || query.isError || decision.isError || reanalyze.isPending || reanalyze.isError;
-  const reload = () => {
-    decision.reset();
-    reanalyze.reset();
-    void query.refetch();
-    onTicketChanged();
-  };
+  if (!enabled) {
+    return <AgentReviewPanel key={ticketId} result={null} ticketRevision={null} />;
+  }
 
-  return <Space direction="vertical" style={{ width: '100%' }}>
-    {error && <><ErrorState error={error} /><Button onClick={reload} disabled={query.isFetching}>Tải lại</Button></>}
-    <AgentReviewPanel result={data ?? null} ticketRevision={ticketRevision} loading={query.isLoading}
-      stale={data?.isStale ?? false} />
-    <Button loading={reanalyze.isPending} disabled={query.isFetching || query.isError || decision.isPending || decision.isError || reanalyze.isError}
-      onClick={() => reanalyze.mutate()}>Phân tích lại</Button>
-    {data?.outcome === 'Success' && <TriageDecisionForm key={data.analysisId} analysis={data} revision={ticketRevision}
-      disabled={blocked} pending={decision.isPending} onDecision={decision.mutateAsync} />}
-  </Space>;
+  return (
+    <AgentReviewPanel
+      key={ticketId}
+      result={data ?? null}
+      ticketRevision={ticketRevision}
+      loading={isLoading}
+      error={error}
+      onRetry={() => { void refetch(); }}
+      onDecision={(request: TriageDecisionRequest) => decision.mutateAsync(request)}
+      decisionPending={decision.isPending}
+      decisionError={decision.error}
+      onReanalyze={() => reanalyze()}
+      reanalyzing={isReanalyzing}
+      reanalyzeError={reanalyzeError}
+    />
+  );
 }

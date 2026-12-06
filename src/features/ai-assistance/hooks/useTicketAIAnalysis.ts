@@ -3,74 +3,76 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppError, normalizeError } from '@/shared/api/httpError';
 import { aiApi } from '../api/aiApi';
 import { aiQueryKeys } from '../api/aiQueries';
-import type { TicketTriageAnalysis, TriageDecisionRequest } from '../model/ai.types';
 
-export function useTicketAIAnalysis(ticketId: string, enabled: boolean, sessionVersion: number | undefined,
-  onTicketChanged: () => void, isCurrentSession?: () => boolean) {
+export function useTicketAIAnalysis(
+  ticketId: string,
+  enabled = true,
+  sessionVersion?: number,
+  isCurrentSession?: () => boolean,
+) {
   const queryClient = useQueryClient();
   const queryKey = aiQueryKeys.ticketAnalysis(ticketId, sessionVersion);
   const active = useRef(true);
   const accessEpoch = useRef(0);
+
   useEffect(() => {
     active.current = true;
-    return () => { active.current = false; };
+    return () => {
+      active.current = false;
+    };
   }, []);
+
   const isActive = () => active.current && (isCurrentSession?.() ?? true);
+
   const clearRestricted = (error: unknown) => {
     if (!isActive()) return;
     const normalized = normalizeError(error);
-    // A 200 requester projection or malformed payload cannot keep an older staff projection visible.
     if (normalized.status === 403 || normalized.status === 404 || normalized.kind === 'invalid-response') {
       accessEpoch.current++;
       queryClient.setQueryData(queryKey, null);
     }
   };
-  const mutationFailed = async (error: unknown) => {
-    if (!isActive()) return;
-    await queryClient.cancelQueries({ queryKey });
-    clearRestricted(error);
-  };
 
-  const query = useQuery<TicketTriageAnalysis | null>({
+  const query = useQuery({
     queryKey,
     queryFn: async ({ signal }) => {
       if (!isActive()) throw new AppError('Đã hủy yêu cầu.', 'canceled');
-      try { return await aiApi.getTicketAIAnalysis(ticketId, signal); }
-      catch (error) { clearRestricted(error); throw error; }
+      try {
+        return await aiApi.getTicketTriage(ticketId, signal);
+      } catch (error) {
+        clearRestricted(error);
+        throw error;
+      }
     },
-    enabled: enabled && !!ticketId && sessionVersion !== undefined && (isCurrentSession?.() ?? true),
+    enabled: enabled && !!ticketId && (isCurrentSession?.() ?? true),
     retry: false,
   });
 
   const reanalyze = useMutation({
     onMutate: () => accessEpoch.current,
     mutationFn: () => {
-      if (!isActive() || !enabled || sessionVersion === undefined) throw new AppError('Đã hủy yêu cầu.', 'canceled');
+      if (!isActive() || !enabled) throw new AppError('Đã hủy yêu cầu.', 'canceled');
       return aiApi.triggerTicketAnalysis(ticketId);
     },
     retry: false,
-    onSuccess: async (result, _variables, epoch) => {
+    onSuccess: async (analysis, _variables, epoch) => {
       if (!isActive() || epoch !== accessEpoch.current) return;
       await queryClient.cancelQueries({ queryKey });
-      if (isActive() && epoch === accessEpoch.current) queryClient.setQueryData(queryKey, result);
+      if (isActive() && epoch === accessEpoch.current) {
+        queryClient.setQueryData(queryKey, analysis);
+      }
     },
-    onError: mutationFailed,
+    onError: async (error) => {
+      if (!isActive()) return;
+      await queryClient.cancelQueries({ queryKey });
+      clearRestricted(error);
+    },
   });
 
-  const decision = useMutation({
-    onMutate: () => accessEpoch.current,
-    mutationFn: (request: TriageDecisionRequest) => {
-      if (!isActive() || !enabled || sessionVersion === undefined) throw new AppError('Đã hủy yêu cầu.', 'canceled');
-      return aiApi.submitTriageDecision(ticketId, request);
-    },
-    retry: false,
-    onSuccess: (_result, _variables, epoch) => {
-      if (!isActive() || epoch !== accessEpoch.current) return;
-      void queryClient.invalidateQueries({ queryKey });
-      onTicketChanged();
-    },
-    onError: mutationFailed,
-  });
-
-  return { ...query, reanalyze, decision };
+  return {
+    ...query,
+    reanalyze: reanalyze.mutate,
+    isReanalyzing: reanalyze.isPending,
+    reanalyzeError: reanalyze.error,
+  };
 }

@@ -3,6 +3,7 @@ import { Space } from 'antd';
 import { hasAnyRole, sessionStore, useAuth } from '@/features/auth';
 import { articleExcerpt, publishedSectionLink } from '@/features/knowledge';
 import type { RagSourceAdapter } from '@/features/ai-assistance';
+import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
 import { routeConfig as routes } from './routeConfig';
 
 const WorkspaceTriagePanel = lazy(() => import('@/features/ai-assistance').then((feature) => ({ default: feature.WorkspaceTriagePanel })));
@@ -16,7 +17,8 @@ const ragSources: RagSourceAdapter = {
 
 interface WorkspaceAiPanelsProps {
   ticketId: string;
-  ticketRevision?: number | null;
+  /** The revision of the ticket on screen, sent with a triage decision so a ticket changed meanwhile is rejected (409). */
+  ticketRevision: number;
   onTicketChanged: () => void;
 }
 
@@ -30,12 +32,20 @@ export function WorkspaceAiPanels({ ticketId, ticketRevision, onTicketChanged }:
   const { user, sessionVersion } = useAuth();
   const showEvidence = hasAnyRole(user?.roles ?? [], routes.workspaceTicket.roles);
   return (
-    <Suspense fallback={null}>
-      <Space direction="vertical" style={{ width: '100%' }} size={16}>
-        <WorkspaceTriagePanel ticketId={ticketId} ticketRevision={ticketRevision} sessionVersion={sessionVersion}
-          isCurrentSession={() => sessionStore.getSnapshot().version === sessionVersion} onTicketChanged={onTicketChanged} />
-        {showEvidence && <WorkspaceRagPanel ticketId={ticketId} sources={ragSources} knowledgeSearchPath={routes.knowledge.path} />}
-      </Space>
-    </Suspense>
+    <ErrorBoundary compact fallbackTitle="Không hiển thị được bảng AI">
+      <Suspense fallback={null}>
+        <Space direction="vertical" style={{ width: '100%' }} size={16}>
+          <WorkspaceTriagePanel
+            ticketId={ticketId}
+            ticketRevision={ticketRevision}
+            sessionVersion={sessionVersion}
+            isCurrentSession={() => sessionStore.getSnapshot().version === sessionVersion}
+            onTicketChanged={onTicketChanged}
+            enabled
+          />
+          {showEvidence && <WorkspaceRagPanel ticketId={ticketId} sources={ragSources} knowledgeSearchPath={routes.knowledge.path} />}
+        </Space>
+      </Suspense>
+    </ErrorBoundary>
   );
 }

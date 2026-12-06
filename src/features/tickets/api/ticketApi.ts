@@ -1,6 +1,7 @@
 import { apiClient } from '@/shared/api/apiClient';
 import { uploadToPresignedUrl } from '@/shared/api/uploadClient';
 import type { PresignedUploadOptions } from '@/shared/api/uploadClient';
+import { resolveAttachmentContentType } from '../validation/attachmentRules';
 import type {
   AddCommentPayload,
   AddInternalNotePayload,
@@ -8,7 +9,11 @@ import type {
   ConfirmAttachmentPayload,
   CreateTicketPayload,
   GenerateUploadUrlPayload,
+  PendingTicketStatus,
+  AddTeamMemberPayload,
+  CreateSupportTeamPayload,
   TransferTicketTeamPayload,
+  UpdateSupportTeamPayload,
   UpdateTicketPayload,
 } from '../model/ticket.types';
 import {
@@ -16,6 +21,9 @@ import {
   readAttachment,
   readAttachments,
   readDownloadUrlResult,
+  readSupportTeam,
+  readSupportTeamMember,
+  readSupportTeams,
   readTicket,
   readTicketPage,
   readTimeline,
@@ -56,6 +64,34 @@ export const ticketApi = {
     const response = await apiClient.get<unknown>('/users', { params: { role: 'Admin' }, signal });
     return readAgentDirectory(response.data);
   },
+  /** Staff only (403 otherwise): the active support teams a ticket can be transferred to. */
+  async getSupportTeams(signal?: AbortSignal) {
+    const response = await apiClient.get<unknown>('/support-teams', { signal });
+    return readSupportTeams(response.data);
+  },
+  /** Staff only: one team by id, including a deactivated one that the list leaves out. */
+  async getSupportTeam(teamId: string, signal?: AbortSignal) {
+    const response = await apiClient.get<unknown>(`/support-teams/${encodeURIComponent(teamId)}`, { signal });
+    return readSupportTeam(response.data);
+  },
+  /** Admin only. The code cannot be changed later; a code already in use gives 409. */
+  async createSupportTeam(payload: CreateSupportTeamPayload) {
+    const response = await apiClient.post<unknown>('/support-teams', payload);
+    return readSupportTeam(response.data);
+  },
+  /** Admin only: the name and whether the team is active. */
+  async updateSupportTeam(teamId: string, payload: UpdateSupportTeamPayload) {
+    const response = await apiClient.put<unknown>(`/support-teams/${encodeURIComponent(teamId)}`, payload);
+    return readSupportTeam(response.data);
+  },
+  /** Admin or the team's lead. The user must be an Agent or Admin and not yet a member (409). */
+  async addTeamMember(teamId: string, payload: AddTeamMemberPayload) {
+    const response = await apiClient.post<unknown>(`/support-teams/${encodeURIComponent(teamId)}/members`, payload);
+    return readSupportTeamMember(response.data);
+  },
+  async removeTeamMember(teamId: string, userId: string) {
+    await apiClient.delete(`/support-teams/${encodeURIComponent(teamId)}/members/${encodeURIComponent(userId)}`);
+  },
   async getTicketById(id: string, signal?: AbortSignal) {
     const response = await apiClient.get<unknown>(`/tickets/${encodeURIComponent(id)}`, { signal });
     return readTicket(response.data);
@@ -90,6 +126,16 @@ export const ticketApi = {
   },
   async resolveTicket(ticketId: string, expectedRevision: number) {
     const response = await apiClient.post<unknown>(`/tickets/${encodeURIComponent(ticketId)}/resolve`, undefined, { params: { expectedRevision } });
+    return readTicket(response.data);
+  },
+  /** InProgress to PendingUser or PendingExternal; the status and revision go in the body. */
+  async pendTicket(ticketId: string, status: PendingTicketStatus, expectedRevision: number) {
+    const response = await apiClient.post<unknown>(`/tickets/${encodeURIComponent(ticketId)}/pending`, { status, expectedRevision });
+    return readTicket(response.data);
+  },
+  /** PendingUser or PendingExternal back to InProgress; the revision is a query parameter. */
+  async resumeTicket(ticketId: string, expectedRevision: number) {
+    const response = await apiClient.post<unknown>(`/tickets/${encodeURIComponent(ticketId)}/resume`, undefined, { params: { expectedRevision } });
     return readTicket(response.data);
   },
   async closeTicket(ticketId: string, expectedRevision: number) {
@@ -140,6 +186,6 @@ export const ticketApi = {
     return readAttachments(response.data);
   },
   async uploadFileToPresignedUrl(uploadUrl: string, file: File, options: Omit<PresignedUploadOptions, 'contentType'> = {}) {
-    await uploadToPresignedUrl(uploadUrl, file, { ...options, contentType: file.type || 'application/octet-stream' });
+    await uploadToPresignedUrl(uploadUrl, file, { ...options, contentType: resolveAttachmentContentType(file) });
   },
 };

@@ -10,7 +10,7 @@ export function bootstrap() {
     getRefreshToken: () => sessionStore.getSnapshot().refreshToken,
     getSessionVersion: () => sessionStore.getSnapshot().version,
     onUnauthorized: sessionStore.expire,
-    onTokenRefreshed: (token, refreshToken) => sessionStore.setTokens(token, refreshToken),
+    onTokenRefreshed: (token, refreshToken) => sessionStore.rotateTokens(token, refreshToken),
     syncSession: sessionStore.syncFromStorage,
   });
 }

@@ -58,14 +58,13 @@ function renewSession(rejectedToken: string): Promise<string | null> {
     configuration.onTokenRefreshed?.(result.token, result.refreshToken);
     return result.token;
   })
-    .catch(() => null)
     .finally(() => {
       refreshPromise = null;
     });
   return refreshPromise;
 }
 
-export const apiClient = axios.create({ headers: { 'Content-Type': 'application/json' } });
+export const apiClient = axios.create({ headers: { 'Content-Type': 'application/json' }, timeout: 30_000 });
 
 /** Called by App bootstrap, features, or by an isolated test, before requests are made. */
 export function configureApiClient(options: Partial<ApiConfiguration>) {
@@ -108,14 +107,17 @@ apiClient.interceptors.response.use(
       const session = config?.requestSession;
       if (config && session && !config._retry && configuration?.refreshAccessToken && configuration.getRefreshToken) {
         config._retry = true;
-        const newToken = await renewSession(session.token);
-        if (newToken) {
-          config.headers.Authorization = `Bearer ${newToken}`;
-          config.requestSession = { token: newToken, version: configuration.getSessionVersion() };
-          return apiClient(config);
+        try {
+          const newToken = await renewSession(session.token);
+          if (newToken) {
+            config.headers.Authorization = `Bearer ${newToken}`;
+            config.requestSession = { token: newToken, version: configuration.getSessionVersion() };
+            return apiClient(config);
+          }
+          configuration.onUnauthorized(session.token, session.version);
+        } catch (refreshError) {
+          return Promise.reject(normalizeError(refreshError));
         }
-
-        configuration.onUnauthorized(session.token, session.version);
       } else if (session) {
         configuration?.onUnauthorized(session.token, session.version);
       }
