@@ -1,5 +1,5 @@
 import { apiClient, configureApiClient } from '@/shared/api/apiClient';
-import { AppError } from '@/shared/api/httpError';
+import { AppError, normalizeError } from '@/shared/api/httpError';
 import { isRecord } from '@/shared/lib/guards';
 import type {
   AssignRolesPayload,
@@ -84,7 +84,7 @@ export const authApi = {
     return response.data;
   },
   async refresh(payload: RefreshAuthPayload): Promise<AuthResponse> {
-    const response = await apiClient.post<unknown>('/auth/refresh', payload, { authMode: 'anonymous' });
+    const response = await apiClient.post<unknown>('/auth/refresh', payload, { authMode: 'anonymous', timeout: 15_000 });
     return readAuth(response.data);
   },
   async revoke(payload: RevokeTokenPayload): Promise<void> {
@@ -124,8 +124,12 @@ configureApiClient({
     try {
       const response = await authApi.refresh({ refreshToken });
       return { token: response.token, refreshToken: response.refreshToken };
-    } catch {
-      return null;
+    } catch (error) {
+      const status = normalizeError(error).status;
+      if (status === 400 || status === 401 || status === 403) {
+        return null;
+      }
+      throw error;
     }
   },
 });

@@ -16,6 +16,7 @@ import type { ReactNode } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ChangePasswordModal, useAuth } from '@/features/auth';
 import type { Role } from '@/features/auth';
+import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
 import { getNavigation } from '../navigation/navigationConfig';
 import { ThemeSwitch } from './ThemeSwitch';
 import { routeConfig } from '../router/routeConfig';
@@ -186,7 +187,9 @@ export function MainLayout() {
         </Header>
 
         <Content style={{ padding: '24px 32px', minHeight: 'calc(100vh - 60px)' }}>
-          <Outlet />
+          <ErrorBoundary>
+            <Outlet />
+          </ErrorBoundary>
         </Content>
       </Layout>
 

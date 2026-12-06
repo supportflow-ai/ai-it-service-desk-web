@@ -15,6 +15,21 @@ let snapshot: SessionSnapshot = { token: null, refreshToken: null, version: 0, s
 let followingOtherTabs = false;
 const listeners = new Set<() => void>();
 
+function readJwtSubject(token: string | null): string | null {
+  if (!token) return null;
+  const parts = token.split('.');
+  const payload = parts[1];
+  if (parts.length !== 3 || !payload) return null;
+  try {
+    const normalized = payload.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '=');
+    const decoded = JSON.parse(atob(padded)) as { sub?: unknown };
+    return typeof decoded.sub === 'string' && decoded.sub.length > 0 ? decoded.sub : null;
+  } catch {
+    return null;
+  }
+}
+
 function publish(token: string | null, refreshToken: string | null, signedOut = false, expired = false) {
   snapshot = { token, refreshToken, version: snapshot.version + 1, signedOut, expired };
   listeners.forEach((listener) => listener());
@@ -38,6 +53,12 @@ function syncFromStorage() {
   const token = localStorage.getItem('token');
   const refreshToken = localStorage.getItem('refreshToken');
   if (token !== snapshot.token || refreshToken !== snapshot.refreshToken) {
+    const previousSub = readJwtSubject(snapshot.token);
+    const nextSub = readJwtSubject(token);
+    if (token !== null && snapshot.token !== null && previousSub !== null && previousSub === nextSub) {
+      snapshot = { ...snapshot, token, refreshToken, signedOut: false, expired: false };
+      return;
+    }
     publish(token, refreshToken, token === null);
   }
 }
@@ -68,6 +89,14 @@ export const sessionStore = {
    * rotated the refresh token, and sending the old one again would make the backend revoke the session.
    */
   syncFromStorage,
+  /** Updates tokens in-place for the current session without bumping `version` or clearing cached queries. */
+  rotateTokens(token: string, refreshToken?: string | null) {
+    const nextRefresh = refreshToken ?? snapshot.refreshToken;
+    localStorage.setItem('token', token);
+    if (nextRefresh) localStorage.setItem('refreshToken', nextRefresh);
+    else localStorage.removeItem('refreshToken');
+    snapshot = { ...snapshot, token, refreshToken: nextRefresh, signedOut: false, expired: false };
+  },
   setTokens: (token: string, refreshToken?: string | null) => replace(token, refreshToken ?? snapshot.refreshToken),
   setToken: (token: string) => replace(token, snapshot.refreshToken),
   clear: () => replace(null, null, true),

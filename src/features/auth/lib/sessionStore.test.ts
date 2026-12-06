@@ -60,3 +60,28 @@ it('ignores storage changes that do not touch the session token', () => {
   window.dispatchEvent(new StorageEvent('storage', { key: 'theme', newValue: 'dark' }));
   expect(sessionStore.getSnapshot()).toBe(before);
 });
+
+it('rotates tokens in-place without bumping version or notifying cache-clearing listeners', () => {
+  sessionStore.setTokens('initial-token', 'initial-refresh');
+  const before = sessionStore.getSnapshot();
+  let notified = 0;
+  const unsubscribe = sessionStore.subscribe(() => {
+    notified += 1;
+  });
+
+  try {
+    sessionStore.rotateTokens('rotated-token', 'rotated-refresh');
+    expect(sessionStore.getSnapshot()).toEqual({
+      token: 'rotated-token',
+      refreshToken: 'rotated-refresh',
+      version: before.version,
+      signedOut: false,
+      expired: false,
+    });
+    expect(localStorage.getItem('token')).toBe('rotated-token');
+    expect(localStorage.getItem('refreshToken')).toBe('rotated-refresh');
+    expect(notified).toBe(0);
+  } finally {
+    unsubscribe();
+  }
+});

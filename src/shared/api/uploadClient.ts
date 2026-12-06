@@ -3,7 +3,7 @@ import type { AxiosProgressEvent } from 'axios';
 import { AppError, normalizeError } from './httpError';
 
 // A separate instance: presigned storage URLs must never receive the API bearer token.
-const storageClient = axios.create();
+const storageClient = axios.create({ timeout: 120_000 });
 
 export interface PresignedUploadOptions {
   contentType?: string;
