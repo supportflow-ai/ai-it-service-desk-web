@@ -17,11 +17,14 @@ interface Props {
   /** The ticket's current revision, sent with the decision. */
   ticketRevision: number | null;
   loading?: boolean;
+  error?: unknown;
+  onRetry?: () => void;
   onDecision?: DecisionHandler;
   decisionPending?: boolean;
   decisionError?: unknown;
   onReanalyze?: () => void;
   reanalyzing?: boolean;
+  reanalyzeError?: unknown;
   /** Called after a decision is recorded, so the host can refetch the ticket. */
   onDecided?: () => void;
 }
@@ -43,8 +46,13 @@ function SuggestionRow({ label, value, band, score }: {
   );
 }
 
-export function AgentReviewPanel({ result, ticketRevision, loading, onDecision, decisionPending = false, decisionError, onReanalyze, reanalyzing = false, onDecided }: Props) {
+export function AgentReviewPanel({ result, ticketRevision, loading, error, onRetry, onDecision, decisionPending = false, decisionError, onReanalyze, reanalyzing = false, reanalyzeError, onDecided }: Props) {
   if (loading) return <Card title={title} loading />;
+  if (error) {
+    return <Card title={title}>
+      <ErrorState error={error} onRetry={onRetry} />
+    </Card>;
+  }
   if (!result) {
     return <Card title={title}>
       <Alert type="info" showIcon message="Gợi ý AI chưa được bật cho ticket này."
@@ -77,6 +85,7 @@ export function AgentReviewPanel({ result, ticketRevision, loading, onDecision, 
       {stale && <Alert type="warning" showIcon
         message="Nội dung ticket đã thay đổi sau khi AI phân tích; gợi ý có thể không còn đúng."
         action={onReanalyze && <Button size="small" loading={reanalyzing} onClick={onReanalyze}>Phân tích lại</Button>} />}
+      {Boolean(reanalyzeError) && <ErrorState error={reanalyzeError} />}
       {careful > 0 && (
         <Typography.Text type="warning" style={{ fontSize: 12 }}><ExclamationCircleOutlined /> {careful} gợi ý cần xem xét kỹ trước khi áp dụng</Typography.Text>
       )}

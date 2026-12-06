@@ -29,7 +29,7 @@ export function WorkspaceTriagePanel({
   isCurrentSession,
   enabled = false,
 }: WorkspaceTriagePanelProps) {
-  const { data, isLoading, reanalyze, isReanalyzing } = useTicketAIAnalysis(ticketId, enabled, sessionVersion, isCurrentSession);
+  const { data, isLoading, error, refetch, reanalyze, isReanalyzing, reanalyzeError } = useTicketAIAnalysis(ticketId, enabled, sessionVersion, isCurrentSession);
   const decision = useTriageDecision(ticketId, onTicketChanged, sessionVersion, isCurrentSession);
 
   if (!enabled) {
@@ -42,11 +42,14 @@ export function WorkspaceTriagePanel({
       result={data ?? null}
       ticketRevision={ticketRevision}
       loading={isLoading}
+      error={error}
+      onRetry={() => { void refetch(); }}
       onDecision={(request: TriageDecisionRequest) => decision.mutateAsync(request)}
       decisionPending={decision.isPending}
       decisionError={decision.error}
       onReanalyze={() => reanalyze()}
       reanalyzing={isReanalyzing}
+      reanalyzeError={reanalyzeError}
     />
   );
 }
