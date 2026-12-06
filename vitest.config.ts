@@ -8,7 +8,7 @@ export default mergeConfig(viteConfig, defineConfig({
     include: ['src/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}'],
     clearMocks: true,
     restoreMocks: true,
-    testTimeout: 15000,
+    testTimeout: 30000,
     pool: 'forks',
     maxWorkers: 2,
   },

@@ -13,6 +13,7 @@
 | Admin status và unlock, CSV export | Snapshot có `isActive` bắt buộc, `reason` tùy chọn, các dạng response `message`, `error`, `errors` và lỗi binding theo từng operation. CSV là tệp binary `text/csv` UTF-8 BOM có `Content-Disposition`. Web chưa gọi các route này. |
 | Báo cáo AI, RAG và Attachment DELETE | Snapshot ghi nhận báo cáo AI, RAG `NoEvidence` với `answer: null` và `citations: []`, cùng DELETE `204` cho việc xóa metadata. Các luồng này chưa gọi API từ Web. Phạm vi báo cáo Agent, chức năng truy xuất RAG và bảo đảm dọn object thuộc quyết định Backend. |
 
+Form tạo và sửa phiếu kiểm tra mô tả tối đa 10.000 đơn vị UTF-16 sau khi bỏ khoảng trắng đầu/cuối, giống `Ticket.Create` và `Ticket.Update`; input sai được giữ để sửa, không gửi request.
 
 ## Cập nhật snapshot lên backend `321fa72` (PR #54, đối chiếu ngày 30/11/2026)
 
@@ -459,3 +460,11 @@ test HTTP fixtures live outside production source.
 
 Vitest/MSW integration and Playwright/HTTP-fixture browser smoke tests do not prove a live
 backend integration. Run backend acceptance separately against an explicitly selected version.
+
+## Đồng bộ củng cố production ngày 28/11/2026
+
+Snapshot OpenAPI và kiểu sinh đã đối chiếu với backend `Refactor-2`, commit cục bộ `afc0e965bae73111c72d9946336078e8923742b5` (chưa push); checksum và trạng thái nguồn nằm trong `tests/contracts/backend-source.json`. GET `/api/tickets/{id}/triage` công bố hai hình chiếu bằng `anyOf`. Hình chiếu Agent thêm `analysisId`, `analyzedTicketRevision`, `isStale`, `decisionStatus`. Accept/Reject phải gửi `analysisId` đã hiển thị, không tự chọn analysis mới nhất; Accept/Override gửi `expectedRevision` của phiếu. Quyết định có thể trả 409 hoặc 503 kèm `Retry-After`.
+
+Panel AI tại `WorkspaceAiPanels` vẫn tắt. Adapter và component cũ đang theo quyết định từng suggestion và các route dự kiến `/ai-analysis`, `/ai/suggestions/...`; chúng **chưa tương thích** với quyết định toàn analysis của backend. Đồng bộ snapshot không xác nhận UI đã nối đầu cuối. G7-02 cần thay adapter/luồng duyệt bằng ba route backend thực tế (`/triage`, `/ai-analyze`, `/triage/decision`), kiểm tra runtime, revision, quyền và lỗi trước khi bật capability. Không thay đổi thiết kế LandingPage hay thiết lập test đang dở của người dùng trong đợt này.
+
+Đợt đồng bộ cũng sửa metadata nullable/allOf của tham chiếu OpenAPI và bộ sinh kiểu: `sla` có thể là null đúng với API. Fixture typecheck hiện có được giữ nguyên. Các thay đổi này mô tả đúng dữ liệu đang có, không thêm thao tác nghiệp vụ.

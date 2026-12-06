@@ -95,3 +95,8 @@ efbundle.exe
 # Context pack (planning docs, not source)
 # ==========================================
 ai-it-service-desk-claude-context-pack/
+
+# ==========================================
+# Graphify (generated knowledge graph)
+# ==========================================
+graphify-out/
