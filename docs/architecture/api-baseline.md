@@ -463,6 +463,8 @@ backend integration. Run backend acceptance separately against an explicitly sel
 
 ## Đồng bộ củng cố production ngày 28/11/2026
 
+> **Ghi chú cập nhật (06/12/2026):** Mục dưới đây giữ lại lịch sử mốc 28/11/2026. Hiện tại Web `dev`/`main` đã nối 3 route `/triage`, `/ai-analyze`, `/triage/decision` và bật panel AI triage cho Agent/Admin (xem mục đầu tệp).
+
 Snapshot OpenAPI và kiểu sinh đã đối chiếu với backend `Refactor-2`, commit cục bộ `afc0e965bae73111c72d9946336078e8923742b5` (chưa push); checksum và trạng thái nguồn nằm trong `tests/contracts/backend-source.json`. GET `/api/tickets/{id}/triage` công bố hai hình chiếu bằng `anyOf`. Hình chiếu Agent thêm `analysisId`, `analyzedTicketRevision`, `isStale`, `decisionStatus`. Accept/Reject phải gửi `analysisId` đã hiển thị, không tự chọn analysis mới nhất; Accept/Override gửi `expectedRevision` của phiếu. Quyết định có thể trả 409 hoặc 503 kèm `Retry-After`.
 
 Panel AI tại `WorkspaceAiPanels` vẫn tắt. Adapter và component cũ đang theo quyết định từng suggestion và các route dự kiến `/ai-analysis`, `/ai/suggestions/...`; chúng **chưa tương thích** với quyết định toàn analysis của backend. Đồng bộ snapshot không xác nhận UI đã nối đầu cuối. G7-02 cần thay adapter/luồng duyệt bằng ba route backend thực tế (`/triage`, `/ai-analyze`, `/triage/decision`), kiểm tra runtime, revision, quyền và lỗi trước khi bật capability. Không thay đổi thiết kế LandingPage hay thiết lập test đang dở của người dùng trong đợt này.

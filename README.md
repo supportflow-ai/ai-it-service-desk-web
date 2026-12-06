@@ -54,7 +54,7 @@ backend thật. CI dùng Node 22 và chạy cả hai nhóm kiểm thử.
 
 ```sh
 docker build -t service-desk-web .
-docker run --rm -p 8080:80 service-desk-web
+docker run --rm -p 8080:8080 service-desk-web
 ```
 
 Image phục vụ SPA bằng NGINX. Khi triển khai mặc định, gateway chung phải
