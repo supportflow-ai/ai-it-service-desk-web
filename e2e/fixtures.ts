@@ -50,6 +50,8 @@ export const test = base.extend<{ api: ApiFixture }>({
       }
       if (key === 'GET /api/users' && url.searchParams.get('role') === 'Agent') return route.fulfill({ json: agentDirectory });
       if (key === 'GET /api/users' && url.searchParams.get('role') === 'Admin') return route.fulfill({ json: [] });
+      // The admin panel lists the Requester, Agent and Admin directories.
+      if (key === 'GET /api/users' && url.searchParams.get('role') === 'Requester') return route.fulfill({ json: [] });
       if (key === 'GET /api/departments') return route.fulfill({ json: [] });
       if (key === 'GET /api/support-teams') return route.fulfill({ json: api.supportTeams });
       // Like backend CreateSupportTeamUseCase: Admin only, a code already in use is a 409.
