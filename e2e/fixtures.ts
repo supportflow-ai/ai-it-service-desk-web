@@ -26,6 +26,12 @@ interface ApiFixture {
   supportTeams: Record<string, unknown>[];
   /** Bodies of support-team writes, in order: `METHOD path` + the JSON sent. */
   supportTeamWrites: { key: string; body: unknown }[];
+  /** Triage state the agent workspace reads: the decision recorded so far and whether the analysis is out of date. */
+  triage: { decisionStatus: string; isStale: boolean; analysisId: string };
+  /** Status of `POST /triage/decision`; anything but 200 is returned as an error and records nothing. */
+  triageDecisionStatus: number;
+  /** Bodies of triage writes, in order: `METHOD path` + the JSON sent (none for ai-analyze). */
+  triageWrites: { key: string; body: unknown }[];
 }
 
 export const test = base.extend<{ api: ApiFixture }>({
@@ -33,6 +39,8 @@ export const test = base.extend<{ api: ApiFixture }>({
     const api: ApiFixture = {
       roles: ['Requester'], meStatus: 200, detailStatus: 200, tickets: [ticketA], statusWrites: [], requests: [], createdPayload: null, presign: null,
       confirmedPayloads: [], attachments: [], articles: [], articleWrites: [], supportTeams: [], supportTeamWrites: [],
+      triage: { decisionStatus: 'Pending', isStale: false, analysisId: '00000000-0000-0000-0000-0000000000c1' },
+      triageDecisionStatus: 200, triageWrites: [],
     };
     const unexpected: string[] = [];
     await page.route('**/api/**', async (route) => {
@@ -143,17 +151,30 @@ export const test = base.extend<{ api: ApiFixture }>({
       // AI triage is not enabled in the browser smoke run: 501 makes aiApi.classifyDraft return null ("AI chưa bật").
       if (key === 'POST /api/ai/classify-draft') return route.fulfill({ status: 501 });
       // The agent workspace reads the latest triage of the ticket; enums are numbers on the wire, like the backend.
+      const triageView = (revision: number) => ({
+        outcome: 0, suggestedCategory: 1, suggestedImpact: 0, suggestedUrgency: 1,
+        categoryScore: 0.9, impactScore: 0.7, urgencyScore: 0.8,
+        categoryConfidence: 2, impactConfidence: 1, urgencyConfidence: 2,
+        requiresManualTriage: false, failureReason: null, validationErrors: [],
+        analysisId: api.triage.analysisId, analyzedTicketRevision: revision, isStale: api.triage.isStale, decisionStatus: api.triage.decisionStatus,
+      });
       const triageTicket = api.tickets.find((ticket) => key === `GET /api/tickets/${ticket.id}/triage`);
-      if (triageTicket) {
-        return route.fulfill({
-          json: {
-            outcome: 0, suggestedCategory: 1, suggestedImpact: 0, suggestedUrgency: 1,
-            categoryScore: 0.9, impactScore: 0.7, urgencyScore: 0.8,
-            categoryConfidence: 2, impactConfidence: 1, urgencyConfidence: 2,
-            requiresManualTriage: false, failureReason: null, validationErrors: [],
-            analysisId: '00000000-0000-0000-0000-0000000000c1', analyzedTicketRevision: triageTicket.revision, isStale: false, decisionStatus: 'Pending',
-          },
-        });
+      if (triageTicket) return route.fulfill({ json: triageView(triageTicket.revision) });
+      // A new analysis replaces the old one: fresh id, no decision yet, not stale.
+      const analyzeTicket = api.tickets.find((ticket) => key === `POST /api/tickets/${ticket.id}/ai-analyze`);
+      if (analyzeTicket) {
+        api.triageWrites.push({ key, body: null });
+        api.triage = { decisionStatus: 'Pending', isStale: false, analysisId: '00000000-0000-0000-0000-0000000000c2' };
+        return route.fulfill({ json: triageView(analyzeTicket.revision) });
+      }
+      // Enums on the wire are numbers: decision Accept = 1, Override = 2, Reject = 3 (TriageDecisionType).
+      const decisionTicket = api.tickets.find((ticket) => key === `POST /api/tickets/${ticket.id}/triage/decision`);
+      if (decisionTicket) {
+        const body = request.postDataJSON() as { decision: number };
+        api.triageWrites.push({ key, body });
+        if (api.triageDecisionStatus !== 200) return route.fulfill({ status: api.triageDecisionStatus, json: { error: 'triage decision refused' } });
+        api.triage.decisionStatus = ({ 1: 'Accepted', 2: 'Overridden', 3: 'Rejected' } as Record<number, string>)[body.decision] ?? 'Pending';
+        return route.fulfill({ json: { ticketId: decisionTicket.id, decision: body.decision, appliedToTicket: body.decision !== 3, message: null } });
       }
       if (key === 'POST /api/tickets') {
         api.createdPayload = request.postDataJSON();
