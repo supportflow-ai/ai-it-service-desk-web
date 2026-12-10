@@ -86,3 +86,40 @@ it('shows the not-enabled state when the AI service answers 503', async () => {
   render(<WorkspaceTriagePanel ticketId={TICKET} onTicketChanged={() => {}} enabled />, { wrapper: Wrapper });
   expect(await screen.findByText('Gợi ý AI chưa được bật cho ticket này.')).toBeInTheDocument();
 });
+
+it('reloads the analysis and the ticket when a decision is refused with 409, and says why', async () => {
+  let analysisReads = 0;
+  const onTicketChanged = vi.fn();
+  server.use(
+    http.get('http://localhost/api/tickets/:id/triage', () => {
+      analysisReads += 1;
+      return HttpResponse.json(wireAnalysis);
+    }),
+    http.post('http://localhost/api/tickets/:id/triage/decision', () => HttpResponse.json({ error: 'stale' }, { status: 409 })),
+  );
+  const { Wrapper } = createTestWrapper();
+  render(<WorkspaceTriagePanel ticketId={TICKET} ticketRevision={5} onTicketChanged={onTicketChanged} enabled />, { wrapper: Wrapper });
+  await userEvent.click(await screen.findByRole('button', { name: 'Chấp nhận' }));
+  expect(await screen.findByText(/Ticket vừa thay đổi nên gợi ý đã được tải lại/)).toBeInTheDocument();
+  await waitFor(() => {
+    expect(onTicketChanged).toHaveBeenCalledTimes(1);
+    expect(analysisReads).toBe(2);
+  });
+  expect(screen.getByRole('button', { name: 'Chấp nhận' })).toBeEnabled();
+});
+
+it.each([
+  ['a decision', 'triage/decision'],
+  ['a new analysis', 'ai-analyze'],
+])('says the AI service is unavailable when %s gets 503, and keeps the action to try again', async (_label, path) => {
+  server.use(
+    http.get('http://localhost/api/tickets/:id/triage', () => HttpResponse.json({ ...wireAnalysis, isStale: path === 'ai-analyze' })),
+    http.post(`http://localhost/api/tickets/:id/${path}`, () => new HttpResponse(null, { status: 503 })),
+  );
+  const { Wrapper } = createTestWrapper();
+  render(<WorkspaceTriagePanel ticketId={TICKET} ticketRevision={5} onTicketChanged={() => {}} enabled />, { wrapper: Wrapper });
+  const action = path === 'ai-analyze' ? 'Phân tích lại' : 'Chấp nhận';
+  await userEvent.click(await screen.findByRole('button', { name: action }));
+  expect(await screen.findByText('Dịch vụ AI tạm thời không khả dụng. Hãy thử lại sau.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: action })).toBeEnabled();
+});

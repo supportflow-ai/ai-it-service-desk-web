@@ -29,6 +29,12 @@ export function useTriageDecision(
     onError: async (error) => {
       if (!isActive()) return;
       const normalized = normalizeError(error);
+      // The ticket changed meanwhile: reload the analysis and the ticket so the next try uses the new revision.
+      if (normalized.status === 409) {
+        void queryClient.invalidateQueries({ queryKey });
+        onDecided?.();
+        return;
+      }
       if (normalized.status === 403 || normalized.status === 404 || normalized.kind === 'invalid-response') {
         await queryClient.cancelQueries({ queryKey });
         queryClient.setQueryData(queryKey, null);
