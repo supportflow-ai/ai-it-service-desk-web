@@ -1,5 +1,9 @@
 import { test, expect } from './fixtures';
-import { ownDraft, ticketA } from '../tests/fixtures';
+import { ownDraft, ticketA, ticketB } from '../tests/fixtures';
+
+// SlaSummaryDto as the backend sends it; the client only renders it.
+const slaClock = { targetMinutes: 60, elapsedMinutes: 90, remainingMinutes: -30, deadline: '2026-12-10T09:00:00Z', isBreached: true, state: 'RunningBreached' };
+const slaOf = (overallStatus: string) => ({ isApplicable: true, evaluatedAt: '2026-12-10T08:00:00Z', overallStatus, firstResponse: slaClock, resolution: slaClock });
 
 test('login → own tickets → detail → logout', async ({ page, api }) => {
   await page.goto('/requester-dashboard/tickets');
@@ -183,4 +187,46 @@ test('keeps the landing header at the top while scrolling', async ({ page }) => 
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await expect.poll(async () => (await header.boundingBox())?.y).toBe(0);
+});
+
+test('an agent pauses a ticket for an outside party, then resumes it, with the revision each time', async ({ page, api }) => {
+  api.roles = ['Agent'];
+  api.tickets = [{ ...ticketA, status: 2, assignedToId: '00000000-0000-0000-0000-000000000001' }];
+  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.goto(`/agent-workspace/tickets/${ticketA.id}`);
+  await page.getByRole('button', { name: /Tạm dừng/ }).click();
+  await page.getByRole('radio', { name: 'Chờ đối tác bên ngoài xử lý' }).check();
+  await page.getByRole('button', { name: 'Xác nhận tạm dừng' }).click();
+  await expect(page.getByRole('button', { name: /Tiếp tục xử lý/ })).toBeVisible();
+  await page.getByRole('button', { name: /Tiếp tục xử lý/ }).click();
+  await expect(page.getByRole('button', { name: /Tạm dừng/ })).toBeVisible();
+  expect(api.statusWrites).toEqual([
+    { key: `POST /api/tickets/${ticketA.id}/pending`, body: { status: 9, expectedRevision: 7 } },
+    { key: `POST /api/tickets/${ticketA.id}/resume`, body: { expectedRevision: 8 } },
+  ]);
+});
+
+test('the agent queue shows each ticket SLA and asks the backend for the chosen SLA status', async ({ page, api }) => {
+  api.roles = ['Agent'];
+  api.tickets = [{ ...ticketA, sla: slaOf('AtRisk') }, { ...ticketB, sla: slaOf('Breached') }];
+  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.goto('/agent-workspace');
+  await expect(page.getByText('Ticket A')).toBeVisible();
+  await expect(page.getByText('Sắp vi phạm')).toBeVisible();
+  await expect(page.getByText('Đã vi phạm')).toBeVisible();
+  await page.getByRole('combobox', { name: 'SLA' }).click();
+  await page.getByRole('option', { name: 'Đã vi phạm' }).click();
+  await expect(page.getByText('Ticket A')).toHaveCount(0);
+  await expect(page.getByText('Ticket B')).toBeVisible();
+  expect(api.requests.some((request) => request.startsWith('GET /api/tickets/queue') && request.includes('slaStatus=Breached'))).toBe(true);
+});
+
+test('the ticket workspace shows both SLA clocks from the backend evaluation', async ({ page, api }) => {
+  api.roles = ['Agent'];
+  api.tickets = [{ ...ticketA, status: 2, assignedToId: '00000000-0000-0000-0000-000000000001', sla: slaOf('Breached') }];
+  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.goto(`/agent-workspace/tickets/${ticketA.id}`);
+  await expect(page.getByRole('region', { name: 'Phản hồi đầu tiên' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Giải quyết' })).toBeVisible();
+  await expect(page.getByText('Đã vi phạm').first()).toBeVisible();
 });

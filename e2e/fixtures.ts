@@ -3,13 +3,17 @@ import { agentDirectory, articlePage, ownDraft, ticketA, user } from '../tests/f
 import { allowedActionsFor } from '../tests/allowedActions';
 
 type Article = typeof ownDraft;
+/** A ticket the fake backend serves; `sla` is what the backend evaluated (only the overall status is read here). */
+type TicketRow = typeof ticketA & { sla?: { overallStatus: string } & Record<string, unknown> };
 const draftArticleId = (article: Article) => `${article.id}/draft`;
 
 interface ApiFixture {
   roles: string[];
   meStatus: number;
   detailStatus: number;
-  tickets: typeof ticketA[];
+  tickets: TicketRow[];
+  /** Status changes in order: `METHOD path` + the JSON body (resume sends `expectedRevision` as a query parameter). */
+  statusWrites: { key: string; body: unknown }[];
   requests: string[];
   createdPayload: unknown;
   presign: { uploadUrl: string; storageKey: string; expirySeconds: number; formData?: Record<string, string> | null; requiredHeaders?: Record<string, string> } | null;
@@ -27,7 +31,7 @@ interface ApiFixture {
 export const test = base.extend<{ api: ApiFixture }>({
   api: async ({ page }, provide) => {
     const api: ApiFixture = {
-      roles: ['Requester'], meStatus: 200, detailStatus: 200, tickets: [ticketA], requests: [], createdPayload: null, presign: null,
+      roles: ['Requester'], meStatus: 200, detailStatus: 200, tickets: [ticketA], statusWrites: [], requests: [], createdPayload: null, presign: null,
       confirmedPayloads: [], attachments: [], articles: [], articleWrites: [], supportTeams: [], supportTeamWrites: [],
     };
     const unexpected: string[] = [];
@@ -131,7 +135,10 @@ export const test = base.extend<{ api: ApiFixture }>({
       if (key === 'GET /api/tickets/queue') {
         const pageNumber = Number(url.searchParams.get('page'));
         const pageSize = Number(url.searchParams.get('pageSize'));
-        return route.fulfill({ json: { items: api.tickets.slice((pageNumber - 1) * pageSize, pageNumber * pageSize), page: pageNumber, pageSize, totalCount: api.tickets.length } });
+        // Like the backend queue: slaStatus keeps only the tickets whose overall SLA status matches.
+        const slaStatus = url.searchParams.get('slaStatus');
+        const matching = slaStatus ? api.tickets.filter((ticket) => ticket.sla?.overallStatus === slaStatus) : api.tickets;
+        return route.fulfill({ json: { items: matching.slice((pageNumber - 1) * pageSize, pageNumber * pageSize), page: pageNumber, pageSize, totalCount: matching.length } });
       }
       // AI triage is not enabled in the browser smoke run: 501 makes aiApi.classifyDraft return null ("AI chưa bật").
       if (key === 'POST /api/ai/classify-draft') return route.fulfill({ status: 501 });
@@ -212,6 +219,17 @@ export const test = base.extend<{ api: ApiFixture }>({
       if (downloadTicket && api.presign) {
         const storageKey = url.searchParams.get('storageKey') ?? '';
         return route.fulfill({ status: 200, json: { downloadUrl: `${new URL(api.presign.uploadUrl).origin}/servicedesk/${storageKey}?signed=1` } });
+      }
+      // Like PendTicket/ResumeTicket: a stale revision is a 409, otherwise the status flips and the revision moves on.
+      const statusTicket = api.tickets.find((ticket) => key === `POST /api/tickets/${ticket.id}/pending` || key === `POST /api/tickets/${ticket.id}/resume`);
+      if (statusTicket) {
+        const pending = key.endsWith('/pending');
+        const body = pending ? request.postDataJSON() as { status: number; expectedRevision: number } : { expectedRevision: Number(url.searchParams.get('expectedRevision')) };
+        api.statusWrites.push({ key, body });
+        if (body.expectedRevision !== statusTicket.revision) return route.fulfill({ status: 409, json: { error: 'stale' } });
+        statusTicket.status = pending ? (body as { status: number }).status : 2;
+        statusTicket.revision += 1;
+        return route.fulfill({ json: { ...statusTicket, allowedActions: allowedActionsFor(api.roles, user.userId, statusTicket) } });
       }
       unexpected.push(key);
       return route.fulfill({ status: 501 });
