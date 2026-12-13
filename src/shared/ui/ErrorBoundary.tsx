@@ -1,5 +1,5 @@
 import { Component } from 'react';
-import type { ErrorInfo, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Button, Result } from 'antd';
 
 interface ErrorBoundaryProps {
@@ -26,9 +26,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     return { error };
   }
 
-  componentDidCatch(_error: Error, _info: ErrorInfo) {
-    // Error is rendered in the fallback UI; avoid logging sensitive state to console.
-  }
+  // Error is rendered in the fallback UI; no componentDidCatch so sensitive state is never logged to console.
 
   private handleReset = () => {
     this.setState({ error: null });

@@ -5,6 +5,8 @@ import { ErrorState } from '@/shared/ui/ErrorState';
 import type { AgentTriageView, ConfidenceBand, TriageDecisionRequest } from '../model/ai.types';
 import { reviewBlockReason } from '../model/reviewEligibility';
 import { impactLabels, needsReview, triageOutcomeMessages, urgencyLabels } from '../model/triageDisplay';
+import { triageErrorMessage } from '../lib/triageErrors';
+import type { TriageAction } from '../lib/triageErrors';
 import { AnalysisDecisionCard } from './AnalysisDecisionCard';
 import { ConfidenceTag } from './ConfidenceTag';
 import { ReviewHintTag } from './ReviewHintTag';
@@ -27,6 +29,11 @@ interface Props {
   reanalyzeError?: unknown;
   /** Called after a decision is recorded, so the host can refetch the ticket. */
   onDecided?: () => void;
+}
+
+function TriageActionError({ error, action }: { error: unknown; action: TriageAction }) {
+  const message = triageErrorMessage(error, action);
+  return message ? <Alert type="warning" showIcon message={message} /> : <ErrorState error={error} />;
 }
 
 const title = <Space size={6}><RobotOutlined style={{ color: 'var(--pr)' }} />Gợi ý AI</Space>;
@@ -85,7 +92,7 @@ export function AgentReviewPanel({ result, ticketRevision, loading, error, onRet
       {stale && <Alert type="warning" showIcon
         message="Nội dung ticket đã thay đổi sau khi AI phân tích; gợi ý có thể không còn đúng."
         action={onReanalyze && <Button size="small" loading={reanalyzing} onClick={onReanalyze}>Phân tích lại</Button>} />}
-      {Boolean(reanalyzeError) && <ErrorState error={reanalyzeError} />}
+      {Boolean(reanalyzeError) && <TriageActionError error={reanalyzeError} action="reanalyze" />}
       {careful > 0 && (
         <Typography.Text type="warning" style={{ fontSize: 12 }}><ExclamationCircleOutlined /> {careful} gợi ý cần xem xét kỹ trước khi áp dụng</Typography.Text>
       )}
@@ -104,7 +111,7 @@ export function AgentReviewPanel({ result, ticketRevision, loading, error, onRet
         AI chỉ gợi ý; quyết định cuối cùng thuộc về kỹ thuật viên.
       </Typography.Text>
       {blockReason && <Alert type="warning" showIcon message={blockReason} />}
-      {decisionError ? <ErrorState error={decisionError} /> : null}
+      {decisionError ? <TriageActionError error={decisionError} action="decision" /> : null}
       <AnalysisDecisionCard analysis={result} ticketRevision={ticketRevision} blockReason={blockReason}
         pending={decisionPending} onDecision={handleDecision} />
     </Space>
