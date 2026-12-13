@@ -30,6 +30,8 @@ interface ApiFixture {
   triage: { decisionStatus: string; isStale: boolean; analysisId: string };
   /** Status of `POST /triage/decision`; anything but 200 is returned as an error and records nothing. */
   triageDecisionStatus: number;
+  /** Status of `POST /ai-analyze`; anything but 200 is returned as an error and keeps the current analysis. */
+  triageAnalyzeStatus: number;
   /** Bodies of triage writes, in order: `METHOD path` + the JSON sent (none for ai-analyze). */
   triageWrites: { key: string; body: unknown }[];
 }
@@ -40,7 +42,7 @@ export const test = base.extend<{ api: ApiFixture }>({
       roles: ['Requester'], meStatus: 200, detailStatus: 200, tickets: [ticketA], statusWrites: [], requests: [], createdPayload: null, presign: null,
       confirmedPayloads: [], attachments: [], articles: [], articleWrites: [], supportTeams: [], supportTeamWrites: [],
       triage: { decisionStatus: 'Pending', isStale: false, analysisId: '00000000-0000-0000-0000-0000000000c1' },
-      triageDecisionStatus: 200, triageWrites: [],
+      triageDecisionStatus: 200, triageAnalyzeStatus: 200, triageWrites: [],
     };
     const unexpected: string[] = [];
     await page.route('**/api/**', async (route) => {
@@ -164,6 +166,7 @@ export const test = base.extend<{ api: ApiFixture }>({
       const analyzeTicket = api.tickets.find((ticket) => key === `POST /api/tickets/${ticket.id}/ai-analyze`);
       if (analyzeTicket) {
         api.triageWrites.push({ key, body: null });
+        if (api.triageAnalyzeStatus !== 200) return route.fulfill({ status: api.triageAnalyzeStatus, json: { error: 'analysis unavailable' } });
         api.triage = { decisionStatus: 'Pending', isStale: false, analysisId: '00000000-0000-0000-0000-0000000000c2' };
         return route.fulfill({ json: triageView(analyzeTicket.revision) });
       }

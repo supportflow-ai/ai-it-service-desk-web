@@ -268,10 +268,40 @@ test.describe('agent AI triage panel', () => {
     expect(api.triageWrites[0]).toMatchObject({ key: decisionKey, body: { decision: 2, urgency: 2, reason: 'Ảnh hưởng nhiều người dùng.' } });
   });
 
-  test('a 409 shows the error and keeps the decision buttons so the agent can retry', async ({ page, api }) => {
+  test('a 409 explains that the ticket changed, reloads the analysis and the ticket, and keeps the buttons', async ({ page, api }) => {
+    const count = (path: string) => api.requests.filter((request) => request === `GET /api/tickets/${ticketA.id}${path}`).length;
+    const triageBefore = count('/triage');
+    const ticketBefore = count('');
     api.triageDecisionStatus = 409;
     await page.getByRole('button', { name: 'Chấp nhận' }).click();
-    await expect.poll(() => api.triageWrites.length).toBe(1);
+    await expect(page.getByText('Ticket vừa thay đổi nên gợi ý đã được tải lại. Hãy xem lại rồi quyết định.')).toBeVisible();
+    await expect.poll(() => count('/triage')).toBeGreaterThan(triageBefore);
+    await expect.poll(() => count('')).toBeGreaterThan(ticketBefore);
+    await expect(page.getByRole('button', { name: 'Chấp nhận' })).toBeEnabled();
+    expect(api.triageWrites).toHaveLength(1);
+  });
+
+  test('a 503 on a decision says the AI service is unavailable, and a retry goes through', async ({ page, api }) => {
+    api.triageDecisionStatus = 503;
+    await page.getByRole('button', { name: 'Chấp nhận' }).click();
+    await expect(page.getByText('Dịch vụ AI tạm thời không khả dụng. Hãy thử lại sau.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Chấp nhận' })).toBeEnabled();
+    api.triageDecisionStatus = 200;
+    await page.getByRole('button', { name: 'Chấp nhận' }).click();
+    await expect.poll(() => api.triageWrites.length).toBe(2);
+    expect(api.triageWrites[1]).toMatchObject({ key: decisionKey, body: { decision: 1 } });
+  });
+
+  test('a 503 on a new analysis says the AI service is unavailable and keeps the stale warning to try again', async ({ page, api }) => {
+    api.triage.isStale = true;
+    api.triageAnalyzeStatus = 503;
+    await page.reload();
+    await page.getByRole('button', { name: 'Phân tích lại' }).click();
+    await expect(page.getByText('Dịch vụ AI tạm thời không khả dụng. Hãy thử lại sau.')).toBeVisible();
+    await expect(page.getByText('Gợi ý cũ')).toBeVisible();
+    api.triageAnalyzeStatus = 200;
+    await page.getByRole('button', { name: 'Phân tích lại' }).click();
+    await expect(page.getByText('Gợi ý cũ')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Chấp nhận' })).toBeEnabled();
   });
 
