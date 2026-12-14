@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SemanticMatch } from './knowledge.types';
-import { formatModelScore, groupMatches, relevanceBand, relevancePolicy, semanticOutcome } from './semanticResults';
+import { formatModelScore } from '@/shared/lib/formatModelScore';
+import { groupMatches, relevanceBand, relevancePolicy, semanticOutcome } from './semanticResults';
 
 const match = (articleId: string, score: number, section: string | null = null): SemanticMatch => ({
   articleId, title: `Bài ${articleId}`, section, snippet: 'Đoạn khớp', score, tags: [], version: 1, publishedAt: '2026-11-03T08:00:00Z',

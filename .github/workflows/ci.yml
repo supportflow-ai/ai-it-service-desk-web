@@ -1,7 +1,7 @@
 name: Frontend CI
 on:
   push:
-    branches: [main, dev, 'codex/**', 'feature/**']
+    branches: [main, dev, 'codex/**', 'feature/**', 'refactor/**']
   pull_request:
   workflow_dispatch:
     inputs:
@@ -24,11 +24,18 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run contract:check
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm run build
-      - run: npm test
+      - name: Kiểm tra hợp đồng backend
+        run: npm run contract:check
+      - name: Kiểm tra ESLint (0 cảnh báo)
+        run: npx eslint . --max-warnings=0
+      - name: Kiểm tra kiến trúc & ranh giới
+        run: npm run arch:check
+      - name: Kiểm tra kiểu TypeScript
+        run: npm run typecheck
+      - name: Build production
+        run: npm run build
+      - name: Kiểm thử đơn vị & kiến trúc
+        run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4

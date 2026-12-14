@@ -1,10 +1,10 @@
+import { buildTicket } from '../tests/builders/ticketBuilder';
 import { test as base, expect } from '@playwright/test';
 import { agentDirectory, articlePage, ownDraft, ticketA, user } from '../tests/fixtures';
 import { allowedActionsFor } from '../tests/allowedActions';
 
 type Article = typeof ownDraft;
-/** A ticket the fake backend serves; `sla` is what the backend evaluated (only the overall status is read here). */
-type TicketRow = typeof ticketA & { sla?: { overallStatus: string } & Record<string, unknown> };
+type TicketRow = typeof ticketA;
 const draftArticleId = (article: Article) => `${article.id}/draft`;
 
 interface ApiFixture {
@@ -39,7 +39,7 @@ interface ApiFixture {
 export const test = base.extend<{ api: ApiFixture }>({
   api: async ({ page }, provide) => {
     const api: ApiFixture = {
-      roles: ['Requester'], meStatus: 200, detailStatus: 200, tickets: [ticketA], statusWrites: [], requests: [], createdPayload: null, presign: null,
+      roles: ['Requester'], meStatus: 200, detailStatus: 200, tickets: [buildTicket()], statusWrites: [], requests: [], createdPayload: null, presign: null,
       confirmedPayloads: [], attachments: [], articles: [], articleWrites: [], supportTeams: [], supportTeamWrites: [],
       triage: { decisionStatus: 'Pending', isStale: false, analysisId: '00000000-0000-0000-0000-0000000000c1' },
       triageDecisionStatus: 200, triageAnalyzeStatus: 200, triageWrites: [],

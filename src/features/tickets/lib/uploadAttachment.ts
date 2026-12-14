@@ -1,5 +1,5 @@
 import { normalizeError } from '@/shared/api/httpError';
-import { ticketApi } from '../api/ticketApi';
+import { ticketAttachmentApi } from '../api/ticketAttachmentApi';
 import type { TicketAttachmentDto } from '../model/ticket.types';
 import { resolveAttachmentContentType } from '../validation/attachmentRules';
 
@@ -30,9 +30,9 @@ interface UploadAttachmentOptions {
  */
 export async function uploadAttachment(ticketId: string, file: File, { onProgress, checkpoint, onUploaded }: UploadAttachmentOptions = {}): Promise<TicketAttachmentDto> {
   const metadata = { fileName: file.name, fileSizeBytes: file.size, contentType: resolveAttachmentContentType(file) };
-  const presigned = await ticketApi.generateAttachmentUploadUrl(ticketId, metadata);
+  const presigned = await ticketAttachmentApi.generateAttachmentUploadUrl(ticketId, metadata);
   checkpoint?.();
-  await ticketApi.uploadFileToPresignedUrl(presigned.uploadUrl, file, { formData: presigned.formData, requiredHeaders: presigned.requiredHeaders, onProgress });
+  await ticketAttachmentApi.uploadFileToPresignedUrl(presigned.uploadUrl, file, { formData: presigned.formData, requiredHeaders: presigned.requiredHeaders, onProgress });
   checkpoint?.();
   const uploaded = { metadata, storageKey: presigned.storageKey };
   onUploaded?.(uploaded);
@@ -41,7 +41,7 @@ export async function uploadAttachment(ticketId: string, file: File, { onProgres
 
 /** The last step alone: the backend treats a repeated confirmation as the same file, not a second one. */
 export function confirmUploadedAttachment(ticketId: string, { metadata, storageKey }: UnconfirmedUpload) {
-  return ticketApi.confirmAttachmentUpload(ticketId, { ...metadata, storageKey });
+  return ticketAttachmentApi.confirmAttachmentUpload(ticketId, { ...metadata, storageKey });
 }
 
 /**

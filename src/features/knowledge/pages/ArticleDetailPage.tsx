@@ -12,11 +12,11 @@ import { isArticleId } from '../model/articleId';
 import { ArticleStatus } from '../model/knowledge.types';
 import type { ArticleDto } from '../model/knowledge.types';
 import { canEditArticle, isArticleAuthor } from '../model/knowledgePermissions';
-import { ArticleLifecycleActions } from '../components/ArticleLifecycleActions';
-import { ArticlePageHeader } from '../components/ArticlePageHeader';
-import { ArticleStatusTag } from '../components/ArticleStatusTag';
-import { ArticleUnavailable } from '../components/ArticleUnavailable';
-import { MarkdownPreview } from '../components/MarkdownPreview';
+import { ArticleLifecycleActions } from '../components/admin/ArticleLifecycleActions';
+import { ArticlePageHeader } from '../components/reader/ArticlePageHeader';
+import { ArticleStatusTag } from '../components/reader/ArticleStatusTag';
+import { ArticleUnavailable } from '../components/reader/ArticleUnavailable';
+import { MarkdownPreview } from '../components/editor/MarkdownPreview';
 
 const statusNotes: Partial<Record<ArticleStatus, string>> = {
   [ArticleStatus.Draft]: 'Bản nháp: người dùng chưa đọc được bài này cho tới khi xuất bản.',

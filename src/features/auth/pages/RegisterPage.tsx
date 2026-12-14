@@ -1,7 +1,7 @@
 import { Alert, Card, Typography } from 'antd';
 import { Link, useNavigate } from 'react-router-dom';
 import { AuthForm } from '../components/AuthForm';
-import { useRegister } from '../hooks/useRegister';
+import { useRegister } from '../hooks/useAuthMutations';
 import { describeRegisterError } from '../lib/registerErrorMessage';
 
 export function RegisterPage() {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Alert, Form, Input, Modal, message } from 'antd';
-import { useChangePassword } from '../hooks/useChangePassword';
+import { useChangePassword } from '../hooks/useAuthMutations';
 import { normalizeError } from '@/shared/api/httpError';
 
 interface ChangePasswordModalProps {

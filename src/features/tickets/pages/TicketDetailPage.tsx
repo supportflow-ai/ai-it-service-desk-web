@@ -3,19 +3,19 @@ import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-route
 import { useAuth } from '@/features/auth';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { PageLoader } from '@/shared/ui/PageLoader';
-import { useTicket } from '../hooks/useTicket';
+import { useTicket } from '../hooks/useTicketQueries';
 import { workspaceTicketPath } from '../lib/agentQueueSearch';
 import { readFailedUploads } from '../lib/createdTicketState';
 import { isAccessLostError } from '../lib/ticketErrorMessage';
-import { isTicketId } from '../model/ticketId';
+import { isTicketId } from '../validation/ticketId';
 import { canOpenWorkspace } from '../model/ticketPermissions';
-import { TicketHeader } from '../components/TicketHeader';
-import { TicketMetadata } from '../components/TicketMetadata';
-import { TicketCommandPanel } from '../components/TicketCommandPanel';
-import { TicketAttachmentSection } from '../components/TicketAttachmentSection';
-import { TicketTimeline } from '../components/TicketTimeline';
-import { TicketCommentComposer } from '../components/TicketCommentComposer';
-import { TicketErrorState } from '../components/TicketErrorState';
+import { TicketHeader } from '../components/details/TicketHeader';
+import { TicketMetadata } from '../components/details/TicketMetadata';
+import { TicketCommandPanel } from '../components/workspace/TicketCommandPanel';
+import { TicketAttachmentSection } from '../components/attachments/TicketAttachmentSection';
+import { TicketTimeline } from '../components/workspace/TicketTimeline';
+import { TicketCommentComposer } from '../components/workspace/TicketCommentComposer';
+import { TicketErrorState } from '../components/dialogs/TicketErrorState';
 
 const listPath = '/requester-dashboard/tickets';
 

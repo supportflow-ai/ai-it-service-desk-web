@@ -4,8 +4,8 @@ import { Card, Col, Form, Progress, Row, Typography } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { useCreateTicket } from '../hooks/useCreateTicket';
-import { useUploadNewTicketFiles } from '../hooks/useUploadNewTicketFiles';
-import { CreateTicketForm } from '../components/CreateTicketForm';
+import { useUploadNewTicketFiles } from '../hooks/useTicketAttachments';
+import { CreateTicketForm } from '../components/forms/CreateTicketForm';
 import type { CreatedTicketState } from '../lib/createdTicketState';
 import type { CreateTicketPayload, TicketCategory } from '../model/ticket.types';
 

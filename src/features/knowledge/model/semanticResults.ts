@@ -16,11 +16,6 @@ export function relevanceBand(score: number): RelevanceBand {
 
 export const relevanceLabels: Record<RelevanceBand, string> = { high: 'Cao', medium: 'Trung bình', low: 'Thấp' };
 
-/** A score as a plain number, never as a percentage (Spec §11.3). */
-export function formatModelScore(score: number) {
-  return score.toFixed(2);
-}
-
 /**
  * What the results area shows (TC-362): only passages at or above the threshold count as matches;
  * `weak` means passages came back but none close enough, `none` that nothing came back.

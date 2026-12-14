@@ -5,8 +5,8 @@ import { useUnsavedChangesPrompt } from '../hooks/useUnsavedChangesPrompt';
 import { describeArticleError } from '../lib/articleErrorMessage';
 import { editArticlePath, knowledgeListPath, listStateFrom } from '../lib/knowledgePaths';
 import type { ArticleDraftPayload } from '../model/knowledge.types';
-import { ArticleEditorForm } from '../components/ArticleEditorForm';
-import { ArticlePageHeader } from '../components/ArticlePageHeader';
+import { ArticleEditorForm } from '../components/editor/ArticleEditorForm';
+import { ArticlePageHeader } from '../components/reader/ArticlePageHeader';
 
 const emptyDraft: ArticleDraftPayload = { title: '', content: '', tags: [] };
 

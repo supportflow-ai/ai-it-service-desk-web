@@ -52,29 +52,6 @@ export function isOpenSlaClock(clock: SlaClockDto) {
   return clock.state.startsWith('Running') || clock.state.startsWith('Paused');
 }
 
-/** "2 giờ 15 phút", "45 phút", "3 ngày 2 giờ": minutes in, rounded to the whole minute. */
-export function formatSlaDuration(minutes: number) {
-  const total = Math.round(Math.abs(minutes));
-  if (total < 1) return 'dưới 1 phút';
-  const days = Math.floor(total / 1440);
-  const hours = Math.floor((total % 1440) / 60);
-  const mins = total % 60;
-  const parts: string[] = [];
-  if (days > 0) parts.push(`${days} ngày`);
-  if (hours > 0) parts.push(`${hours} giờ`);
-  // Past a day the minutes are noise.
-  if (mins > 0 && days === 0) parts.push(`${mins} phút`);
-  return parts.join(' ');
-}
-
-/** "Còn 2 giờ" before the deadline, "Quá hạn 10 phút" after it; null when the backend sent no remaining time. */
-export function slaRemainingText(clock: SlaClockDto) {
-  if (clock.remainingMinutes === null) return null;
-  return clock.remainingMinutes >= 0
-    ? `Còn ${formatSlaDuration(clock.remainingMinutes)}`
-    : `Quá hạn ${formatSlaDuration(clock.remainingMinutes)}`;
-}
-
 /** The soonest deadline among the clocks still counting, for the queue row; null when none is. */
 export function nextSlaDeadline(sla: SlaSummaryDto | null | undefined) {
   if (!sla || !sla.isApplicable) return null;

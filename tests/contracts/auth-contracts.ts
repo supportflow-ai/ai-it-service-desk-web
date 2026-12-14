@@ -1,8 +1,7 @@
+import type { AssignRolesPayload, DepartmentDto } from '../../src/features/users';
 import type {
-  AssignRolesPayload,
   AuthResponse,
   ChangePasswordPayload,
-  DepartmentDto,
   ForgotPasswordPayload,
   LoginCredentials,
   RegisterCredentials,

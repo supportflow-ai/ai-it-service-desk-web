@@ -30,13 +30,6 @@ export interface RevokeTokenPayload {
   refreshToken: string;
 }
 
-export interface DepartmentDto {
-  id: string;
-  code: string;
-  name: string;
-  description: string | null;
-}
-
 export interface ChangePasswordPayload {
   currentPassword: string;
   newPassword: string;
@@ -50,15 +43,6 @@ export interface ResetPasswordPayload {
   email: string;
   otpCode: string;
   newPassword: string;
-}
-
-export interface AssignRolesPayload {
-  roles: Role[];
-}
-
-export interface UserDirectoryEntry {
-  userId: string;
-  fullName: string | null;
 }
 
 export interface OperationMessageResult {

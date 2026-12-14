@@ -176,33 +176,16 @@ it('calls revoke endpoint on logout', async () => {
   expect(revokedKey).toBe('active-refresh');
 });
 
-it('fetches departments and validates items', async () => {
-  server.use(
-    http.get('http://localhost/api/departments', () => HttpResponse.json([
-      { id: 'dept-1', code: 'IT', name: 'Công nghệ thông tin', description: 'Phòng IT' },
-      { id: 'dept-2', code: 'HR', name: 'Nhân sự', description: null },
-    ])),
-  );
-
-  const depts = await authApi.getDepartments();
-  expect(depts).toEqual([
-    { id: 'dept-1', code: 'IT', name: 'Công nghệ thông tin', description: 'Phòng IT' },
-    { id: 'dept-2', code: 'HR', name: 'Nhân sự', description: null },
-  ]);
-});
-
-it('performs password reset and roles assignment operations', async () => {
+it('performs password reset operations', async () => {
   server.use(
     http.post('http://localhost/api/auth/change-password', () => HttpResponse.json({ message: 'Đổi mật khẩu thành công.' })),
     http.post('http://localhost/api/auth/forgot-password', () => HttpResponse.json({ message: 'Đã gửi OTP.' })),
     http.post('http://localhost/api/auth/reset-password', () => HttpResponse.json({ message: 'Đặt lại thành công.' })),
-    http.put('http://localhost/api/users/user-1/roles', () => HttpResponse.json({ message: 'Cập nhật vai trò thành công.' })),
   );
 
   expect(await authApi.changePassword({ currentPassword: 'old', newPassword: 'new' })).toEqual({ message: 'Đổi mật khẩu thành công.' });
   expect(await authApi.forgotPassword({ email: 'test@example.com' })).toEqual({ message: 'Đã gửi OTP.' });
   expect(await authApi.resetPassword({ email: 'test@example.com', otpCode: '123456', newPassword: 'new' })).toEqual({ message: 'Đặt lại thành công.' });
-  expect(await authApi.assignRoles('user-1', { roles: ['Agent', 'Admin'] })).toEqual({ message: 'Cập nhật vai trò thành công.' });
 });
 
 it('does not report OTP delivery when the reset queue returns 503', async () => {

@@ -4,21 +4,21 @@ import { ArrowLeftOutlined } from '@ant-design/icons';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { PageLoader } from '@/shared/ui/PageLoader';
-import { useTicket } from '../hooks/useTicket';
+import { useTicket } from '../hooks/useTicketQueries';
 import { queueReturnPath } from '../lib/agentQueueSearch';
 import { isAccessLostError } from '../lib/ticketErrorMessage';
-import { isTicketId } from '../model/ticketId';
+import { isTicketId } from '../validation/ticketId';
 import { isTerminalStatus } from '../model/ticketStatus';
 import type { TicketDto } from '../model/ticket.types';
-import { TicketWorkspaceHeader } from '../components/TicketWorkspaceHeader';
-import { TicketWorkspaceSidebar } from '../components/TicketWorkspaceSidebar';
-import { TicketSlaSection } from '../components/TicketSlaSection';
-import { TicketErrorState } from '../components/TicketErrorState';
-import { TicketAssignmentPanel } from '../components/TicketAssignmentPanel';
-import { TicketTimeline } from '../components/TicketTimeline';
-import { TicketCommentComposer } from '../components/TicketCommentComposer';
-import { TicketCommandPanel } from '../components/TicketCommandPanel';
-import { TicketAttachmentSection } from '../components/TicketAttachmentSection';
+import { TicketWorkspaceHeader } from '../components/workspace/TicketWorkspaceHeader';
+import { TicketWorkspaceSidebar } from '../components/workspace/TicketWorkspaceSidebar';
+import { TicketSlaSection } from '../components/sla/TicketSlaSection';
+import { TicketErrorState } from '../components/dialogs/TicketErrorState';
+import { TicketAssignmentPanel } from '../components/assignment/TicketAssignmentPanel';
+import { TicketTimeline } from '../components/workspace/TicketTimeline';
+import { TicketCommentComposer } from '../components/workspace/TicketCommentComposer';
+import { TicketCommandPanel } from '../components/workspace/TicketCommandPanel';
+import { TicketAttachmentSection } from '../components/attachments/TicketAttachmentSection';
 
 interface TicketWorkspacePageProps {
   /** Composed by the App: tickets must not depend on ai-assistance, so the AI panel is injected. */

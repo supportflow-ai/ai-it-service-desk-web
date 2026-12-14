@@ -14,8 +14,8 @@ import { articleSections, sameSection } from '../model/articleSections';
 import { ArticleStatus } from '../model/knowledge.types';
 import type { ArticleDto } from '../model/knowledge.types';
 import { canManageKnowledge } from '../model/knowledgePermissions';
-import { ArticleUnavailable } from '../components/ArticleUnavailable';
-import { MarkdownPreview } from '../components/MarkdownPreview';
+import { ArticleUnavailable } from '../components/reader/ArticleUnavailable';
+import { MarkdownPreview } from '../components/editor/MarkdownPreview';
 
 interface PublishedArticlePageProps {
   /** Where a reader the article did not help asks for help; the app passes the create-request route. */

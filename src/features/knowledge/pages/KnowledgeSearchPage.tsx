@@ -6,7 +6,7 @@ import { usePublishedSearch } from '../hooks/usePublishedSearch';
 import type { KnowledgeResultsState } from '../lib/knowledgePaths';
 import { ARTICLE_PAGE_SIZES, articleListEmptyKind, defaultArticleListFilters } from '../model/articleList';
 import type { PagedArticleResult, PublishedSearchFilters } from '../model/knowledge.types';
-import { PublishedArticleCard } from '../components/PublishedArticleCard';
+import { PublishedArticleCard } from '../components/reader/PublishedArticleCard';
 
 interface KnowledgeSearchPageProps {
   /** Where a reader who found no answer asks for help; the app passes the create-request route. */

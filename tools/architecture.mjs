@@ -2,8 +2,14 @@ import ts from 'typescript';
 import path from 'node:path';
 import fs from 'node:fs';
 
-// knowledge → auth: the signed-in user's roles and session version, as for tickets.
-export const featureDependencies = { auth: [], tickets: ['auth'], 'ai-assistance': ['tickets'], knowledge: ['auth'] };
+export const featureDependencies = {
+  auth: [],
+  users: ['auth'],
+  'support-teams': ['auth', 'users'],
+  tickets: ['auth', 'users', 'support-teams'],
+  'ai-assistance': ['tickets'],
+  knowledge: ['auth'],
+};
 const slash = (value) => value.replaceAll('\\', '/');
 const isTest = (file) => /(?:^|\/)(?:tests|e2e)\//.test(file) || /\.test\.[cm]?[jt]sx?$/.test(file);
 
@@ -13,6 +19,8 @@ export function dependencies(source, filename) {
   const imports = [];
   const calls = [];
   const globals = new Set();
+  const hasWildcardExport = ast.statements.some((stmt) => ts.isExportDeclaration(stmt) && !stmt.exportClause);
+  const hasNonReexportStatement = ast.statements.some((stmt) => !ts.isExportDeclaration(stmt) && !ts.isImportDeclaration(stmt));
   function visit(node) {
     if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) imports.push(node.moduleSpecifier.text);
     if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument) && ts.isStringLiteral(node.argument.literal)) imports.push(node.argument.literal.text);
@@ -28,10 +36,10 @@ export function dependencies(source, filename) {
     ts.forEachChild(node, visit);
   }
   visit(ast);
-  return { imports, calls, globals };
+  return { imports, calls, globals, hasWildcardExport, hasNonReexportStatement };
 }
 
-export function analyzeArchitecture(sources, root = process.cwd()) {
+export function analyzeArchitecture(sources, root = process.cwd(), warnings = []) {
   const normalized = new Map([...sources].map(([name, text]) => [slash(name), text]));
   const config = ts.readConfigFile(path.join(root, 'tsconfig.app.json'), ts.sys.readFile);
   const options = ts.parseJsonConfigFileContent(config.config, ts.sys, root).options;
@@ -42,8 +50,17 @@ export function analyzeArchitecture(sources, root = process.cwd()) {
   };
   const errors = [];
   const graph = new Map();
+  const directoryCounts = new Map();
   for (const [file, source] of normalized) {
     if (!file.startsWith('src/') || file.endsWith('.d.ts') || isTest(file)) continue;
+    if (path.posix.basename(file) !== 'index.ts') {
+      const directory = path.posix.dirname(file);
+      directoryCounts.set(directory, (directoryCounts.get(directory) ?? 0) + 1);
+    }
+    if (/\.tsx?$/.test(file)) {
+      const lines = source.replace(/\r?\n$/, '').split(/\r?\n/).length;
+      if (lines > 300) warnings.push(file + ': ' + lines + ' lines (recommended maximum 300)');
+    }
     const feature = file.match(/^src\/features\/([^/]+)\//)?.[1];
     const area = file.split('/')[1];
     const model = /\/model\//.test(file);
@@ -53,6 +70,10 @@ export function analyzeArchitecture(sources, root = process.cwd()) {
     const fail = (reason) => errors.push(`${file}: ${reason}`);
     if (!['app', 'shared', 'features'].includes(area) && !['src/main.tsx', 'src/App.tsx'].includes(file)) fail('Unknown production area');
     if (feature && !Object.hasOwn(featureDependencies, feature)) fail('Feature needs an explicit dependency policy');
+    if (/^src\/features\/[^/]+\/index\.ts$/.test(file) && (parsed.hasWildcardExport || parsed.hasNonReexportStatement)) {
+      fail('Public index must contain only named re-exports');
+    }
+    if (/(?:^|\/)(?:api|model|lib|validation)\/.*\.tsx$/.test(file)) fail('JSX file in non-UI layer');
     if (parsed.calls.includes('fetch') && !file.startsWith('src/shared/api/')) fail('HTTP outside Shared API');
     if (parsed.globals.has('XMLHttpRequest') && !file.startsWith('src/shared/api/')) fail('HTTP outside Shared API');
     if (model && parsed.globals.size) fail('Browser I/O in model');
@@ -82,6 +103,9 @@ export function analyzeArchitecture(sources, root = process.cwd()) {
       if (/\/api\//.test(file) && /\/(?:hooks|components|pages)\//.test(target)) fail('API imports presentation layer');
     }
     graph.set(file, edges);
+  }
+  for (const [directory, count] of directoryCounts) {
+    if (count > 8) errors.push(directory + ': ' + count + ' source files (maximum 8)');
   }
   const visited = new Set();
   const stack = [];

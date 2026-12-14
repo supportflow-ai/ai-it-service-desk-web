@@ -1,9 +1,10 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient, useIsMutating } from '@tanstack/react-query';
 import { sessionStore, useAuth } from '@/features/auth';
 import { AppError, normalizeError } from '@/shared/api/httpError';
 import { invalidateTicketQueries, ticketInvalidation, ticketKeys } from '../api/ticketQueries';
-import type { TicketDto } from '../model/ticket.types';
+import type { TicketDto, UpdateTicketPayload } from '../model/ticket.types';
 import type { TicketChange } from '../api/ticketQueries';
+import { ticketCoreApi } from '../api/ticketCoreApi';
 
 interface TicketWriteOptions<TResult, TVariables> {
   ticketId: string;
@@ -42,5 +43,26 @@ export function useTicketWrite<TResult, TVariables = void>({ ticketId, action, w
       if (normalizeError(error).status !== 404) return;
       void invalidateTicketQueries(queryClient, ticketInvalidation.state(sessionVersion, ticketId));
     },
+  });
+}
+
+/** True while any status or assignment write for this ticket is in flight, from any panel. */
+export function useTicketStateWritePending(ticketId: string) {
+  const { sessionVersion } = useAuth();
+  return useIsMutating({ mutationKey: ticketKeys.stateWrites(sessionVersion, ticketId) }) > 0;
+}
+
+interface UpdateTicketVariables {
+  payload: UpdateTicketPayload;
+  expectedRevision: number;
+}
+
+/** A 'state' write: the ticket and the lists that show its title change, and status writes wait for it. */
+export function useUpdateTicket(ticketId: string) {
+  return useTicketWrite({
+    ticketId,
+    action: 'update',
+    write: ({ payload, expectedRevision }: UpdateTicketVariables) => ticketCoreApi.updateTicket(ticketId, payload, expectedRevision),
+    change: 'state',
   });
 }

@@ -1,6 +1,7 @@
+import { formatSlaDuration, slaRemainingText } from '../lib/formatSlaDateTime';
 import { describe, expect, it } from 'vitest';
 import { ticketA } from '../../../../tests/fixtures';
-import { formatSlaDuration, nextSlaDeadline, slaFilterIgnored, slaRemainingText, slaStatusMeta } from './sla';
+import { nextSlaDeadline, slaFilterIgnored, slaStatusMeta } from './sla';
 import type { SlaClockDto, SlaSummaryDto, TicketDto } from './ticket.types';
 
 const clock = (patch: Partial<SlaClockDto> = {}): SlaClockDto => ({

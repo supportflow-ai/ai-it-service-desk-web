@@ -52,7 +52,9 @@ Hướng dependency: `main/App → app → features → shared`. App được d�
 - Không deep import, dependency cycle hoặc dùng relative path, re-export,
   dynamic import để vượt boundary.
 - File nội bộ không import ngược public index của chính feature.
-- Dependency liên feature được phép: `tickets → auth`, `ai-assistance → tickets`.
+- Phụ thuộc được phép theo [bảng kiến trúc](docs/architecture/api-baseline.md#phụ-thuộc-giữa-các-feature)
+  gồm `users → auth`, `support-teams → auth, users`, `tickets → auth, users, support-teams`,
+  `knowledge → auth` và `ai-assistance → tickets`.
 - Dependency liên feature mới phải có lý do, tài liệu và lint/test tương ứng.
   Ưu tiên composition tại App hoặc props thay vì thêm dependency.
 
@@ -91,7 +93,11 @@ Chỉ tạo thư mục có trách nhiệm thực sự.
 - model: types, metadata, constants, pure permission helpers.
 - hooks: Query, mutation và điều phối use case.
 - components: UI thuộc feature; pages: route orchestration/composition.
-- validation: validation nghiệp vụ dùng lại; lib: logic nội bộ còn lại.
+- validation: quy tắc kiểm tra dữ liệu dùng lại.
+- lib: định dạng hiển thị, ánh xạ lỗi, URL và thao tác trình duyệt. Không đưa các hàm này vào model.
+
+Mỗi thư mục trong `src/` chứa tối đa 8 tệp nguồn JS/TS trực tiếp, bỏ qua test,
+khai báo kiểu và `index.ts`. Tệp TypeScript trên 300 dòng sinh cảnh báo khi lint.
 
 Model phải thuần: không HTTP, browser storage, React, Ant Design hoặc router.
 Quy tắc này áp dụng cả khi dependency đi qua public API hoặc helper trung gian.

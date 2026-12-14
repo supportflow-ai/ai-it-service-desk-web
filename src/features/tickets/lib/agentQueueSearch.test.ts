@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TicketStatus } from '../model/ticket.types';
-import { defaultAgentQueueFilters } from '../model/agentQueue';
+import { defaultAgentQueueFilters } from '../model/queue/agentQueue';
 import { parseAgentQueueSearch, queueReturnPath, toAgentQueueSearch, workspaceTicketPath } from './agentQueueSearch';
 
 describe('agent queue URL state', () => {

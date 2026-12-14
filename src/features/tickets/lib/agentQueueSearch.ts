@@ -1,5 +1,5 @@
 import { isRecord } from '@/shared/lib/guards';
-import { AGENT_QUEUE_PAGE_SIZES, agentQueueScopes, agentQueueStatusOptions, defaultAgentQueueFilters } from '../model/agentQueue';
+import { AGENT_QUEUE_PAGE_SIZES, agentQueueScopes, agentQueueStatusOptions, defaultAgentQueueFilters } from '../model/queue/agentQueue';
 import { SlaQueueStatus, TicketCategory, TicketPriority } from '../model/ticket.types';
 import type { AgentQueueFilters } from '../model/ticket.types';
 

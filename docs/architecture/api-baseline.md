@@ -63,7 +63,7 @@ Hiển thị SLA (badge, mục SLA trong workspace, bộ lọc At Risk/Breached 
 
 | Thành phần | Contract theo code backend | Cách web xử lý |
 | --- | --- | --- |
-| `TicketDto.sla` (`GET /tickets/queue`, `GET /tickets/{id}`) | `SlaSummaryDto`: `isApplicable`, `evaluatedAt`, `overallStatus` (`OnTrack`, `AtRisk`, `Breached`, `Completed`, `NotApplicable`), `firstResponse` và `resolution` (`targetMinutes`, `elapsedMinutes`, `remainingMinutes`, `deadline`, `isBreached`, `state`) | Trường tùy chọn; kiểm tra runtime ở `ticketContract.ts`; thiếu thì hiện "Chưa có thông tin SLA", không tự tính ở client |
+| `TicketDto.sla` (`GET /tickets/queue`, `GET /tickets/{id}`) | `SlaSummaryDto`: `isApplicable`, `evaluatedAt`, `overallStatus` (`OnTrack`, `AtRisk`, `Breached`, `Completed`, `NotApplicable`), `firstResponse` và `resolution` (`targetMinutes`, `elapsedMinutes`, `remainingMinutes`, `deadline`, `isBreached`, `state`) | Trường tùy chọn; kiểm tra runtime ở `ticketCoreContract.ts`; thiếu thì hiện "Chưa có thông tin SLA", không tự tính ở client |
 | `GET /tickets/queue?slaStatus=` | `All`, `OnTrack`, `AtRisk`, `Breached` (giá trị khác trả 400) | Chỉ gửi khi chọn bộ lọc; backend chưa hỗ trợ sẽ bỏ qua tham số, nên nếu có ticket không kèm `sla` thì trang hàng đợi cảnh báo danh sách chưa được lọc |
 
 Việc cần làm khi backend merge: lấy `openapi-baseline.json` từ đúng SHA backend, cập nhật snapshot và checksum, chạy `contract:generate` và `contract:check` (mục 22 của [AGENTS.md](../../AGENTS.md)), rồi bỏ cảnh báo "chưa hỗ trợ lọc" nếu không còn cần. Chưa kiểm với backend thật; Playwright chỉ chạy với API giả.
@@ -83,7 +83,7 @@ Chủ dự án xác nhận Agent và Admin cũng phải tạo được phiếu. 
 | `src/app/router/routeConfig.ts` | `create.roles` thêm `Agent` và `Admin`; sửa chú thích |
 | `src/app/navigation/navigationConfig.ts` | Đưa mục "Tạo yêu cầu" vào `staffMenu` (hiện chỉ `requesterMenu` có) |
 | `src/app/router/AppRouter.tsx` | `helpPath` dùng `routes.create.roles` nên tự theo thay đổi; kiểm lại luồng điều hướng sau đăng nhập của nhân viên |
-| `src/features/tickets/pages/TicketListPage.tsx`, `src/features/tickets/components/RequesterDashboard.tsx` | Kiểm tra liên kết "Tạo yêu cầu" hiển thị đúng cho vai trò nhân viên |
+| `src/features/tickets/pages/TicketListPage.tsx`, `src/features/tickets/components/queue/RequesterDashboard.tsx` | Kiểm tra liên kết "Tạo yêu cầu" hiển thị đúng cho vai trò nhân viên |
 | Kiểm thử | `navigationConfig.test.ts` (thứ tự menu Agent, Admin), `MainLayout.test.tsx`, `HomePage.test.tsx`, `e2e/flows.spec.ts` |
 | Tài liệu | Bảng "Screens and roles" ở dưới; `docs/project` của kho infra |
 
@@ -103,7 +103,7 @@ Bảng này giữ kết quả của bản chụp. Bộ checkout liên kho có ph
 | Hàng đợi | Giao diện hỗ trợ lọc và sắp xếp theo độ ưu tiên qua `priority` và `sortByPriority` |
 | Knowledge và AI | Knowledge đã có giao diện đọc và quản trị theo quyền. Phạm vi Knowledge cần quyết định riêng. Luồng AI xử lý và lưu quyết định gợi ý từ đầu đến cuối thuộc giai đoạn sau |
 
-Nghiệm thu theo phiên bản Backend thực tế với tài khoản Requester, Agent và Admin. Kiểm tra phân công, nhận phiếu, ghi chú nội bộ và vòng đời tệp trên môi trường tích hợp. [Bộ đọc phản hồi](../../src/features/tickets/api/ticketContract.ts) · [Điều kiện hiển thị thao tác](../../src/features/tickets/model/ticketPermissions.ts) · [Bản đồ truy cập Kho tri thức](knowledge-ui-access-map.md)
+Nghiệm thu theo phiên bản Backend thực tế với tài khoản Requester, Agent và Admin. Kiểm tra phân công, nhận phiếu, ghi chú nội bộ và vòng đời tệp trên môi trường tích hợp. [Bộ đọc phản hồi](../../src/features/tickets/api/ticketCoreContract.ts) · [Điều kiện hiển thị thao tác](../../src/features/tickets/model/ticketPermissions.ts) · [Bản đồ truy cập Kho tri thức](knowledge-ui-access-map.md)
 
 ## Mốc đối chiếu 03/11/2026
 
@@ -453,10 +453,22 @@ a confirmed upload refreshes only the attachment list; a new ticket refreshes th
 A 403/404 on a ticket, timeline or attachment read hides the cached copy on both the requester
 detail page and the agent workspace.
 
-Feature dependency allowlist: tickets → auth; ai-assistance → tickets. External consumers
-use feature-root index.ts. ESLint Boundaries and TypeScript AST/resolved-module graph checks
-enforce imports, re-exports, dynamic/type imports and cycles. Component/unit tests are colocated;
-test HTTP fixtures live outside production source.
+### Phụ thuộc giữa các feature
+
+| Feature | Phụ thuộc trực tiếp | Mục đích |
+| --- | --- | --- |
+| auth | Không | Phiên, mật khẩu, vai trò hiện tại |
+| users | auth | Danh bạ theo phiên, phòng ban, cấp vai trò |
+| support-teams | auth, users | Kiểm tra phiên và chọn thành viên từ danh bạ |
+| tickets | auth, users, support-teams | Phân quyền, tên nhân sự và phòng ban, chọn đội xử lý |
+| knowledge | auth | Quyền đọc và biên tập |
+| ai-assistance | tickets | Dùng kiểu và danh mục phiếu qua cổng công khai |
+
+Các feature chỉ dùng nhau qua `index.ts` ở gốc. App ghép panel AI vào màn hình phiếu tại `src/app/compositions/`.
+Danh bạ Agent và Admin dùng chung truy vấn theo vai trò và phiên với màn hình quản trị. Khi đổi vai trò, hook vô hiệu hóa các truy vấn có tiền tố `['auth', 'users']`. Dữ liệu nhóm vẫn phân tách theo phiên và truy vấn chi tiết dùng chung tiền tố với danh sách.
+
+`npm run lint` kiểm tra phụ thuộc tĩnh, động, kiểu, re-export và chu trình. Trong `src/`, mỗi thư mục được chứa tối đa 8 tệp nguồn JS/TS trực tiếp (kể cả JSX/TSX), bỏ qua test, khai báo kiểu và `index.ts`. Mốc 300 dòng cho TypeScript chỉ phát cảnh báo. Bộ kiểm thử kiến trúc ở `tests/architecture/dependencies.test.ts`.
+`model/` giữ kiểu, quyết định nghiệp vụ và biến đổi dữ liệu thuần. `lib/` giữ bộ định dạng, ánh xạ lỗi, xây dựng URL và thao tác trình duyệt. Dữ liệu kiểm thử mới dùng các hàm tạo độc lập trong `tests/builders/`.
 
 Vitest/MSW integration and Playwright/HTTP-fixture browser smoke tests do not prove a live
 backend integration. Run backend acceptance separately against an explicitly selected version.

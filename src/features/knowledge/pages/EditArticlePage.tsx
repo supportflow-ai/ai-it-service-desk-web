@@ -10,10 +10,10 @@ import { articlePath, knowledgeListPath, listStateFrom } from '../lib/knowledgeP
 import { isArticleId } from '../model/articleId';
 import { ArticleStatus } from '../model/knowledge.types';
 import { canEditArticle } from '../model/knowledgePermissions';
-import { ArticleDraftEditor } from '../components/ArticleDraftEditor';
-import { ArticlePageHeader } from '../components/ArticlePageHeader';
-import { ArticleStatusTag } from '../components/ArticleStatusTag';
-import { ArticleUnavailable } from '../components/ArticleUnavailable';
+import { ArticleDraftEditor } from '../components/editor/ArticleDraftEditor';
+import { ArticlePageHeader } from '../components/reader/ArticlePageHeader';
+import { ArticleStatusTag } from '../components/reader/ArticleStatusTag';
+import { ArticleUnavailable } from '../components/reader/ArticleUnavailable';
 
 function createdAtOf(state: unknown) {
   return isRecord(state) && typeof state.createdAt === 'string' ? state.createdAt : null;

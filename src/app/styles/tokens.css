@@ -1,0 +1,123 @@
+:root {
+  /* Palette A (trust blue). Every pair used for text meets WCAG AA 4.5:1. */
+  --bg: #F8FAFC;
+  --sf: #FFFFFF;
+  --sf2: #F1F5F9;
+  --sel: #EFF6FF;
+  --tx: #0F172A;
+  --tx2: #475569;
+  --tx3: #64748B;
+  --bd: #E2E8F0;
+  --bd2: #CBD5E1;
+  --pr: #2563EB;
+  --prh: #1D4ED8;
+  --prs: #DBEAFE;
+  --ok: #15803D;
+  --oks: #DCFCE7;
+  --wn: #92400E;
+  --wns: #FEF3C7;
+  --er: #B91C1C;
+  --ers: #FEE2E2;
+  --in: #1D4ED8;
+  --note: #FFFBEB;
+  --noteb: #FDE68A;
+  --onpr: #FFFFFF;
+  --sh: 0 8px 24px rgba(15, 23, 42, 0.08);
+
+  /* Quiet Frosted Minimalism (Cool Mist) Design System Tokens */
+  --bg-canvas: #f6f7f9;
+  --bg-canvas-subtle: #edf0f5;
+  --ink: #0f172a;
+  --ink-secondary: #475569;
+  --ink-tertiary: #94a3b8;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: rgba(37, 99, 235, 0.08);
+  --cta-bg: #0f172a;
+  --cta-hover: #1e293b;
+  --cta-text: #ffffff;
+
+  /* Frosted Glass Material */
+  --glass-bg-desktop: rgba(255, 255, 255, 0.68);
+  --glass-bg-subtle: rgba(248, 250, 252, 0.6);
+  --glass-border: rgba(15, 23, 42, 0.07);
+  --glass-specular: rgba(255, 255, 255, 0.95);
+  --glass-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.02);
+  --glass-shadow-hover: 0 12px 32px -4px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.03);
+  --glass-blur: 16px;
+
+  /* Motion Curves */
+  --ease-fluid: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-micro: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Landing Page Glass Mappings */
+  --lp-canvas: var(--bg-canvas);
+  --lp-canvas-subtle: var(--bg-canvas-subtle);
+  --lp-glass-bg: var(--glass-bg-desktop);
+  --lp-glass-bg-subtle: var(--glass-bg-subtle);
+  --lp-glass-border: var(--glass-border);
+  --lp-glass-specular: var(--glass-specular);
+  --lp-glass-shadow: var(--glass-shadow);
+  --lp-glass-shadow-hover: var(--glass-shadow-hover);
+  --lp-blur: var(--glass-blur);
+  --lp-ease: var(--ease-fluid);
+  color-scheme: light;
+}
+
+/* Dark mode, set by ThemeModeProvider. Lighter tones keep text pairs at 4.5:1 on slate surfaces. */
+:root[data-theme="dark"] {
+  --bg: #0F172A;
+  --sf: #1E293B;
+  --sf2: #273449;
+  --sel: #1E3352;
+  --tx: #E2E8F0;
+  --tx2: #94A3B8;
+  --tx3: #8B9AB0;
+  --bd: #334155;
+  --bd2: #475569;
+  --pr: #60A5FA;
+  --prh: #93C5FD;
+  --prs: #1E3A5F;
+  --ok: #4ADE80;
+  --oks: #14532D;
+  --wn: #FBBF24;
+  --wns: #422006;
+  --er: #F87171;
+  --ers: #450A0A;
+  --in: #93C5FD;
+  --note: #2B2410;
+  --noteb: #6B5414;
+  --onpr: #0F172A;
+  --sh: 0 8px 24px rgba(0, 0, 0, 0.45);
+
+  /* Quiet Frosted Minimalism Dark Tokens */
+  --bg-canvas: #0b1120;
+  --bg-canvas-subtle: #0f172a;
+  --ink: #f8fafc;
+  --ink-secondary: #94a3b8;
+  --ink-tertiary: #64748b;
+  --accent: #3b82f6;
+  --accent-hover: #60a5fa;
+  --accent-soft: rgba(59, 130, 246, 0.15);
+  --cta-bg: #f8fafc;
+  --cta-hover: #e2e8f0;
+  --cta-text: #0f172a;
+
+  --glass-bg-desktop: rgba(30, 41, 59, 0.72);
+  --glass-bg-subtle: rgba(15, 23, 42, 0.52);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-specular: rgba(255, 255, 255, 0.12);
+  --glass-shadow: 0 4px 24px -2px rgba(0, 0, 0, 0.45);
+  --glass-shadow-hover: 0 12px 36px -4px rgba(0, 0, 0, 0.6);
+
+  --lp-canvas: var(--bg-canvas);
+  --lp-canvas-subtle: var(--bg-canvas-subtle);
+  --lp-glass-bg: var(--glass-bg-desktop);
+  --lp-glass-bg-subtle: var(--glass-bg-subtle);
+  --lp-glass-border: var(--glass-border);
+  --lp-glass-specular: var(--glass-specular);
+  --lp-glass-shadow: var(--glass-shadow);
+  --lp-glass-shadow-hover: var(--glass-shadow-hover);
+  color-scheme: dark;
+}

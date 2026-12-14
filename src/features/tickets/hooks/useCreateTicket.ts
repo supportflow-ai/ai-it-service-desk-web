@@ -4,7 +4,7 @@ import { sessionStore, useAuth } from '@/features/auth';
 import { AppError } from '@/shared/api/httpError';
 import { newIdempotencyKey } from '@/shared/lib/idempotencyKey';
 import type { CreateTicketPayload } from '../model/ticket.types';
-import { ticketApi } from '../api/ticketApi';
+import { ticketCoreApi } from '../api/ticketCoreApi';
 import { invalidateTicketQueries, ticketInvalidation } from '../api/ticketQueries';
 
 export function useCreateTicket() {
@@ -18,7 +18,7 @@ export function useCreateTicket() {
     mutationFn: async (payload: CreateTicketPayload) => {
       const content = JSON.stringify([payload.title, payload.categoryId, payload.description]);
       if (attempt.current?.content !== content) attempt.current = { key: newIdempotencyKey(), content };
-      const ticket = await ticketApi.createTicket(payload, attempt.current.key);
+      const ticket = await ticketCoreApi.createTicket(payload, attempt.current.key);
       if (sessionStore.getSnapshot().version !== sessionVersion) throw new AppError('Đã hủy yêu cầu của phiên cũ.', 'canceled');
       return ticket;
     },

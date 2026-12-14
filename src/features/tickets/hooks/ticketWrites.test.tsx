@@ -5,14 +5,11 @@ import { server } from '../../../../tests/mocks/server';
 import { ticketA, timelineItemA, user } from '../../../../tests/fixtures';
 import { createTestWrapper } from '../../../../tests/render';
 import { sessionStore } from '@/features/auth';
-import { defaultAgentQueueFilters } from '../model/agentQueue';
+import { defaultAgentQueueFilters } from '../model/queue/agentQueue';
 import { TicketStatus } from '../model/ticket.types';
-import { useAgentQueue } from './useAgentQueue';
-import { useAddComment } from './useAddComment';
-import { useClaimTicket } from './useClaimTicket';
-import { useTicket } from './useTicket';
-import { useTicketTimeline } from './useTicketTimeline';
-import { useTickets } from './useTickets';
+import { useAgentQueue, useTicket, useTicketTimeline, useTickets } from './useTicketQueries';
+import { useAddComment } from './useTicketComments';
+import { useClaimTicket } from './useTicketLifecycle';
 
 const reads = { detail: 0, timeline: 0, mine: 0, queue: 0 };
 const page = { items: [ticketA], page: 1, pageSize: 10, totalCount: 1 };

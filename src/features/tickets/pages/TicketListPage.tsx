@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Card, Typography } from 'antd';
 import { Link } from 'react-router-dom';
 import { ErrorState } from '@/shared/ui/ErrorState';
-import { useTickets } from '../hooks/useTickets';
-import { TicketTable } from '../components/TicketTable';
+import { useTickets } from '../hooks/useTicketQueries';
+import { TicketTable } from '../components/queue/TicketTable';
 
 export function TicketListPage() {
   const [paging, setPaging] = useState({ page: 1, pageSize: 10 });

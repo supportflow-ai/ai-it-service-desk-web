@@ -1,5 +1,7 @@
 # AI IT Service Desk Web
 
+[Xem ranh giới 6 feature và quy tắc kiểm tra kiến trúc](docs/architecture/api-baseline.md#phụ-thuộc-giữa-các-feature).
+
 Frontend React 19, TypeScript 5.7, Vite 6 và Ant Design 5 của AI IT Service Desk.
 
 Web cung cấp giao diện Identity và Ticketing. Theo `AI-02`, nghiệm thu phân loại AI có người duyệt cùng hai luồng nền tảng trên một cấu hình ứng viên. Giao diện duyệt AI hiện mới có khung, còn chờ nối với Backend. Bộ checkout liên kho có phạm vi và tiêu chí nghiệm thu trong `supportflow-ai-infra/docs/project/mvp.md`.

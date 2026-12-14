@@ -1,4 +1,4 @@
-import { hasAnyRole } from '@/features/auth';
+import { hasAnyRole, isStaff } from '@/features/auth';
 import type { User } from '@/features/auth';
 import { TicketStatus } from './ticket.types';
 import type { TicketAllowedActions, TicketDto } from './ticket.types';
@@ -22,10 +22,6 @@ type TicketActions = Pick<TicketDto, 'allowedActions'>;
  * request; staff actions and internal notes belong to the workspace.
  */
 export type TicketView = 'requester' | 'workspace';
-
-function isStaff(user: User | null) {
-  return !!user && hasAnyRole(user.roles, ['Agent', 'Admin']);
-}
 
 function isAllowed(ticket: TicketActions, action: keyof TicketAllowedActions) {
   return ticket.allowedActions?.[action] === true;

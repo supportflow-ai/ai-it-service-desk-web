@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Alert, Button, Card, Form, Input, Typography } from 'antd';
 import { Link, useNavigate } from 'react-router-dom';
-import { useForgotPassword } from '../hooks/useForgotPassword';
-import { useResetPassword } from '../hooks/useResetPassword';
+import { useForgotPassword, useResetPassword } from '../hooks/useAuthMutations';
 import { normalizeError } from '@/shared/api/httpError';
 
 export function ForgotPasswordPage() {

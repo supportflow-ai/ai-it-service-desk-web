@@ -5,8 +5,7 @@ import { server } from '../../../../tests/mocks/server';
 import { ticketA, ticketB, user } from '../../../../tests/fixtures';
 import { createTestWrapper } from '../../../../tests/render';
 import { sessionStore } from '@/features/auth';
-import { useTicket } from './useTicket';
-import { useTickets } from './useTickets';
+import { useTicket, useTickets } from './useTicketQueries';
 import { useCreateTicket } from './useCreateTicket';
 import { apiClient } from '@/shared/api/apiClient';
 

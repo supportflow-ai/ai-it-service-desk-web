@@ -56,6 +56,43 @@ export default tseslint.config(
       'boundaries/dependency-nodes': ['import', 'export', 'dynamic-import', 'require'],
       'import/resolver': { typescript: { project: './tsconfig.app.json' } },
     },
-    rules: { 'boundaries/dependencies': ['error', { default: 'disallow', policies: boundaryPolicies }] },
+    rules: {
+      'boundaries/dependencies': ['error', { default: 'disallow', policies: boundaryPolicies }],
+      'max-lines': ['warn', { max: 300, skipBlankLines: false, skipComments: false }],
+    },
+  },
+  {
+    files: ['src/features/*/index.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'ExportAllDeclaration',
+          message: 'Public feature index.ts phải dùng named re-export, không dùng export *.',
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/features/*/model/**/*.{ts,tsx}'],
+    ignores: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            { name: 'react', message: 'model/ phải thuần domain, không import React.' },
+            { name: 'react-dom', message: 'model/ phải thuần domain, không import react-dom.' },
+            { name: 'antd', message: 'model/ phải thuần domain, không import Ant Design.' },
+            { name: 'react-router-dom', message: 'model/ phải thuần domain, không import router.' },
+            { name: '@tanstack/react-query', message: 'model/ phải thuần domain, không import TanStack Query.' },
+            { name: 'axios', message: 'model/ phải thuần domain, không import Axios.' },
+          ],
+          patterns: [
+            { group: ['react/*', 'react-dom/*', 'antd/*', 'react-router-dom/*', '@tanstack/react-query/*', 'axios/*'], message: 'model/ phải thuần domain, không import thư viện UI/HTTP.' },
+          ],
+        },
+      ],
+    },
   },
 );
