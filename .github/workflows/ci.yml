@@ -1,7 +1,7 @@
 name: Frontend CI
 on:
   push:
-    branches: [main, dev, 'codex/**', 'feature/**', 'refactor/**']
+    branches: [main, staging, dev, 'codex/**', 'feature/**', 'refactor/**']
   pull_request:
   workflow_dispatch:
     inputs:
@@ -9,11 +9,15 @@ on:
         description: 'Phát hành image SHA lên GHCR sau khi toàn bộ kiểm tra đạt'
         type: boolean
         default: false
+      deploy_production:
+        description: 'Triển khai Web Production trên nhánh main (yêu cầu phê duyệt Environment production)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/staging' && github.ref != 'refs/heads/dev' }}
 jobs:
   frontend:
     runs-on: ubuntu-latest
@@ -50,7 +54,12 @@ jobs:
   publish:
     name: Phát hành image bất biến
     needs: frontend
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_images && github.repository_owner == 'supportflow-ai' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+    if: >-
+      github.repository_owner == 'supportflow-ai' && (
+        (github.event_name == 'push' && github.ref == 'refs/heads/staging') ||
+        (github.event_name == 'workflow_dispatch' && inputs.publish_images &&
+          (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/staging' || github.ref == 'refs/heads/dev'))
+      )
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -68,6 +77,18 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Xác định thẻ image
+        id: tags
+        shell: bash
+        run: |
+          {
+            echo "tags<<EOF"
+            echo "ghcr.io/supportflow-ai/${{ matrix.image }}:sha-${{ github.sha }}"
+            if [[ "${{ github.ref }}" == "refs/heads/staging" ]]; then
+              echo "ghcr.io/supportflow-ai/${{ matrix.image }}:staging"
+            fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
       - name: Build và push
         id: build
         uses: docker/build-push-action@v6
@@ -75,7 +96,7 @@ jobs:
           context: .
           file: ${{ matrix.dockerfile }}
           push: true
-          tags: ghcr.io/supportflow-ai/${{ matrix.image }}:sha-${{ github.sha }}
+          tags: ${{ steps.tags.outputs.tags }}
           provenance: mode=max
           sbom: true
       - name: Ghi bằng chứng digest
@@ -103,3 +124,75 @@ jobs:
         with:
           name: ghcr-${{ matrix.image }}-${{ github.sha }}
           path: artifacts/*.json
+
+  deploy_web_staging:
+    name: Cập nhật Web Staging
+    needs: publish
+    if: github.repository_owner == 'supportflow-ai' && github.event_name == 'push' && github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    environment: staging
+    permissions:
+      contents: read
+    steps:
+      - name: Kích hoạt Vercel Staging Deploy Hook và kiểm tra health
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.VERCEL_STAGING_DEPLOY_HOOK_URL }}
+          STAGING_WEB_URL: ${{ vars.STAGING_WEB_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${DEPLOY_HOOK_URL}" ]]; then
+            {
+              echo "### Cập nhật Web Staging"
+              echo "- Đã push image \`ghcr.io/supportflow-ai/servicedesk-web:sha-${GITHUB_SHA}\` lên GHCR."
+              echo "- Chưa cấu hình secret \`VERCEL_STAGING_DEPLOY_HOOK_URL\` (và variable \`STAGING_WEB_URL\`). Nếu đang bật Vercel Git Integration trên nhánh \`staging\`, Vercel sẽ tự triển khai; nếu muốn GitHub Actions chủ động kích hoạt + health check, hãy bổ sung 2 cấu hình trên."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          curl -fsS -X POST "${DEPLOY_HOOK_URL}" > /dev/null
+          echo "Đã kích hoạt Vercel Staging Deploy Hook thành công." >> "$GITHUB_STEP_SUMMARY"
+          if [[ -n "${STAGING_WEB_URL}" ]]; then
+            for attempt in $(seq 1 12); do
+              if curl -fsS --max-time 10 "${STAGING_WEB_URL}" > /dev/null; then
+                echo "Health check Web Staging (${STAGING_WEB_URL}): PASS (HTTP 200)." >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+              sleep 10
+            done
+            echo "::error::Health check Web Staging thất bại sau 120s (${STAGING_WEB_URL})."
+            exit 1
+          fi
+
+  deploy_web_production:
+    name: Triển khai Web Production (có phê duyệt)
+    needs: frontend
+    if: github.repository_owner == 'supportflow-ai' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.deploy_production
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+    steps:
+      - name: Kích hoạt Vercel Production Deploy Hook và kiểm tra health
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.VERCEL_PRODUCTION_DEPLOY_HOOK_URL }}
+          PRODUCTION_WEB_URL: ${{ vars.PRODUCTION_WEB_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${DEPLOY_HOOK_URL}" ]]; then
+            echo "::error::Thiếu secret VERCEL_PRODUCTION_DEPLOY_HOOK_URL trong Environment production."
+            exit 1
+          fi
+          curl -fsS -X POST "${DEPLOY_HOOK_URL}" > /dev/null
+          echo "Đã kích hoạt Vercel Production Deploy Hook sau khi phê duyệt (${GITHUB_ACTOR})." >> "$GITHUB_STEP_SUMMARY"
+          if [[ -n "${PRODUCTION_WEB_URL}" ]]; then
+            for attempt in $(seq 1 12); do
+              if curl -fsS --max-time 10 "${PRODUCTION_WEB_URL}" > /dev/null; then
+                echo "Health check Web Production (${PRODUCTION_WEB_URL}): PASS (HTTP 200)." >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+              sleep 10
+            done
+            echo "::error::Health check Web Production thất bại sau 120s (${PRODUCTION_WEB_URL}). Kiểm tra Vercel Dashboard để Promote bản ổn định trước đó."
+            exit 1
+          fi
