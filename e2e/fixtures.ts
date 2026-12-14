@@ -34,6 +34,12 @@ interface ApiFixture {
   triageAnalyzeStatus: number;
   /** Bodies of triage writes, in order: `METHOD path` + the JSON sent (none for ai-analyze). */
   triageWrites: { key: string; body: unknown }[];
+  /** What `GET /api/users?role=` returns per role; a role change moves the user between these lists. */
+  directory: Record<'Requester' | 'Agent' | 'Admin', { userId: string; fullName: string | null }[]>;
+  /** Status of `PUT /api/users/{id}/roles`; anything but 200 is returned as an error and changes nothing. */
+  roleWriteStatus: number;
+  /** Role changes in order: `METHOD path` + the JSON sent. */
+  roleWrites: { key: string; body: unknown }[];
 }
 
 export const test = base.extend<{ api: ApiFixture }>({
@@ -43,6 +49,7 @@ export const test = base.extend<{ api: ApiFixture }>({
       confirmedPayloads: [], attachments: [], articles: [], articleWrites: [], supportTeams: [], supportTeamWrites: [],
       triage: { decisionStatus: 'Pending', isStale: false, analysisId: '00000000-0000-0000-0000-0000000000c1' },
       triageDecisionStatus: 200, triageAnalyzeStatus: 200, triageWrites: [],
+      directory: { Requester: [], Agent: agentDirectory, Admin: [] }, roleWriteStatus: 200, roleWrites: [],
     };
     const unexpected: string[] = [];
     await page.route('**/api/**', async (route) => {
@@ -62,10 +69,11 @@ export const test = base.extend<{ api: ApiFixture }>({
         const pageSize = Number(url.searchParams.get('pageSize'));
         return route.fulfill({ json: { items: api.tickets.slice((pageNumber - 1) * pageSize, pageNumber * pageSize), page: pageNumber, pageSize, totalCount: api.tickets.length } });
       }
-      if (key === 'GET /api/users' && url.searchParams.get('role') === 'Agent') return route.fulfill({ json: agentDirectory });
-      if (key === 'GET /api/users' && url.searchParams.get('role') === 'Admin') return route.fulfill({ json: [] });
-      // The admin panel lists the Requester, Agent and Admin directories.
-      if (key === 'GET /api/users' && url.searchParams.get('role') === 'Requester') return route.fulfill({ json: [] });
+      // The admin panel lists the Requester, Agent and Admin directories; id and name only.
+      if (key === 'GET /api/users') {
+        const list = api.directory[url.searchParams.get('role') as keyof ApiFixture['directory']];
+        if (list) return route.fulfill({ json: list });
+      }
       if (key === 'GET /api/departments') return route.fulfill({ json: [] });
       if (key === 'GET /api/support-teams') return route.fulfill({ json: api.supportTeams });
       // Like backend CreateSupportTeamUseCase: Admin only, a code already in use is a 409.
@@ -79,6 +87,16 @@ export const test = base.extend<{ api: ApiFixture }>({
         return route.fulfill({ status: 201, json: created });
       }
       if (request.method() === 'PUT' && url.pathname.startsWith('/api/users/') && url.pathname.endsWith('/roles')) {
+        const body = request.postDataJSON() as { roles: ('Requester' | 'Agent' | 'Admin')[] };
+        api.roleWrites.push({ key, body });
+        if (api.roleWriteStatus !== 200) return route.fulfill({ status: api.roleWriteStatus, json: { error: 'role change refused' } });
+        // Like the backend: the user ends up with exactly the roles sent.
+        const userId = decodeURIComponent(url.pathname.split('/')[3] ?? '');
+        const known = Object.values(api.directory).flat().find((entry) => entry.userId === userId);
+        for (const role of Object.keys(api.directory) as (keyof ApiFixture['directory'])[]) {
+          api.directory[role] = api.directory[role].filter((entry) => entry.userId !== userId);
+          if (known && body.roles.includes(role)) api.directory[role].push(known);
+        }
         return route.fulfill({ json: { message: 'Cập nhật vai trò thành công.' } });
       }
       // Like SearchPublishedAsync at backend dev ced117c: Published only, ILIKE on title or content,
