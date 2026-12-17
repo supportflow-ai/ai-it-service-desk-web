@@ -28,7 +28,6 @@ const messages: Record<number, string> = {
   409: 'Dữ liệu có xung đột. Vui lòng tải lại trước khi thử lại.',
   // Sign-in, registration and password flows are rate limited per IP and per email.
   422: 'Dữ liệu không phù hợp với trạng thái hiện tại.',
-  503: 'Dịch vụ tạm thời chưa sẵn sàng. Vui lòng thử lại sau.',
   429: 'Bạn thao tác quá nhanh. Vui lòng đợi một lúc rồi thử lại.',
 };
 
