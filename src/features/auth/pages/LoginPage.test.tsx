@@ -41,7 +41,7 @@ it('asks the person to wait when the backend rate limits sign-in, without blamin
   server.use(http.post('http://localhost/api/auth/login', () => new HttpResponse(null, { status: 429, headers: { 'Retry-After': '30' } })));
   renderLogin();
   await signIn();
-  expect(await screen.findByText('Bạn thao tác quá nhanh. Vui lòng đợi một lúc rồi thử lại.')).toBeInTheDocument();
+  expect(await screen.findByText('Bạn thao tác quá nhanh. Thử lại sau 30 giây.')).toBeInTheDocument();
   expect(screen.queryByText(/Email hoặc mật khẩu không đúng/)).not.toBeInTheDocument();
 });
 
