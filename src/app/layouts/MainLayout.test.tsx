@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Fragment } from 'react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, expect, it } from 'vitest';
 import { createTestWrapper } from '../../../tests/render';
@@ -11,6 +11,10 @@ import { sessionStore } from '@/features/auth';
 import { ThemeModeProvider } from '../providers/ThemeModeProvider';
 import { ProtectedRoute } from '../router/ProtectedRoute';
 import { MainLayout } from './MainLayout';
+
+function BrokenPage(): never {
+  throw new Error('synthetic failure');
+}
 
 function LoginProbe() {
   const location = useLocation();
@@ -33,6 +37,9 @@ function renderWithin(path: string, roles: string[], themed: boolean) {
         <Route path="/login" element={<LoginProbe />} />
         <Route element={<ProtectedRoute />}>
           <Route element={<MainLayout />}>
+            <Route path="/" element={<p>home page</p>} />
+            <Route path="/broken" element={<BrokenPage />} />
+            <Route path="/draft" element={<><input aria-label="draft" /><Link to="?page=2">next</Link></>} />
             <Route path="/admin-panel" element={<p>admin page</p>} />
             <Route path="/agent-workspace" element={<p>queue page</p>} />
           </Route>
@@ -81,4 +88,22 @@ it('switches between light, dark and the system setting from the header', async 
   expect(await screen.findByRole('button', { name: 'Giao diện: Sáng' })).toBeInTheDocument();
   expect(document.documentElement.dataset.theme).toBe('light');
   delete document.documentElement.dataset.theme;
+});
+
+it('recovers from a failed page using the keyboard home link', async () => {
+  renderAt('/broken', ['Agent']);
+  await screen.findByText('Đã xảy ra lỗi hiển thị');
+  const home = screen.getByRole('link', { name: /SupportFlow/ });
+  await userEvent.tab();
+  expect(home).toHaveFocus();
+  await userEvent.keyboard('{Enter}');
+  expect(await screen.findByText('home page')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /SupportFlow/ })).toBe(home);
+});
+
+it('keeps form state on query-only navigation', async () => {
+  renderAt('/draft', ['Agent']);
+  await userEvent.type(await screen.findByLabelText('draft'), 'abc');
+  await userEvent.click(screen.getByRole('link', { name: 'next' }));
+  expect(screen.getByLabelText('draft')).toHaveValue('abc');
 });

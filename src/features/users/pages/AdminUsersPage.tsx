@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button, Card, Checkbox, Modal, Radio, Space, Table, Tag, Typography, message } from 'antd';
+import { Alert, Button, Card, Checkbox, Modal, Radio, Space, Table, Tag, Typography, App as AntApp } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useAdminUsers, useAssignRoles } from '../hooks/useUserDirectory';
 import type { Role } from '@/features/auth';
@@ -15,6 +15,7 @@ const ALL_ROLES: { label: string; value: Role }[] = [
 ];
 
 export function AdminUsersPage() {
+  const { message } = AntApp.useApp();
   const [roleFilter, setRoleFilter] = useState<'All' | Role>('All');
   const [selectedUser, setSelectedUser] = useState<UserTableRow | null>(null);
   const [selectedRoles, setSelectedRoles] = useState<Role[]>([]);

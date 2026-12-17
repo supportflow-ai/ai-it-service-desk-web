@@ -49,3 +49,20 @@ for (const viewport of viewports) {
     }
   });
 }
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test('mobile keyboard home link in ' + colorScheme, async ({ page, api }) => {
+    api.roles = ['Requester'];
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ colorScheme });
+    await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+    await page.goto('/knowledge');
+    const home = page.getByRole('link', { name: /SupportFlow/ });
+    await expect(home).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+    await page.keyboard.press('Tab');
+    await expect(home).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/');
+  });
+}

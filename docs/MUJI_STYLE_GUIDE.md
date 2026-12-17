@@ -1,3 +1,5 @@
+> Giao diện đang triển khai lấy màu từ [tokens.css](../src/app/styles/tokens.css). Biểu tượng chuyển nhóm dùng `--pr`, nền phụ dùng `--sf2` ở cả hai chế độ. Dùng App.useApp() cho thông báo theo theme. Logo là liên kết về trang chủ có thể kích hoạt bằng bàn phím.
+>
 > Bản thiết kế lịch sử. Giao diện hiện dùng palette xanh trong src/app/styles/tokens.css. Ưu tiên token đang triển khai khi sửa giao diện.
 
 # HỆ THỐNG THIẾT KẾ MUJI SHOJI GLASS (TỐI GIẢN · KÍNH MỜ · 2 CHẾ ĐỘ SÁNG / TỐI)
