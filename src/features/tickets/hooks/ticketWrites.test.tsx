@@ -8,7 +8,7 @@ import { sessionStore } from '@/features/auth';
 import { defaultAgentQueueFilters } from '../model/queue/agentQueue';
 import { TicketStatus } from '../model/ticket.types';
 import { useAgentQueue, useTicket, useTicketTimeline, useTickets } from './useTicketQueries';
-import { useAddComment } from './useTicketComments';
+import { useAddComment, useAddInternalNote } from './useTicketComments';
 import { useClaimTicket } from './useTicketLifecycle';
 
 const reads = { detail: 0, timeline: 0, mine: 0, queue: 0 };
@@ -34,6 +34,7 @@ function renderWorkspaceReads() {
     mine: useTickets(1, 10),
     queue: useAgentQueue(defaultAgentQueueFilters),
     claim: useClaimTicket(ticketA.id),
+    note: useAddInternalNote(ticketA.id),
     comment: useAddComment(ticketA.id),
   }), { wrapper: Wrapper });
   return hook;
@@ -57,12 +58,36 @@ it('refreshes the ticket, its activity and every list after a status change', as
   expect(reads).toEqual({ detail: 2, timeline: 2, mine: 2, queue: 2 });
 });
 
-it('refreshes only the conversation after a comment', async () => {
-  server.use(http.post(`http://localhost/api/tickets/${ticketA.id}/comments`, () => HttpResponse.json(timelineItemA, { status: 201 })));
+it('refreshes status, revision, SLA and active lists after public feedback', async () => {
+  let replied = false;
+  server.use(
+    http.get(`http://localhost/api/tickets/${ticketA.id}`, () => {
+      reads.detail++;
+      return HttpResponse.json({ ...ticketA, status: replied ? TicketStatus.InProgress : TicketStatus.PendingUser,
+        revision: replied ? 2 : 1,
+        sla: { isApplicable: true, evaluatedAt: ticketA.createdAt, overallStatus: replied ? 'OnTrack' : 'AtRisk' } });
+    }),
+    http.post(`http://localhost/api/tickets/${ticketA.id}/comments`, () => {
+      replied = true;
+      return HttpResponse.json(timelineItemA, { status: 201 });
+    }),
+  );
   const hook = renderWorkspaceReads();
   await settled(hook);
-
+  expect(hook.result.current.detail.data?.status).toBe(TicketStatus.PendingUser);
   await act(async () => { await hook.result.current.comment.mutateAsync({ ticketId: ticketA.id, content: 'Xin chào' }); });
+  await waitFor(() => expect(hook.result.current.detail.data).toMatchObject({
+    status: TicketStatus.InProgress, revision: 2, sla: { overallStatus: 'OnTrack' },
+  }));
+  expect(reads).toEqual({ detail: 2, timeline: 2, mine: 2, queue: 2 });
+});
+
+it('refreshes only the conversation after an internal note', async () => {
+  server.use(http.post(`http://localhost/api/tickets/${ticketA.id}/internal-notes`, () =>
+    HttpResponse.json({ ...timelineItemA, isInternal: true }, { status: 201 })));
+  const hook = renderWorkspaceReads();
+  await settled(hook);
+  await act(async () => { await hook.result.current.note.mutateAsync({ ticketId: ticketA.id, content: 'Nội bộ' }); });
   await settled(hook);
   expect(reads).toEqual({ detail: 1, timeline: 2, mine: 1, queue: 1 });
 });

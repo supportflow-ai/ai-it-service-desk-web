@@ -448,7 +448,7 @@ Writes to an existing ticket go through `useTicketWrite` (never retried, mutatio
 is pending, every status and assignment control for it is disabled; a 404 reloads the ticket so
 the workspace shows not-found instead of stale data) and invalidate per `ticketInvalidation` in
 `api/ticketQueries.ts`: a status or assignment change refreshes the ticket, its timeline, the
-requester list and the agent queue; a comment or internal note refreshes only the timeline;
+requester list and the agent queue; public feedback refreshes these same reads because it can resume a pending ticket and change SLA data. An internal note refreshes only the timeline;
 a confirmed upload refreshes only the attachment list; a new ticket refreshes the two lists.
 A 403/404 on a ticket, timeline or attachment read hides the cached copy on both the requester
 detail page and the agent workspace.
