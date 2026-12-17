@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, expect, it } from 'vitest';
 import { server } from '../../../../tests/mocks/server';
-import { ticketA, timelineItemA, user } from '../../../../tests/fixtures';
+import { ticketA, ticketB, timelineItemA, user } from '../../../../tests/fixtures';
 import { createTestWrapper } from '../../../../tests/render';
 import { sessionStore } from '@/features/auth';
 import { defaultAgentQueueFilters } from '../model/queue/agentQueue';
@@ -75,7 +75,7 @@ it('refreshes status, revision, SLA and active lists after public feedback', asy
   const hook = renderWorkspaceReads();
   await settled(hook);
   expect(hook.result.current.detail.data?.status).toBe(TicketStatus.PendingUser);
-  await act(async () => { await hook.result.current.comment.mutateAsync({ ticketId: ticketA.id, content: 'Xin chào' }); });
+  await act(async () => { await hook.result.current.comment.mutateAsync({ content: 'Xin chào' }); });
   await waitFor(() => expect(hook.result.current.detail.data).toMatchObject({
     status: TicketStatus.InProgress, revision: 2, sla: { overallStatus: 'OnTrack' },
   }));
@@ -87,7 +87,7 @@ it('refreshes only the conversation after an internal note', async () => {
     HttpResponse.json({ ...timelineItemA, isInternal: true }, { status: 201 })));
   const hook = renderWorkspaceReads();
   await settled(hook);
-  await act(async () => { await hook.result.current.note.mutateAsync({ ticketId: ticketA.id, content: 'Nội bộ' }); });
+  await act(async () => { await hook.result.current.note.mutateAsync({ content: 'Nội bộ' }); });
   await settled(hook);
   expect(reads).toEqual({ detail: 1, timeline: 2, mine: 1, queue: 1 });
 });
@@ -101,4 +101,24 @@ it('refreshes nothing and sends the write once when it fails', async () => {
   await act(async () => { await expect(hook.result.current.claim.mutateAsync(ticketA.revision)).rejects.toMatchObject({ status: 500 }); });
   expect(claims).toBe(1);
   expect(reads).toEqual({ detail: 1, timeline: 1, mine: 1, queue: 1 });
+});
+
+it('uses the current route for both the note and timeline refresh', async () => {
+  let newReads = 0;
+  server.use(
+    http.get(`http://localhost/api/tickets/${ticketB.id}/timeline`, () => {
+      newReads++;
+      return HttpResponse.json([]);
+    }),
+    http.post(`http://localhost/api/tickets/${ticketB.id}/internal-notes`, () => HttpResponse.json(timelineItemA, { status: 201 })),
+  );
+  const { Wrapper } = createTestWrapper();
+  const hook = renderHook((id: string) => ({
+    old: useTicketTimeline(ticketA.id), current: useTicketTimeline(ticketB.id), note: useAddInternalNote(id),
+  }), { wrapper: Wrapper, initialProps: ticketA.id });
+  await waitFor(() => expect(hook.result.current.old.isSuccess && hook.result.current.current.isSuccess).toBe(true));
+  hook.rerender(ticketB.id);
+  await act(async () => { await hook.result.current.note.mutateAsync({ content: 'Ghi chú' }); });
+  expect(newReads).toBe(2);
+  expect(reads.timeline).toBe(1);
 });

@@ -59,7 +59,7 @@ export function TicketCommentComposer({ ticketId, status, view }: TicketCommentC
   const handleSubmit = () => {
     if (!canSendComment(content) || isPending) return;
     // Input is kept on failure so the user can retry without retyping.
-    activeMutation.mutate({ ticketId, content: content.trim() }, { onSuccess: () => setContent('') });
+    activeMutation.mutate({ content: content.trim() }, { onSuccess: () => setContent('') });
   };
 
   if (!allowPublic && !allowInternal) {

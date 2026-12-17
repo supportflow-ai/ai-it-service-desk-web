@@ -7,14 +7,14 @@ export const ticketCommentApi = {
     const response = await apiClient.get<unknown>(`/tickets/${encodeURIComponent(ticketId)}/timeline`, { signal });
     return readTimeline(response.data);
   },
-  async addComment(payload: AddCommentPayload) {
-    const response = await apiClient.post<unknown>(`/tickets/${encodeURIComponent(payload.ticketId)}/comments`, {
+  async addComment(ticketId: string, payload: AddCommentPayload) {
+    const response = await apiClient.post<unknown>(`/tickets/${encodeURIComponent(ticketId)}/comments`, {
       content: payload.content,
     });
     return readTimelineItem(response.data);
   },
-  async addInternalNote(payload: AddInternalNotePayload) {
-    const response = await apiClient.post<unknown>(`/tickets/${encodeURIComponent(payload.ticketId)}/internal-notes`, {
+  async addInternalNote(ticketId: string, payload: AddInternalNotePayload) {
+    const response = await apiClient.post<unknown>(`/tickets/${encodeURIComponent(ticketId)}/internal-notes`, {
       content: payload.content,
     });
     return readTimelineItem(response.data);

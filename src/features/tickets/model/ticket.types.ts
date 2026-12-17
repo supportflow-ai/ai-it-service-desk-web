@@ -165,12 +165,10 @@ export interface TimelineItemDto {
 }
 
 export interface AddCommentPayload {
-  ticketId: string;
   content: string;
 }
 
 export interface AddInternalNotePayload {
-  ticketId: string;
   content: string;
 }
 

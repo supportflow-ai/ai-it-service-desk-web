@@ -501,3 +501,13 @@ Phiếu dùng mã danh mục dạng chuỗi và thời gian tạo theo ISO 8601.
 
 ApiErrorFilter, giới hạn tần suất, lỗi trạng thái Knowledge và trang lỗi HTTP cung cấp status, code dạng http_409, title và traceId theo yêu cầu. Trường error cũ vẫn được giữ khi có. Các API cũ có thể trả errors dạng danh sách hoặc theo tên trường, hoặc trả nội dung rỗng.
 Frontend dùng thông báo theo mã HTTP, không hiển thị trực tiếp title hay exception. Retry-After có thể là số giây hoặc ngày HTTP. Khi có thời hạn hợp lệ, frontend báo thời gian chờ và không tự thử lại truy vấn. Mutation không tự thử lại theo chính sách React Query.
+
+## Nguồn dữ liệu khi ghi phiếu
+
+Hook giữ ticketId trong đường dẫn. Form sửa giữ revision khi mở, kể cả khi bộ nhớ đệm được làm mới.
+
+| Thao tác | Vị trí expectedRevision |
+|---|---|
+| update, assign, pending, transfer | JSON body |
+| claim, unassign, resolve, resume, close, reopen, cancel | Query string |
+| comments, internal-notes | Không dùng revision |
