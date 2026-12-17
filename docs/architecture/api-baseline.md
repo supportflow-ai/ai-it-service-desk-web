@@ -511,3 +511,8 @@ Hook giữ ticketId trong đường dẫn. Form sửa giữ revision khi mở, k
 | update, assign, pending, transfer | JSON body |
 | claim, unassign, resolve, resume, close, reopen, cancel | Query string |
 | comments, internal-notes | Không dùng revision |
+
+## Vòng đời phân tích AI
+
+App truyền phiên cho form gợi ý. Khóa truy vấn nháp chỉ giữ phiên, mã form và lần sửa, không chứa tiêu đề hoặc mô tả. Kết quả mới trong 10 giây và được thu hồi khi không còn nơi sử dụng. Đổi phiên tạo lại panel. Điều kiện phân loại nháp vẫn cho phép nội dung ngắn hơn yêu cầu tạo phiếu.
+Phân tích phiếu gắn với phiên, mã phiếu và revision. Sửa tiêu đề, mô tả hoặc danh mục làm tăng revision và yêu cầu đọc lại trạng thái từ API. Các thay đổi khác tăng revision cũng có thể phát sinh lần đọc này.

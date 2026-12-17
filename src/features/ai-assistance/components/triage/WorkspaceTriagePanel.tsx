@@ -29,8 +29,8 @@ export function WorkspaceTriagePanel({
   isCurrentSession,
   enabled = false,
 }: WorkspaceTriagePanelProps) {
-  const { data, isLoading, error, refetch, reanalyze, isReanalyzing, reanalyzeError } = useTicketAIAnalysis(ticketId, enabled, sessionVersion, isCurrentSession);
-  const decision = useTriageDecision(ticketId, onTicketChanged, sessionVersion, isCurrentSession);
+  const { data, isLoading, error, refetch, reanalyze, isReanalyzing, reanalyzeError } = useTicketAIAnalysis(ticketId, enabled, sessionVersion, isCurrentSession, ticketRevision);
+  const decision = useTriageDecision(ticketId, onTicketChanged, sessionVersion, isCurrentSession, ticketRevision);
 
   if (!enabled) {
     return <AgentReviewPanel key={ticketId} result={null} ticketRevision={null} />;
