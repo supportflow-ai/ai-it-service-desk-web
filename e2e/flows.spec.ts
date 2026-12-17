@@ -316,3 +316,20 @@ test.describe('agent AI triage panel', () => {
     expect(api.triageWrites).toEqual([{ key: `POST /api/tickets/${ticketA.id}/ai-analyze`, body: null }]);
   });
 });
+
+test('admin-panel keeps a multi-role account unchanged on conflict', async ({ page, api }) => {
+  api.roles = ['Admin'];
+  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  const writes: unknown[] = [];
+  await page.route('**/api/users/*/roles', async (route) => {
+    writes.push(route.request().postDataJSON());
+    await route.fulfill({ status: 409, json: { error: 'Conflict' } });
+  });
+  await page.goto('/admin-panel');
+  await page.getByRole('button', { name: 'Phân quyền', exact: true }).click();
+  await expect(page.getByRole('checkbox', { name: /Requester/ })).toBeChecked();
+  await page.getByRole('checkbox', { name: /Admin/ }).check();
+  await page.getByRole('button', { name: 'Lưu vai trò' }).click();
+  await expect(page.getByText(/Quyền đã thay đổi/)).toBeVisible();
+  expect(writes).toEqual([{ roles: ['Requester', 'Agent', 'Admin'], expectedVersion: 'v1' }]);
+});

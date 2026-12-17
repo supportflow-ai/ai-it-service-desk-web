@@ -482,3 +482,9 @@ Snapshot OpenAPI và kiểu sinh đã đối chiếu với backend `Refactor-2`,
 Panel AI tại `WorkspaceAiPanels` vẫn tắt. Adapter và component cũ đang theo quyết định từng suggestion và các route dự kiến `/ai-analysis`, `/ai/suggestions/...`; chúng **chưa tương thích** với quyết định toàn analysis của backend. Đồng bộ snapshot không xác nhận UI đã nối đầu cuối. G7-02 cần thay adapter/luồng duyệt bằng ba route backend thực tế (`/triage`, `/ai-analyze`, `/triage/decision`), kiểm tra runtime, revision, quyền và lỗi trước khi bật capability. Không thay đổi thiết kế LandingPage hay thiết lập test đang dở của người dùng trong đợt này.
 
 Đợt đồng bộ cũng sửa metadata nullable/allOf của tham chiếu OpenAPI và bộ sinh kiểu: `sla` có thể là null đúng với API. Fixture typecheck hiện có được giữ nguyên. Các thay đổi này mô tả đúng dữ liệu đang có, không thêm thao tác nghiệp vụ.
+
+## C01 — Quản trị vai trò
+
+Chỉ Admin dùng `GET /api/admin/users?page=1&pageSize=20` (tối đa 100). Bộ lọc `role` tùy chọn không làm mất các vai trò khác của tài khoản. Mỗi dòng có userId, fullName, roles và version. Danh bạ `GET /api/users` chỉ dùng để tra cứu Agent hoặc Admin.
+
+`PUT /api/users/{id}/roles` nhận toàn bộ roles và expectedVersion từ lúc mở form. Thiếu version trả 400, phiên bản cũ trả 409, phải tải lại trước khi sửa. Không ghi khi quyền không đổi. Nâng cấp hai phía cùng đợt, tạm đóng chỉnh sửa khi client chưa tương thích.

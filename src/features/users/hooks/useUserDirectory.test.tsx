@@ -34,7 +34,7 @@ it('refreshes both assignment and administration directories after a role change
     expect(result.current.admins.data).toEqual([]);
   });
   await act(async () => {
-    await result.current.assign.mutateAsync({ userId: agent.userId, payload: { roles: ['Admin'] } });
+    await result.current.assign.mutateAsync({ userId: agent.userId, payload: { roles: ['Admin'], expectedVersion: 'v1' } });
   });
   await waitFor(() => {
     expect(result.current.agents.data).toEqual([]);

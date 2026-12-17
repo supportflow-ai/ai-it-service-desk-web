@@ -13,6 +13,20 @@ export type AddTeamMemberRequest = {
   "isLead"?: boolean;
 };
 
+export type AdminUserPage = {
+  "items"?: Array<AdminUserRow> | null;
+  "page"?: number;
+  "pageSize"?: number;
+  "totalCount"?: number;
+};
+
+export type AdminUserRow = {
+  "userId"?: string | null;
+  "fullName"?: string | null;
+  "roles"?: Array<string> | null;
+  "version"?: string | null;
+};
+
 export type AgentTriageView = {
   "outcome": (TriageOutcome);
   "suggestedCategory"?: (TicketCategory) | null;
@@ -94,6 +108,7 @@ export type ArticleVersionDto = {
 
 export type AssignRolesRequest = {
   "roles"?: Array<string> | null;
+  "expectedVersion"?: string | null;
 };
 
 export type AssignTicketRequest = {
