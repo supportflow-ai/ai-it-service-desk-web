@@ -47,7 +47,7 @@ Phiếu ngoài phạm vi thao tác trả `404`. Luồng xác nhận đội nhậ
 
 ### Nhãn Category cần đối chiếu trong pilot
 
-`ACC` trong Domain bao gồm tài khoản và quyền số. `ACCESS` dùng cho truy cập vật lý, còn Web hiện hiển thị “Cấp quyền truy cập”. Kiểm ca quên mật khẩu, xin quyền thư mục số, cấp thẻ ra vào và lỗi hạ tầng trước khi chốt nhãn giao diện và ánh xạ đội tại `TEAM-03`. [Nhãn hiện hành trên Web](../../src/features/tickets/model/ticketCategories.ts) · [Danh mục Domain trong bộ checkout liên kho](https://github.com/supportflow-ai/ai-it-service-desk/blob/docs/dong-bo-tai-lieu-2026-11-21/src/backend/Modules/Ticketing/Domain/TicketCategories.cs)
+Theo GetTicketCategoriesUseCase, `ACC` là tài khoản và đăng nhập, `ACCESS` là quyền truy cập thư mục và tài nguyên chia sẻ. Giữ nguyên mã lưu trữ và thứ tự enum AI.
 
 Trong bộ checkout liên kho, xem [ma trận quyền Backend](https://github.com/supportflow-ai/ai-it-service-desk/blob/docs/dong-bo-tai-lieu-2026-11-21/docs/architecture/rbac-permission-matrix.md) và [phương án SupportTeam](https://github.com/supportflow-ai/ai-it-service-desk/blob/docs/dong-bo-tai-lieu-2026-11-21/docs/adr/ADR-016-support-team-routing-and-agent-scope.md#phương-án-supportteam-đã-chốt). Các tài liệu trên GitHub theo mốc hợp nhất của [kho Backend](https://github.com/supportflow-ai/ai-it-service-desk/tree/main/docs).
 

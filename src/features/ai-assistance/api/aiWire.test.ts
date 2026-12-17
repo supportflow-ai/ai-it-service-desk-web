@@ -13,3 +13,8 @@ it('decodes every serialized AI outcome, confidence band and action', () => {
     expect(readTriageDecisionResult({ ticketId: '1', appliedToTicket: false, decision }).decision).toBe(name);
   }
 });
+
+it('reads the folder access suggestion separately from login', () => {
+  expect(readRequesterTriage({ outcome: 0, suggestedCategory: 7 }).suggestedCategory).toBe('ACCESS');
+  expect(readRequesterTriage({ outcome: 0, suggestedCategory: 0 }).suggestedCategory).toBe('ACC');
+});
