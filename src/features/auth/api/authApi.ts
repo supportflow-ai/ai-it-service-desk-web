@@ -1,4 +1,4 @@
-import { apiClient, configureApiClient } from '@/shared/api/apiClient';
+import { apiClient } from '@/shared/api/apiClient';
 import { AppError, normalizeError } from '@/shared/api/httpError';
 import { readMessageResult } from '@/shared/api/messageResult';
 import { isRecord } from '@/shared/lib/guards';
@@ -67,17 +67,15 @@ export const authApi = {
   },
 };
 
-configureApiClient({
-  refreshAccessToken: async (refreshToken: string) => {
-    try {
-      const response = await authApi.refresh({ refreshToken });
-      return { token: response.token, refreshToken: response.refreshToken };
-    } catch (error) {
-      const status = normalizeError(error).status;
-      if (status === 400 || status === 401 || status === 403) {
-        return null;
-      }
-      throw error;
+export async function refreshAccessToken(refreshToken: string) {
+  try {
+    const response = await authApi.refresh({ refreshToken });
+    return { token: response.token, refreshToken: response.refreshToken };
+  } catch (error) {
+    const status = normalizeError(error).status;
+    if (status === 400 || status === 401 || status === 403) {
+      return null;
     }
-  },
-});
+    throw error;
+  }
+}

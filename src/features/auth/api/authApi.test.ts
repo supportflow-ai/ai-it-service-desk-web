@@ -76,6 +76,7 @@ it('403 preserves the current session while current-session 401 without refresh 
 
 it('silent-refreshes token on 401 when refreshToken is present, and retries request', async () => {
   sessionStore.setTokens('expired-access', 'valid-refresh');
+  const version = sessionStore.getSnapshot().version;
   let attempts = 0;
   server.use(
     http.get('http://localhost/api/private-data', ({ request }) => {
@@ -99,6 +100,7 @@ it('silent-refreshes token on 401 when refreshToken is present, and retries requ
   const response = await apiClient.get<{ ok: boolean; data: string }>('/private-data');
   expect(response.data).toEqual({ ok: true, data: 'retried-success' });
   expect(attempts).toBe(2);
+  expect(sessionStore.getSnapshot().version).toBe(version);
   expect(sessionStore.getSnapshot().token).toBe('new-access-token');
   expect(sessionStore.getSnapshot().refreshToken).toBe('next-refresh');
 });

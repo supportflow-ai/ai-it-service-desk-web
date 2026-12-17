@@ -66,21 +66,10 @@ function renewSession(rejectedToken: string): Promise<string | null> {
 
 export const apiClient = axios.create({ headers: { 'Content-Type': 'application/json' }, timeout: 30_000 });
 
-/** Called by App bootstrap, features, or by an isolated test, before requests are made. */
-export function configureApiClient(options: Partial<ApiConfiguration>) {
-  configuration = {
-    baseURL: options.baseURL ?? configuration?.baseURL ?? '',
-    getAccessToken: options.getAccessToken ?? configuration?.getAccessToken ?? (() => null),
-    getRefreshToken: options.getRefreshToken ?? configuration?.getRefreshToken,
-    getSessionVersion: options.getSessionVersion ?? configuration?.getSessionVersion ?? (() => 0),
-    onUnauthorized: options.onUnauthorized ?? configuration?.onUnauthorized ?? (() => {}),
-    onTokenRefreshed: options.onTokenRefreshed ?? configuration?.onTokenRefreshed,
-    refreshAccessToken: options.refreshAccessToken ?? configuration?.refreshAccessToken,
-    syncSession: options.syncSession ?? configuration?.syncSession,
-  };
-  if (options.baseURL) {
-    apiClient.defaults.baseURL = options.baseURL;
-  }
+/** Replace the complete configuration so isolated clients never inherit stale callbacks. */
+export function configureApiClient(options: ApiConfiguration) {
+  configuration = options;
+  apiClient.defaults.baseURL = options.baseURL;
 }
 
 apiClient.interceptors.request.use((request) => {

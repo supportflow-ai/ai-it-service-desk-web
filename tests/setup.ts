@@ -3,7 +3,7 @@ import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
 import { server } from './mocks/server';
 import { sessionStore } from '@/features/auth';
-import { configureApiClient } from '@/shared/api/apiClient';
+import { configureSessionClient } from '@/app/configureSessionClient';
 
 // Node 22+ introduces an experimental global `localStorage` getter that returns undefined without --localstorage-file.
 // Ensure a standard Storage implementation is available globally and on window.
@@ -43,15 +43,7 @@ beforeAll(() => {
 });
 beforeEach(() => {
   sessionStore.clear();
-  configureApiClient({
-    baseURL: 'http://localhost/api',
-    getAccessToken: () => sessionStore.getSnapshot().token,
-    getRefreshToken: () => sessionStore.getSnapshot().refreshToken,
-    getSessionVersion: () => sessionStore.getSnapshot().version,
-    onUnauthorized: sessionStore.expire,
-    onTokenRefreshed: (token, refreshToken) => sessionStore.setTokens(token, refreshToken),
-    syncSession: sessionStore.syncFromStorage,
-  });
+  configureSessionClient('http://localhost/api');
 });
 afterEach(() => { cleanup(); server.resetHandlers(); localStorage.clear(); });
 afterAll(() => server.close());

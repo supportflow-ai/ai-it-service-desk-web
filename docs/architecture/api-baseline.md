@@ -53,7 +53,9 @@ Trong bộ checkout liên kho, xem [ma trận quyền Backend](https://github.co
 
 ## Đối chiếu ngày 2026-11-13
 
-Snapshot OpenAPI trong `tests/contracts/` đang ghim backend `0f189b5e2befd214f8cf50ce330e6f13e0380c64` (sha256 `3884d37d…`, khớp với tệp `backend-openapi.json`). Baseline Backend `dev@07ce07a` ở mốc 13/11 có hash `c60fa717…`, giữ nguyên tại `dev@3640c33` khi đối chiếu ngày 21/11/2026. Không có đường dẫn hay schema mới, nhưng sáu thao tác đã đổi chi tiết phản hồi hoặc ràng buộc: `POST /api/auth/register`, `/api/auth/login`, `/api/auth/refresh`, `/api/auth/forgot-password`, `/api/auth/reset-password` và `POST /api/tickets/{id}/attachments/confirm`. Các thay đổi đến từ hai commit backend chạm baseline sau mốc ghim: `bb1577c` (Identity) và `dcd104e` (PR #65, hạn mức tệp đính kèm và lock timeout). **Chưa đồng bộ vào snapshot**; cần cập nhật có phối hợp theo mục 22 của [AGENTS.md](../../AGENTS.md) trước khi nghiệm thu với backend `dev`.
+Snapshot hiện hành và mã SHA-256 được ghi tại [backend-source.json](../../tests/contracts/backend-source.json). Dùng npm run contract:check và đối chiếu với bản OpenAPI ở commit đã ghim.
+
+Ứng dụng và Vitest đều cấu hình HTTP bằng configureSessionClient trước khi gửi yêu cầu. Import authApi không thay đổi cấu hình. Đăng nhập tạo phiên mới qua setTokens. Khi refresh thành công, rotateTokens giữ nguyên phiên để dữ liệu đang hiển thị vẫn thuộc đúng người dùng.
 
 ## Khoảng lệch contract: SLA (TC-232, đối chiếu ngày 2026-11-20)
 
