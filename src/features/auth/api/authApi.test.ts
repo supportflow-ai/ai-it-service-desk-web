@@ -106,11 +106,13 @@ it('silent-refreshes token on 401 when refreshToken is present, and retries requ
 });
 
 it('reuses tokens another tab already renewed instead of sending the rotated refresh token again', async () => {
-  sessionStore.setTokens('expired-access', 'used-refresh');
+  const subject = btoa(JSON.stringify({ sub: user.userId }));
+  const rotated = 'header.' + subject + '.new';
+  sessionStore.setTokens('header.' + subject + '.old', 'used-refresh');
   let refreshes = 0;
   server.use(
     http.get('http://localhost/api/private-data', ({ request }) => (
-      request.headers.get('authorization') === 'Bearer other-tab-access'
+      request.headers.get('authorization') === 'Bearer ' + rotated
         ? HttpResponse.json({ ok: true })
         : new HttpResponse(null, { status: 401 })
     )),
@@ -120,13 +122,13 @@ it('reuses tokens another tab already renewed instead of sending the rotated ref
     }),
   );
   // Another tab rotated the tokens; its storage event has not reached this tab yet.
-  localStorage.setItem('token', 'other-tab-access');
+  localStorage.setItem('token', rotated);
   localStorage.setItem('refreshToken', 'other-tab-refresh');
 
   const response = await apiClient.get<{ ok: boolean }>('/private-data');
   expect(response.data).toEqual({ ok: true });
   expect(refreshes).toBe(0);
-  expect(sessionStore.getSnapshot()).toMatchObject({ token: 'other-tab-access', refreshToken: 'other-tab-refresh' });
+  expect(sessionStore.getSnapshot()).toMatchObject({ token: rotated, refreshToken: 'other-tab-refresh' });
 });
 
 it('refreshes once for requests rejected together, and not again for one that was sent with the old token', async () => {
@@ -201,4 +203,23 @@ it('does not report OTP delivery when the reset queue returns 503', async () => 
     message: 'Máy chủ chưa thể xử lý yêu cầu. Vui lòng thử lại.',
   });
   expect(attempts).toBe(1);
+});
+
+it.each(['logout', 'switch'])('discards a refresh arriving after %s', async (action) => {
+  sessionStore.setTokens('old', 'old-refresh');
+  let attempts = 0;
+  server.use(
+    http.get('http://localhost/api/private-data', () => {
+      attempts++;
+      return new HttpResponse(null, { status: 401 });
+    }),
+    http.post('http://localhost/api/auth/refresh', () => {
+      if (action === 'logout') sessionStore.clear();
+      else sessionStore.setTokens('other', 'other-refresh');
+      return HttpResponse.json({ token: 'stale', refreshToken: 'rotated', user });
+    }),
+  );
+  await expect(apiClient.get('/private-data')).rejects.toMatchObject({ status: 401 });
+  expect(attempts).toBe(1);
+  expect(sessionStore.getSnapshot().token).toBe(action === 'logout' ? null : 'other');
 });
