@@ -255,6 +255,18 @@ export const test = base.extend<{ api: ApiFixture }>({
         statusTicket.revision += 1;
         return route.fulfill({ json: { ...statusTicket, allowedActions: allowedActionsFor(api.roles, user.userId, statusTicket) } });
       }
+      // Like ResolveTicket/UpdateTicket: a stale revision is a 409; resolve moves to Resolved (4), update rewrites the content. Both bump the revision.
+      const writeTicket = api.tickets.find((ticket) => key === `POST /api/tickets/${ticket.id}/resolve` || key === `POST /api/tickets/${ticket.id}/update`);
+      if (writeTicket) {
+        const resolving = key.endsWith('/resolve');
+        const body = resolving ? { expectedRevision: Number(url.searchParams.get('expectedRevision')) } : request.postDataJSON() as { title: string; categoryId: string; description: string; expectedRevision: number };
+        api.statusWrites.push({ key, body });
+        if (body.expectedRevision !== writeTicket.revision) return route.fulfill({ status: 409, json: { error: 'stale' } });
+        if (resolving) writeTicket.status = 4;
+        else { const edit = body as { title: string; categoryId: string; description: string }; Object.assign(writeTicket, { title: edit.title, categoryId: edit.categoryId, description: edit.description }); }
+        writeTicket.revision += 1;
+        return route.fulfill({ json: { ...writeTicket, allowedActions: allowedActionsFor(api.roles, user.userId, writeTicket) } });
+      }
       unexpected.push(key);
       return route.fulfill({ status: 501 });
     });

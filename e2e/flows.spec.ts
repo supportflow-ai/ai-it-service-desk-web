@@ -231,6 +231,54 @@ test('the ticket workspace shows both SLA clocks from the backend evaluation', a
   await expect(page.getByText('Đã vi phạm').first()).toBeVisible();
 });
 
+const agentTicket = () => ({ ...ticketA, status: 2, assignedToId: '00000000-0000-0000-0000-000000000001' });
+
+test('an agent resolves a ticket after confirming, sending the revision on screen', async ({ page, api }) => {
+  api.roles = ['Agent'];
+  api.tickets = [agentTicket()];
+  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.goto(`/agent-workspace/tickets/${ticketA.id}`);
+  await page.getByRole('button', { name: /Giải quyết/ }).click();
+  expect(api.statusWrites).toEqual([]);
+  await page.getByRole('button', { name: 'Xác nhận giải quyết' }).click();
+  await expect(page.getByRole('button', { name: 'Xác nhận giải quyết' })).toHaveCount(0);
+  expect(api.statusWrites).toEqual([{ key: `POST /api/tickets/${ticketA.id}/resolve`, body: { expectedRevision: 7 } }]);
+  await expect(page.getByRole('button', { name: /Tạm dừng/ })).toHaveCount(0);
+});
+
+test('a resolve refused with 409 says the ticket changed and offers a reload', async ({ page, api }) => {
+  api.roles = ['Agent'];
+  api.tickets = [agentTicket()];
+  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.goto(`/agent-workspace/tickets/${ticketA.id}`);
+  await expect(page.getByRole('button', { name: /Giải quyết/ })).toBeVisible();
+  const changed = api.tickets[0];
+  if (changed) changed.revision += 1;
+  await page.getByRole('button', { name: /Giải quyết/ }).click();
+  await page.getByRole('button', { name: 'Xác nhận giải quyết' }).click();
+  await expect(page.getByText(/vừa được người khác cập nhật/)).toBeVisible();
+  await page.getByRole('button', { name: 'Tải lại' }).click();
+  await expect(page.getByText(/vừa được người khác cập nhật/)).toHaveCount(0);
+  await page.getByRole('button', { name: /Giải quyết/ }).click();
+  await page.getByRole('button', { name: 'Xác nhận giải quyết' }).click();
+  await expect.poll(() => api.statusWrites.length).toBe(2);
+  expect(api.statusWrites.map((write) => (write.body as { expectedRevision: number }).expectedRevision)).toEqual([7, 8]);
+});
+
+test('the owner edits a submitted ticket and the update carries the new content and the revision', async ({ page, api }) => {
+  api.roles = ['Requester'];
+  api.tickets = [{ ...ticketA, requesterId: '00000000-0000-0000-0000-000000000001' }];
+  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.goto(`/requester-dashboard/tickets/${ticketA.id}`);
+  await page.getByRole('button', { name: /Sửa/ }).click();
+  await page.getByLabel(/Tiêu đề yêu cầu/).fill('Ticket A đã sửa');
+  await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await expect(page.getByRole('button', { name: 'Lưu thay đổi' })).toHaveCount(0);
+  expect(api.statusWrites).toHaveLength(1);
+  expect(api.statusWrites[0]).toMatchObject({ key: `POST /api/tickets/${ticketA.id}/update`, body: { title: 'Ticket A đã sửa', categoryId: 'NET', expectedRevision: 7 } });
+  await expect(page.getByRole('heading', { name: 'Ticket A đã sửa' })).toBeVisible();
+});
+
 const triagePath = `/agent-workspace/tickets/${ticketA.id}`;
 const decisionKey = `POST /api/tickets/${ticketA.id}/triage/decision`;
 
