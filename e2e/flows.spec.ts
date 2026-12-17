@@ -221,6 +221,43 @@ test('the agent queue shows each ticket SLA and asks the backend for the chosen 
   expect(api.requests.some((request) => request.startsWith('GET /api/tickets/queue') && request.includes('slaStatus=Breached'))).toBe(true);
 });
 
+test('a pause refused with 409 offers a reload, and after it the pause goes through with the new revision', async ({ page, api }) => {
+  api.roles = ['Agent'];
+  api.tickets = [{ ...ticketA, status: 2, assignedToId: '00000000-0000-0000-0000-000000000001' }];
+  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.goto(`/agent-workspace/tickets/${ticketA.id}`);
+  await expect(page.getByRole('button', { name: /Tạm dừng/ })).toBeVisible();
+  // Someone else changes the ticket after this page loaded: the server revision moves on.
+  const changed = api.tickets[0];
+  if (changed) changed.revision += 1;
+  await page.getByRole('button', { name: /Tạm dừng/ }).click();
+  await page.getByRole('button', { name: 'Xác nhận tạm dừng' }).click();
+  await expect(page.getByText(/vừa được người khác cập nhật/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Tiếp tục xử lý/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Tải lại' }).click();
+  await expect(page.getByText(/vừa được người khác cập nhật/)).toHaveCount(0);
+  await page.getByRole('button', { name: /Tạm dừng/ }).click();
+  await page.getByRole('button', { name: 'Xác nhận tạm dừng' }).click();
+  await expect(page.getByRole('button', { name: /Tiếp tục xử lý/ })).toBeVisible();
+  expect(api.statusWrites.map((write) => (write.body as { expectedRevision: number }).expectedRevision)).toEqual([7, 8]);
+});
+
+test('the queue warns that the list is not filtered when the backend ignores the SLA filter', async ({ page, api }) => {
+  api.roles = ['Agent'];
+  api.queueIgnoresSlaFilter = true;
+  api.tickets = [ticketA, ticketB];
+  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.goto('/agent-workspace');
+  await expect(page.getByText('Ticket A')).toBeVisible();
+  await expect(page.getByText('Backend chưa hỗ trợ lọc theo SLA')).toHaveCount(0);
+  await page.getByRole('combobox', { name: 'SLA' }).click();
+  await page.getByRole('option', { name: 'Đã vi phạm' }).click();
+  await expect(page.getByText('Backend chưa hỗ trợ lọc theo SLA')).toBeVisible();
+  await expect(page.getByText('Ticket A')).toBeVisible();
+  await expect(page.getByText('Ticket B')).toBeVisible();
+  expect(api.requests.some((request) => request.startsWith('GET /api/tickets/queue') && request.includes('slaStatus=Breached'))).toBe(true);
+});
+
 test('the ticket workspace shows both SLA clocks from the backend evaluation', async ({ page, api }) => {
   api.roles = ['Agent'];
   api.tickets = [{ ...ticketA, status: 2, assignedToId: '00000000-0000-0000-0000-000000000001', sla: slaOf('Breached') }];

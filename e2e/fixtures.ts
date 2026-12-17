@@ -14,6 +14,8 @@ interface ApiFixture {
   tickets: TicketRow[];
   /** Status changes in order: `METHOD path` + the JSON body (resume sends `expectedRevision` as a query parameter). */
   statusWrites: { key: string; body: unknown }[];
+  /** True imitates a backend that does not know `slaStatus`: the queue ignores the parameter and returns every ticket. */
+  queueIgnoresSlaFilter: boolean;
   requests: string[];
   createdPayload: unknown;
   presign: { uploadUrl: string; storageKey: string; expirySeconds: number; formData?: Record<string, string> | null; requiredHeaders?: Record<string, string> } | null;
@@ -39,7 +41,7 @@ interface ApiFixture {
 export const test = base.extend<{ api: ApiFixture }>({
   api: async ({ page }, provide) => {
     const api: ApiFixture = {
-      roles: ['Requester'], meStatus: 200, detailStatus: 200, tickets: [buildTicket()], statusWrites: [], requests: [], createdPayload: null, presign: null,
+      roles: ['Requester'], meStatus: 200, detailStatus: 200, tickets: [buildTicket()], statusWrites: [], queueIgnoresSlaFilter: false, requests: [], createdPayload: null, presign: null,
       confirmedPayloads: [], attachments: [], articles: [], articleWrites: [], supportTeams: [], supportTeamWrites: [],
       triage: { decisionStatus: 'Pending', isStale: false, analysisId: '00000000-0000-0000-0000-0000000000c1' },
       triageDecisionStatus: 200, triageAnalyzeStatus: 200, triageWrites: [],
@@ -147,7 +149,7 @@ export const test = base.extend<{ api: ApiFixture }>({
         const pageSize = Number(url.searchParams.get('pageSize'));
         // Like the backend queue: slaStatus keeps only the tickets whose overall SLA status matches.
         const slaStatus = url.searchParams.get('slaStatus');
-        const matching = slaStatus ? api.tickets.filter((ticket) => ticket.sla?.overallStatus === slaStatus) : api.tickets;
+        const matching = slaStatus && !api.queueIgnoresSlaFilter ? api.tickets.filter((ticket) => ticket.sla?.overallStatus === slaStatus) : api.tickets;
         return route.fulfill({ json: { items: matching.slice((pageNumber - 1) * pageSize, pageNumber * pageSize), page: pageNumber, pageSize, totalCount: matching.length } });
       }
       // AI triage is not enabled in the browser smoke run: 501 makes aiApi.classifyDraft return null ("AI chưa bật").
