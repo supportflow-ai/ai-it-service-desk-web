@@ -23,6 +23,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Kiểm tra khoảng trắng trong dòng mã thay đổi
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            BASE=$(git merge-base origin/dev HEAD 2>/dev/null || git rev-parse HEAD^)
+          fi
+          git -c core.whitespace=trailing-space,tab-in-indent diff --check "$BASE" HEAD -- src tests scripts tools e2e .github
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -39,7 +49,9 @@ jobs:
       - name: Build production
         run: npm run build
       - name: Kiểm thử đơn vị & kiến trúc
-        run: npm test
+        run: |
+          npm test -- --reporter=default --reporter=json --outputFile.json=vitest-results.json
+          node tools/check-test-results.mjs vitest-results.json
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4

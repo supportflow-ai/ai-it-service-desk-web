@@ -1,3 +1,5 @@
+> Bản thiết kế lịch sử. Giao diện hiện dùng palette xanh trong src/app/styles/tokens.css. Ưu tiên token đang triển khai khi sửa giao diện.
+
 # HỆ THỐNG THIẾT KẾ MUJI SHOJI GLASS (TỐI GIẢN · KÍNH MỜ · 2 CHẾ ĐỘ SÁNG / TỐI)
 ## Tài liệu Tiêu chuẩn Giao diện & Trải nghiệm Người dùng (SupportFlow AI)
 

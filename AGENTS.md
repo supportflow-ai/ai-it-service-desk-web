@@ -332,3 +332,7 @@ Quy ước đầy đủ ở [cẩm nang chung](docs/team-handbook.md). Điểm r
 | Hành vi hiển thị phụ thuộc quyền | Đối chiếu [hợp đồng backend hiện hành](https://github.com/supportflow-ai/ai-it-service-desk/blob/main/docs/architecture/current-backend-contract.md); không suy luận quyền từ dữ liệu chưa đủ |
 
 Tình trạng đồng bộ hiện tại của snapshot và các khác biệt đã biết nằm ở đầu [api-baseline.md](docs/architecture/api-baseline.md). Smoke toàn hệ thống thuộc kho infra và phải dùng đúng SHA web.
+
+## Kiểm chứng CI
+
+CI kiểm tra khoảng trắng cuối dòng và tab thụt đầu dòng trong diff mã nguồn. Lượt chạy không thực thi test không được tính là đạt. Giữ nguyên giới hạn thư mục và quy tắc phụ thuộc khi bổ sung test.

@@ -1,3 +1,5 @@
+> Danh sách lịch sử. Trang quản trị hiện dùng GET /api/admin/users. Xem docs/architecture/api-baseline.md trước khi sửa.
+
 # Kế hoạch công việc Frontend đồng bộ Backend (06/11/2026)
 
 Tài liệu này tổng hợp toàn bộ các thay đổi backend do **Tuannll** thực hiện và merge vào nhánh `dev` trong ngày 06/11/2026 (PR #46, PR #47, PR #48), kèm danh sách chi tiết các công việc phía frontend cần thực hiện để đồng bộ dữ liệu và tính năng theo đúng kiến trúc `AGENTS.md`.
