@@ -75,6 +75,12 @@ export type AiPerformanceReportDto = {
   "byConfidenceBand"?: Array<AiConfidenceBandMetricDto> | null;
 };
 
+export type ApiInfoResponse = {
+  "service": string;
+  "version": string;
+  "status": string;
+};
+
 export type ArchiveArticleRequest = {
   "expectedRevision"?: number | null;
 };
@@ -114,6 +120,12 @@ export type AssignRolesRequest = {
 export type AssignTicketRequest = {
   "agentId"?: string;
   "expectedRevision"?: number | null;
+};
+
+export type AuthSessionResponse = {
+  "token": string;
+  "refreshToken"?: string | null;
+  "user": (UserInfo);
 };
 
 export type ChangePasswordRequest = {
@@ -165,6 +177,10 @@ export type DepartmentDto = {
   "description"?: string | null;
 };
 
+export type DiagnosticResponse = {
+  "message": string;
+};
+
 export type DownloadUrlResult = {
   "downloadUrl"?: string | null;
 };
@@ -177,6 +193,10 @@ export type GenerateUploadUrlRequest = {
   "fileName"?: string | null;
   "fileSizeBytes"?: number;
   "contentType"?: string | null;
+};
+
+export type IdentityMessageResponse = {
+  "message": string;
 };
 
 export type Impact = 0 | 1 | 2;
@@ -484,4 +504,9 @@ export type UserInfo = {
   "fullName"?: string | null;
   "phoneNumber"?: string | null;
   "roles"?: Array<string> | null;
+};
+
+export type UserSummaryResponse = {
+  "userId": string;
+  "fullName"?: string | null;
 };

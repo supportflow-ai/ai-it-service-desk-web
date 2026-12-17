@@ -12,5 +12,5 @@
     "paths": { "@/*": ["src/*"] },
     "allowImportingTsExtensions": true
   },
-  "include": ["auth-contracts.ts"]
+  "include": ["auth-contracts.ts", "ticket-contracts.ts"]
 }
