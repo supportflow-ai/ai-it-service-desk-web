@@ -1,3 +1,4 @@
+import { proof } from '../../../../../tests/proof';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -16,7 +17,7 @@ let conflict = false;
 beforeEach(() => {
   revisions = [];
   conflict = false;
-  sessionStore.setToken('requester');
+  sessionStore.setToken(proof('C'));
   server.use(
     http.get('http://localhost/api/auth/me', () => HttpResponse.json(user)),
     http.post(`http://localhost/api/tickets/${ticketA.id}/update`, async ({ request }) => {

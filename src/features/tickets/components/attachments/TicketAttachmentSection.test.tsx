@@ -1,3 +1,4 @@
+import { proof } from '../../../../../tests/proof';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -36,7 +37,7 @@ function pick(file: File) {
 beforeEach(() => {
   stored = [];
   listReads = 0;
-  sessionStore.setToken('requester');
+  sessionStore.setToken(proof('C'));
   server.use(
     http.get('http://localhost/api/auth/me', () => HttpResponse.json(user)),
     http.get(listUrl, () => { listReads += 1; return HttpResponse.json(stored); }),

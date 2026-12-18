@@ -1,4 +1,14 @@
-# HỆ THỐNG THIẾT KẾ MUJI SHOJI GLASS (TỐI GIẢN · KÍNH MỜ · 2 CHẾ ĐỘ SÁNG / TỐI)
+# Hướng dẫn giao diện hiện hành
+
+Nguồn màu và khoảng cách là [tokens.css](../src/app/styles/tokens.css). Xem quy tắc trong [AGENTS.md](../AGENTS.md). Kiểm tra thay đổi ở cả hai chế độ và điều hướng bàn phím.
+
+Biểu tượng chuyển nhóm dùng `--pr`, nền phụ dùng `--sf2`. Dùng `App.useApp()` cho thông báo theo theme. Logo là liên kết về trang chủ có thể kích hoạt bằng bàn phím.
+
+Phần bên dưới lưu thiết kế cũ để tra cứu. Khi có khác biệt, dùng bảng màu xanh trong bộ token hiện hành.
+
+---
+
+## Phụ lục lịch sử · HỆ THỐNG THIẾT KẾ MUJI SHOJI GLASS (TỐI GIẢN · KÍNH MỜ · 2 CHẾ ĐỘ SÁNG / TỐI)
 ## Tài liệu Tiêu chuẩn Giao diện & Trải nghiệm Người dùng (SupportFlow AI)
 
 Phong cách **Muji Shoji Glass** kết hợp giữa triết lý tối giản của người Nhật (khoảng thở *Ma*, chất liệu mộc mạc, tĩnh lặng) với kỹ thuật khúc xạ kính mờ hiện đại (*Frosted PP* và khung cửa trượt *Shoji*).

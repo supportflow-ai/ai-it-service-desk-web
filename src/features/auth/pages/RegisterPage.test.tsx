@@ -1,3 +1,4 @@
+import { proof } from '../../../../tests/proof';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -49,7 +50,7 @@ it('sends the registration and goes to the login page', async () => {
   server.use(http.post('http://localhost/api/auth/register', async ({ request }) => {
     sent.push(await request.json());
     return HttpResponse.json({
-      token: 'new-token',
+      token: proof(),
       user: { userId: '00000000-0000-0000-0000-000000000003', email: 'an@example.com', fullName: 'Nguyễn Văn An', roles: ['Requester'] },
     }, { status: 201 });
   }));

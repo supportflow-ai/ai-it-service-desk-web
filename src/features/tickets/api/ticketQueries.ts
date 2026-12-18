@@ -6,7 +6,7 @@ const queueAll = (version: number) => ['tickets', version, 'queue'] as const;
 const writes = (version: number, ticketId: string) => ['tickets', version, 'write', ticketId] as const;
 
 /** What a successful write changed, and therefore which cached reads are stale. */
-export type TicketChange = 'state' | 'conversation' | 'attachments';
+export type TicketChange = 'state' | 'publicComment' | 'internalNote' | 'attachments';
 
 export const ticketKeys = {
   session: (version: number) => ['tickets', version] as const,
@@ -25,18 +25,20 @@ export const ticketKeys = {
     [...writes(version, ticketId), change, action] as const,
 };
 
+// Public feedback can resume a pending ticket and its SLA clock.
+const ticketAndLists = (version: number, ticketId: string): QueryKey[] => [
+  ticketKeys.detail(version, ticketId),
+  ticketKeys.timeline(version, ticketId),
+  mine(version),
+  queueAll(version),
+];
+
 export const ticketInvalidation = {
   /** A new ticket shows up in the requester's list and the agent queue. */
   created: (version: number): QueryKey[] => [mine(version), queueAll(version)],
-  /** Status or assignment changed: the ticket, its activity and every list that shows it. */
-  state: (version: number, ticketId: string): QueryKey[] => [
-    ticketKeys.detail(version, ticketId),
-    ticketKeys.timeline(version, ticketId),
-    mine(version),
-    queueAll(version),
-  ],
-  /** A comment or internal note was added: only the conversation changed. */
-  conversation: (version: number, ticketId: string): QueryKey[] => [ticketKeys.timeline(version, ticketId)],
+  state: ticketAndLists,
+  publicComment: ticketAndLists,
+  internalNote: (version: number, ticketId: string): QueryKey[] => [ticketKeys.timeline(version, ticketId)],
   /** An upload was confirmed: only the attachment list changed; the ticket revision does not. */
   attachments: (version: number, ticketId: string): QueryKey[] => [ticketKeys.attachments(version, ticketId)],
 };

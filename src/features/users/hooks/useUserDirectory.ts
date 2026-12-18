@@ -25,6 +25,15 @@ export function useDepartments() {
   });
 }
 
+export function useAdminUsers(page: number, role?: Role) {
+  const { sessionVersion, status, user } = useAuth();
+  return useQuery({
+    queryKey: ['auth', 'users', sessionVersion, 'admin-page', page, role ?? 'all'],
+    queryFn: ({ signal }) => userApi.getAdminUsers(page, role, signal),
+    enabled: status === 'authenticated' && !!user?.roles.includes('Admin'),
+  });
+}
+
 export function useAssignRoles() {
   const queryClient = useQueryClient();
 

@@ -1,3 +1,4 @@
+import { proof } from '../../../../tests/proof';
 import { act, renderHook } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, expect, it } from 'vitest';
@@ -14,7 +15,7 @@ let fail = true;
 beforeEach(() => {
   keys = [];
   fail = true;
-  sessionStore.setToken('requester');
+  sessionStore.setToken(proof('C'));
   server.use(
     http.get('http://localhost/api/auth/me', () => HttpResponse.json(user)),
     http.post('http://localhost/api/tickets', ({ request }) => {

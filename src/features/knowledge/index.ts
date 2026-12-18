@@ -1,9 +1,4 @@
-export { KnowledgeAdminPage } from './pages/KnowledgeAdminPage';
-export { NewArticlePage } from './pages/NewArticlePage';
-export { EditArticlePage } from './pages/EditArticlePage';
-export { ArticleDetailPage } from './pages/ArticleDetailPage';
-export { KnowledgeSearchPage } from './pages/KnowledgeSearchPage';
-export { PublishedArticlePage } from './pages/PublishedArticlePage';
+export { KnowledgeAdminPage, NewArticlePage, EditArticlePage, ArticleDetailPage, KnowledgeSearchPage, PublishedArticlePage } from './pages/lazyPages';
 export { KnowledgeDashboardCard } from './components/admin/KnowledgeDashboardCard';
 export { publishedSectionLink } from './lib/knowledgePaths';
 export { articleExcerpt } from './model/articleExcerpt';

@@ -3,7 +3,15 @@ import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
 import { server } from './mocks/server';
 import { sessionStore } from '@/features/auth';
-import { configureApiClient } from '@/shared/api/apiClient';
+import { configureSessionClient } from '@/app/configureSessionClient';
+
+// jsdom has no Web Locks. Cross-tab exclusion is tested in Chromium with and without Web Locks.
+if (typeof navigator !== 'undefined' && !navigator.locks) {
+  Object.defineProperty(navigator, 'locks', {
+    configurable: true,
+    value: { request: (_name: string, _options: LockOptions, task: () => Promise<unknown>) => task() },
+  });
+}
 
 // Node 22+ introduces an experimental global `localStorage` getter that returns undefined without --localstorage-file.
 // Ensure a standard Storage implementation is available globally and on window.
@@ -43,15 +51,7 @@ beforeAll(() => {
 });
 beforeEach(() => {
   sessionStore.clear();
-  configureApiClient({
-    baseURL: 'http://localhost/api',
-    getAccessToken: () => sessionStore.getSnapshot().token,
-    getRefreshToken: () => sessionStore.getSnapshot().refreshToken,
-    getSessionVersion: () => sessionStore.getSnapshot().version,
-    onUnauthorized: sessionStore.expire,
-    onTokenRefreshed: (token, refreshToken) => sessionStore.setTokens(token, refreshToken),
-    syncSession: sessionStore.syncFromStorage,
-  });
+  configureSessionClient('http://localhost/api');
 });
 afterEach(() => { cleanup(); server.resetHandlers(); localStorage.clear(); });
 afterAll(() => server.close());

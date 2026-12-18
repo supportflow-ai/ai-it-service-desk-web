@@ -1,5 +1,14 @@
 # AI IT Service Desk Web
 
+## Bắt đầu từ clone sạch
+
+Cần PowerShell 7.4+ và Node 22.12+ và npm. Mỗi lệnh tự cài sạch dependency, nên dùng hai checkout riêng nếu chạy đồng thời. Chờ Vite báo Local tại http://localhost:5173, API cần backend cổng 5000. Test chạy bộ sessionStore. Chạy độc lập từ gốc repo. Lệnh đầu chạy ứng dụng, lệnh sau kiểm thử nhanh. Bộ kiểm thử đầy đủ ở phần dưới.
+
+~~~powershell
+pwsh -File local.ps1 dev
+pwsh -File local.ps1 test
+~~~
+
 [Xem ranh giới 6 feature và quy tắc kiểm tra kiến trúc](docs/architecture/api-baseline.md#phụ-thuộc-giữa-các-feature).
 
 Frontend React 19, TypeScript 5.7, Vite 6 và Ant Design 5 của AI IT Service Desk.
@@ -16,7 +25,7 @@ Rà ngày 21/11/2026 tại Web `dev@89eabc4` và Backend `dev@3640c33`.
 
 ## Phát triển
 
-Cần Node.js 22 và npm. Chạy từ thư mục gốc:
+Cần Node.js 22 từ 22.12 và npm. CI chạy `npm audit --audit-level=critical` trên cả cây dependency sau khi cài. Khi có cảnh báo, kiểm tra thêm `npm audit --omit=dev` để tách phạm vi runtime. Không tự động dùng --force. Chạy từ thư mục gốc:
 
 ```sh
 npm ci
