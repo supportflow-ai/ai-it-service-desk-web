@@ -47,13 +47,15 @@ Phiếu ngoài phạm vi thao tác trả `404`. Luồng xác nhận đội nhậ
 
 ### Nhãn Category cần đối chiếu trong pilot
 
-`ACC` trong Domain bao gồm tài khoản và quyền số. `ACCESS` dùng cho truy cập vật lý, còn Web hiện hiển thị “Cấp quyền truy cập”. Kiểm ca quên mật khẩu, xin quyền thư mục số, cấp thẻ ra vào và lỗi hạ tầng trước khi chốt nhãn giao diện và ánh xạ đội tại `TEAM-03`. [Nhãn hiện hành trên Web](../../src/features/tickets/model/ticketCategories.ts) · [Danh mục Domain trong bộ checkout liên kho](https://github.com/supportflow-ai/ai-it-service-desk/blob/docs/dong-bo-tai-lieu-2026-11-21/src/backend/Modules/Ticketing/Domain/TicketCategories.cs)
+Theo GetTicketCategoriesUseCase, `ACC` là tài khoản và đăng nhập, `ACCESS` là quyền truy cập thư mục và tài nguyên chia sẻ. Giữ nguyên mã lưu trữ và thứ tự enum AI.
 
 Trong bộ checkout liên kho, xem [ma trận quyền Backend](https://github.com/supportflow-ai/ai-it-service-desk/blob/docs/dong-bo-tai-lieu-2026-11-21/docs/architecture/rbac-permission-matrix.md) và [phương án SupportTeam](https://github.com/supportflow-ai/ai-it-service-desk/blob/docs/dong-bo-tai-lieu-2026-11-21/docs/adr/ADR-016-support-team-routing-and-agent-scope.md#phương-án-supportteam-đã-chốt). Các tài liệu trên GitHub theo mốc hợp nhất của [kho Backend](https://github.com/supportflow-ai/ai-it-service-desk/tree/main/docs).
 
 ## Đối chiếu ngày 2026-11-13
 
-Snapshot OpenAPI trong `tests/contracts/` đang ghim backend `0f189b5e2befd214f8cf50ce330e6f13e0380c64` (sha256 `3884d37d…`, khớp với tệp `backend-openapi.json`). Baseline Backend `dev@07ce07a` ở mốc 13/11 có hash `c60fa717…`, giữ nguyên tại `dev@3640c33` khi đối chiếu ngày 21/11/2026. Không có đường dẫn hay schema mới, nhưng sáu thao tác đã đổi chi tiết phản hồi hoặc ràng buộc: `POST /api/auth/register`, `/api/auth/login`, `/api/auth/refresh`, `/api/auth/forgot-password`, `/api/auth/reset-password` và `POST /api/tickets/{id}/attachments/confirm`. Các thay đổi đến từ hai commit backend chạm baseline sau mốc ghim: `bb1577c` (Identity) và `dcd104e` (PR #65, hạn mức tệp đính kèm và lock timeout). **Chưa đồng bộ vào snapshot**; cần cập nhật có phối hợp theo mục 22 của [AGENTS.md](../../AGENTS.md) trước khi nghiệm thu với backend `dev`.
+Snapshot hiện hành và mã SHA-256 được ghi tại [backend-source.json](../../tests/contracts/backend-source.json). Dùng npm run contract:check và đối chiếu với bản OpenAPI ở commit đã ghim.
+
+Ứng dụng và Vitest đều cấu hình HTTP bằng configureSessionClient trước khi gửi yêu cầu. Import authApi không thay đổi cấu hình. Đăng nhập tạo phiên mới qua setTokens. Khi refresh thành công, rotateTokens giữ nguyên phiên để dữ liệu đang hiển thị vẫn thuộc đúng người dùng.
 
 ## Khoảng lệch contract: SLA (TC-232, đối chiếu ngày 2026-11-20)
 
@@ -448,7 +450,7 @@ Writes to an existing ticket go through `useTicketWrite` (never retried, mutatio
 is pending, every status and assignment control for it is disabled; a 404 reloads the ticket so
 the workspace shows not-found instead of stale data) and invalidate per `ticketInvalidation` in
 `api/ticketQueries.ts`: a status or assignment change refreshes the ticket, its timeline, the
-requester list and the agent queue; a comment or internal note refreshes only the timeline;
+requester list and the agent queue; public feedback refreshes these same reads because it can resume a pending ticket and change SLA data. An internal note refreshes only the timeline;
 a confirmed upload refreshes only the attachment list; a new ticket refreshes the two lists.
 A 403/404 on a ticket, timeline or attachment read hides the cached copy on both the requester
 detail page and the agent workspace.
@@ -482,3 +484,55 @@ Snapshot OpenAPI và kiểu sinh đã đối chiếu với backend `Refactor-2`,
 Panel AI tại `WorkspaceAiPanels` vẫn tắt. Adapter và component cũ đang theo quyết định từng suggestion và các route dự kiến `/ai-analysis`, `/ai/suggestions/...`; chúng **chưa tương thích** với quyết định toàn analysis của backend. Đồng bộ snapshot không xác nhận UI đã nối đầu cuối. G7-02 cần thay adapter/luồng duyệt bằng ba route backend thực tế (`/triage`, `/ai-analyze`, `/triage/decision`), kiểm tra runtime, revision, quyền và lỗi trước khi bật capability. Không thay đổi thiết kế LandingPage hay thiết lập test đang dở của người dùng trong đợt này.
 
 Đợt đồng bộ cũng sửa metadata nullable/allOf của tham chiếu OpenAPI và bộ sinh kiểu: `sla` có thể là null đúng với API. Fixture typecheck hiện có được giữ nguyên. Các thay đổi này mô tả đúng dữ liệu đang có, không thêm thao tác nghiệp vụ.
+
+## C01 — Quản trị vai trò
+
+Chỉ Admin dùng `GET /api/admin/users?page=1&pageSize=20` (tối đa 100). Bộ lọc `role` tùy chọn không làm mất các vai trò khác của tài khoản. Mỗi dòng có userId, fullName, roles và version. Danh bạ `GET /api/users` chỉ dùng để tra cứu Agent hoặc Admin.
+
+`PUT /api/users/{id}/roles` nhận toàn bộ roles và expectedVersion từ lúc mở form. Thiếu version trả 400, phiên bản cũ trả 409, phải tải lại trước khi sửa. Không ghi khi quyền không đổi. Nâng cấp hai phía cùng đợt, tạm đóng chỉnh sửa khi client chưa tương thích.
+
+## Kiểm chứng hợp đồng C07
+
+Bản chụp gồm 73 thao tác. Ba phản hồi 204 không có nội dung. Phiên đăng nhập bắt buộc có token và user, còn refreshToken có thể null khi đăng ký.
+Dữ liệu synthetic.json được xuất từ SyntheticWireExampleMatchesHttpSerializer bằng cấu hình HTTP của API. Khi cập nhật, soát cả OpenAPI và dữ liệu mẫu trước khi đồng bộ sang tests/contracts của frontend.
+Phiếu dùng mã danh mục dạng chuỗi và thời gian tạo theo ISO 8601. assignedToId có thể null nhưng phải có mặt. sla có thể null hoặc vắng mặt. Giá trị số của enum AI được ghim theo tên trong dữ liệu mẫu.
+
+## Lỗi HTTP công khai
+
+ApiErrorFilter, giới hạn tần suất, lỗi trạng thái Knowledge và trang lỗi HTTP cung cấp status, code dạng http_409, title và traceId theo yêu cầu. Trường error cũ vẫn được giữ khi có. Các API cũ có thể trả errors dạng danh sách hoặc theo tên trường, hoặc trả nội dung rỗng.
+Frontend dùng thông báo theo mã HTTP, không hiển thị trực tiếp title hay exception. Retry-After có thể là số giây hoặc ngày HTTP. Khi có thời hạn hợp lệ, frontend báo thời gian chờ và không tự thử lại truy vấn. Mutation không tự thử lại theo chính sách React Query.
+
+## Nguồn dữ liệu khi ghi phiếu
+
+Hook giữ ticketId trong đường dẫn. Form sửa giữ revision khi mở, kể cả khi bộ nhớ đệm được làm mới.
+
+| Thao tác | Vị trí expectedRevision |
+|---|---|
+| update, assign, pending, transfer | JSON body |
+| claim, unassign, resolve, resume, close, reopen, cancel | Query string |
+| comments, internal-notes | Không dùng revision |
+
+## Vòng đời phân tích AI
+
+App truyền phiên cho form gợi ý. Khóa truy vấn nháp chỉ giữ phiên, mã form và lần sửa, không chứa tiêu đề hoặc mô tả. Kết quả mới trong 10 giây và được thu hồi khi không còn nơi sử dụng. Đổi phiên tạo lại panel. Điều kiện phân loại nháp vẫn cho phép nội dung ngắn hơn yêu cầu tạo phiếu.
+Phân tích phiếu gắn với phiên, mã phiếu và revision. Sửa tiêu đề, mô tả hoặc danh mục làm tăng revision và yêu cầu đọc lại trạng thái từ API. Các thay đổi khác tăng revision cũng có thể phát sinh lần đọc này.
+
+## Gửi lại bình luận và ghi chú
+
+Hai endpoint comments và internal-notes nhận Idempotency-Key dạng UUID. Trong 10 phút, cùng người gửi, phiếu, loại thao tác và khóa sẽ nhận lại kết quả 201 nếu nội dung sau Trim trùng nhau, hoặc 409 khi nội dung khác. Quyền được kiểm tra trước khi phát lại. Thiếu khóa thì áp dụng quy tắc cũ trong 30 giây.
+Khóa chỉ tồn tại trong form cho đến khi sửa nội dung hoặc gửi thành công. Khi mất mạng hãy thử lại trên cùng form. Sau 10 phút, tải lại trang hoặc đổi phiên có thể tạo thao tác mới. Triển khai schema trước API và frontend. Khi quay lại ứng dụng cũ, giữ bảng conversation_receipts. Bản ghi hết hạn được xóa khi có thao tác dùng khóa tiếp theo trên phiếu. Hạ migration sẽ mất khả năng phát lại nhưng giữ bình luận.
+
+## Tải mã theo trang
+
+Auth, Ticket và Knowledge xuất các trang React.lazy từ pages/lazyPages.ts qua public index. Component và hook dùng chung vẫn được import trực tiếp qua public index. AppRouter dùng Suspense để hiển thị trạng thái chờ. Vite giữ nhóm React riêng và tự tách Ant Design theo đồ thị import.
+Đo bằng bản build có manifest và Chromium context mới cho từng route. So với trước, lượng JavaScript giải nén giảm 34,0% ở Landing, 34,9% ở Login, 19,2% ở danh sách phiếu và 25,6% ở chi tiết phiếu. Chi tiết phiếu tải 16 tệp JS thay vì 5. Các phép đo trên localhost không dự báo LCP của mạng triển khai.
+
+### Phiên web dùng cookie HttpOnly
+
+Gửi `X-Web-Session: 1` cho login, register, refresh và revoke. Dùng HTTPS và cùng site với API, ưu tiên `/api` cùng origin. CORS phải cho phép origin cụ thể và credentials. Cài backend hỗ trợ chế độ web trước khi cập nhật SPA. Người dùng phiên cũ đăng nhập lại.
+
+Trong chế độ này hai trường token và refreshToken là mã đối chiếu CSRF dạng `web-…`. Chúng không phải JWT hay refresh token thực. Ghi cả cặp trong sd.session (v=1, id, token, refreshToken) bằng một lần ghi. Khi nâng cấp, chuyển cặp hợp lệ từ sd.accessProof và sd.refreshProof một lần rồi bỏ khóa cũ để các tab đồng bộ. Access token và refresh token do trình duyệt quản lý trong cookie Secure, HttpOnly, SameSite=Strict. API đòi hỏi đúng cặp cookie và mã. Không ghi thông tin phiên vào log. Khi đăng xuất xóa mã ngay và yêu cầu server thu hồi, xóa cookie. Nếu mất mạng, không thể bảo đảm việc thu hồi phía server.
+
+Nếu không thể lấy khóa Web Locks hoặc lease dự phòng IndexedDB, dừng refresh và yêu cầu đăng nhập lại. Không chuyển cơ chế giữa chừng khi lỗi mạng trong callback.
+
+CI tải hai tệp từ đúng commit backend ở tests/contracts/backend-source.json. Khi phát hành phải đối chiếu pin với commit của cặp phát hành và cập nhật nếu đổi hợp đồng. Push commit BE trước FE. Kho riêng cần BACKEND_CONTRACT_READ_TOKEN chỉ có Contents read trên kho BE. Thiếu quyền hoặc SHA chưa tồn tại làm job thất bại. Không cấp token cho PR không tin cậy. Kiểm cục bộ bằng npm run contract:check -- --backend-file ../ai-it-service-desk/contracts/backend/openapi-baseline.json.

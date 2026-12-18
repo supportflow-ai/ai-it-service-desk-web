@@ -1,3 +1,4 @@
+import { proof } from '../tests/proof';
 import { buildTicket } from '../tests/builders/ticketBuilder';
 import { test as base, expect } from '@playwright/test';
 import { agentDirectory, articlePage, ownDraft, ticketA, user } from '../tests/fixtures';
@@ -53,10 +54,15 @@ export const test = base.extend<{ api: ApiFixture }>({
       const currentUser = { ...user, roles: api.roles };
       if (key === 'POST /api/auth/login' || key === 'POST /api/auth/register') {
         expect(request.headers().authorization).toBeUndefined();
-        return route.fulfill({ json: { token: 'browser-session', user: currentUser }, status: key.endsWith('register') ? 201 : 200 });
+        return route.fulfill({ json: { token: proof(), user: currentUser }, status: key.endsWith('register') ? 201 : 200 });
       }
       if (!request.headers().authorization) return route.fulfill({ status: 401 });
       if (key === 'GET /api/auth/me') return route.fulfill({ status: api.meStatus, ...(api.meStatus === 200 ? { json: currentUser } : {}) });
+      if (key === 'GET /api/admin/users') {
+        if (!api.roles.includes('Admin')) return route.fulfill({ status: 403 });
+        return route.fulfill({ json: { items: [{ userId: '00000000-0000-0000-0000-000000000003',
+          fullName: 'Agent One', roles: ['Requester', 'Agent'], version: 'v1' }], page: 1, pageSize: 20, totalCount: 1 } });
+      }
       if (key === 'GET /api/tickets/me') {
         const pageNumber = Number(url.searchParams.get('page'));
         const pageSize = Number(url.searchParams.get('pageSize'));

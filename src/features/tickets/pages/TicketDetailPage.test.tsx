@@ -1,3 +1,4 @@
+import { proof } from '../../../../tests/proof';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -30,7 +31,7 @@ function renderRequesterPage() {
 }
 
 beforeEach(() => {
-  sessionStore.setToken('requester');
+  sessionStore.setToken(proof('C'));
   server.use(
     http.get('http://localhost/api/auth/me', () => HttpResponse.json(user)),
     http.get(`http://localhost/api/tickets/${ticketA.id}`, () => HttpResponse.json(ownTicket)),
@@ -126,7 +127,7 @@ it.each([
   expect(screen.queryByRole('heading', { name: ticketA.title })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Hủy vé|Đính kèm tệp|Gửi bình luận/ })).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: /Quay lại danh sách/ })).toHaveAttribute('href', '/requester-dashboard/tickets');
-  expect(sessionStore.getSnapshot().token).toBe('requester');
+  expect(sessionStore.getSnapshot().token).toBe(proof('C'));
 });
 
 it('hides cached timeline entries once access to the ticket is lost', async () => {

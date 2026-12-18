@@ -1,3 +1,4 @@
+import { proof } from '../../../../../tests/proof';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -12,7 +13,7 @@ import { TicketAssignmentPanel } from './TicketAssignmentPanel';
 
 /** `lead`: the caller leads the ticket's support team, which is what lets a non-Admin agent assign or transfer. */
 function renderPanel(roles: string[], status: TicketStatus, onReload = () => {}, assignedToId: string | null = null, lead = false) {
-  sessionStore.setToken('session');
+  sessionStore.setToken(proof('C'));
   server.use(
     http.get('http://localhost/api/auth/me', () => HttpResponse.json({ ...user, roles })),
     http.get('http://localhost/api/users', () => HttpResponse.json(agentDirectory)),
