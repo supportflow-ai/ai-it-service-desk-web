@@ -516,3 +516,8 @@ Hook giữ ticketId trong đường dẫn. Form sửa giữ revision khi mở, k
 
 App truyền phiên cho form gợi ý. Khóa truy vấn nháp chỉ giữ phiên, mã form và lần sửa, không chứa tiêu đề hoặc mô tả. Kết quả mới trong 10 giây và được thu hồi khi không còn nơi sử dụng. Đổi phiên tạo lại panel. Điều kiện phân loại nháp vẫn cho phép nội dung ngắn hơn yêu cầu tạo phiếu.
 Phân tích phiếu gắn với phiên, mã phiếu và revision. Sửa tiêu đề, mô tả hoặc danh mục làm tăng revision và yêu cầu đọc lại trạng thái từ API. Các thay đổi khác tăng revision cũng có thể phát sinh lần đọc này.
+
+## Gửi lại bình luận và ghi chú
+
+Hai endpoint comments và internal-notes nhận Idempotency-Key dạng UUID. Trong 10 phút, cùng người gửi, phiếu, loại thao tác và khóa sẽ nhận lại kết quả 201 nếu nội dung sau Trim trùng nhau, hoặc 409 khi nội dung khác. Quyền được kiểm tra trước khi phát lại. Thiếu khóa thì áp dụng quy tắc cũ trong 30 giây.
+Khóa chỉ tồn tại trong form cho đến khi sửa nội dung hoặc gửi thành công. Khi mất mạng hãy thử lại trên cùng form. Sau 10 phút, tải lại trang hoặc đổi phiên có thể tạo thao tác mới. Triển khai schema trước API và frontend. Khi quay lại ứng dụng cũ, giữ bảng conversation_receipts. Bản ghi hết hạn được xóa khi có thao tác dùng khóa tiếp theo trên phiếu. Hạ migration sẽ mất khả năng phát lại nhưng giữ bình luận.

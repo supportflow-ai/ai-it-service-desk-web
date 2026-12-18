@@ -165,10 +165,12 @@ export interface TimelineItemDto {
 }
 
 export interface AddCommentPayload {
+  idempotencyKey: string;
   content: string;
 }
 
 export interface AddInternalNotePayload {
+  idempotencyKey: string;
   content: string;
 }
 

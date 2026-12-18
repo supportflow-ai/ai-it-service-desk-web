@@ -227,3 +227,30 @@ it('hosts the injected AI panel for the loaded ticket and shows no invented AI d
   expect(await screen.findByText(`AI slot for ${ticketA.ticketNumber}`)).toBeInTheDocument();
   expect(screen.queryByText(/92%|Bài viết tri thức/)).not.toBeInTheDocument();
 });
+
+it('preserves the operation key on network failure and renews it on edits and success', async () => {
+  const keys: (string | null)[] = [];
+  server.use(http.post('http://localhost/api/tickets/:id/comments', ({ request }) => {
+    keys.push(request.headers.get('Idempotency-Key'));
+    return keys.length <= 2 ? HttpResponse.error() : HttpResponse.json(timelineItemA, { status: 201 });
+  }));
+  renderWorkspace();
+  const input = await screen.findByRole('textbox', { name: 'Nội dung bình luận' });
+  const send = screen.getByRole('button', { name: 'Gửi bình luận' });
+  await userEvent.type(input, 'abc');
+  for (let i = 1; i <= 2; i++) {
+    await userEvent.click(send);
+    await waitFor(() => expect(keys).toHaveLength(i));
+    await waitFor(() => expect(input).toBeEnabled());
+  }
+  expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
+  expect(keys[1]).toBe(keys[0]);
+  await userEvent.type(input, 'd');
+  await userEvent.click(send);
+  await waitFor(() => expect(input).toHaveValue(''));
+  await userEvent.type(input, 'abcd');
+  await userEvent.click(send);
+  await waitFor(() => expect(input).toHaveValue(''));
+  expect(keys).toHaveLength(4);
+  expect(new Set(keys).size).toBe(3);
+});

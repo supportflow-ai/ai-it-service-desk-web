@@ -75,7 +75,7 @@ it('refreshes status, revision, SLA and active lists after public feedback', asy
   const hook = renderWorkspaceReads();
   await settled(hook);
   expect(hook.result.current.detail.data?.status).toBe(TicketStatus.PendingUser);
-  await act(async () => { await hook.result.current.comment.mutateAsync({ content: 'Xin chào' }); });
+  await act(async () => { await hook.result.current.comment.mutateAsync({ idempotencyKey: '20000000-0000-4000-8000-000000000001', content: 'Xin chào' }); });
   await waitFor(() => expect(hook.result.current.detail.data).toMatchObject({
     status: TicketStatus.InProgress, revision: 2, sla: { overallStatus: 'OnTrack' },
   }));
@@ -87,7 +87,7 @@ it('refreshes only the conversation after an internal note', async () => {
     HttpResponse.json({ ...timelineItemA, isInternal: true }, { status: 201 })));
   const hook = renderWorkspaceReads();
   await settled(hook);
-  await act(async () => { await hook.result.current.note.mutateAsync({ content: 'Nội bộ' }); });
+  await act(async () => { await hook.result.current.note.mutateAsync({ idempotencyKey: '20000000-0000-4000-8000-000000000001', content: 'Nội bộ' }); });
   await settled(hook);
   expect(reads).toEqual({ detail: 1, timeline: 2, mine: 1, queue: 1 });
 });
@@ -118,7 +118,7 @@ it('uses the current route for both the note and timeline refresh', async () => 
   }), { wrapper: Wrapper, initialProps: ticketA.id });
   await waitFor(() => expect(hook.result.current.old.isSuccess && hook.result.current.current.isSuccess).toBe(true));
   hook.rerender(ticketB.id);
-  await act(async () => { await hook.result.current.note.mutateAsync({ content: 'Ghi chú' }); });
+  await act(async () => { await hook.result.current.note.mutateAsync({ idempotencyKey: '20000000-0000-4000-8000-000000000001', content: 'Ghi chú' }); });
   expect(newReads).toBe(2);
   expect(reads.timeline).toBe(1);
 });
