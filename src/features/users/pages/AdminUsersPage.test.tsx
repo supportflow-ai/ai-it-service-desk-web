@@ -1,3 +1,4 @@
+import { proof } from '../../../../tests/proof';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -21,7 +22,7 @@ beforeEach(() => {
 });
 
 function renderAdminUsersPage() {
-  sessionStore.setToken('admin-session');
+  sessionStore.setToken(proof('C'));
   server.use(
     http.get('http://localhost/api/auth/me', () =>
       HttpResponse.json({ ...user, roles: ['Admin'] }),

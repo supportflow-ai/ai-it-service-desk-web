@@ -1,3 +1,4 @@
+import { proof } from '../../../../tests/proof';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -48,7 +49,7 @@ beforeEach(() => {
   requests = [];
   listStatus = 200;
   items = [ownDraft, othersPublished, othersDraft];
-  sessionStore.setToken('agent');
+  sessionStore.setToken(proof('C'));
   server.use(http.get('http://localhost/api/knowledge/articles', ({ request }) => {
     requests.push(Object.fromEntries(new URL(request.url).searchParams));
     if (listStatus !== 200) return new HttpResponse(null, { status: listStatus });

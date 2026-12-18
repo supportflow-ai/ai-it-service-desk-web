@@ -8,7 +8,7 @@ import { sessionStore } from '../lib/sessionStore';
 import { apiClient } from '@/shared/api/apiClient';
 
 it('sends anonymous email/password login and accepts nullable fullName and optional refreshToken', async () => {
-  sessionStore.setToken('old-token');
+  sessionStore.setToken(proof('C'));
   server.use(http.post('http://localhost/api/auth/login', async ({ request }) => {
     expect(request.headers.get('x-web-session')).toBe('1');
     expect(request.headers.get('authorization')).toBeNull();
@@ -23,10 +23,10 @@ it('sends anonymous email/password login and accepts nullable fullName and optio
 });
 
 it('keeps an existing session on a failed anonymous login', async () => {
-  sessionStore.setToken('existing');
+  sessionStore.setToken(proof('C'));
   server.use(http.post('http://localhost/api/auth/login', () => new HttpResponse(null, { status: 401 })));
   await expect(authApi.login({ email: user.email, password: 'wrong' })).rejects.toMatchObject({ status: 401 });
-  expect(sessionStore.getSnapshot().token).toBe('existing');
+  expect(sessionStore.getSnapshot().token).toBe(proof('C'));
 });
 
 it('register sends the pinned payload and accepts refreshToken', async () => {
@@ -54,30 +54,30 @@ it('does not expire a newer session when an old request returns 401', async () =
   let started = () => {};
   const gate = new Promise<void>((resolve) => { release = resolve; });
   const ready = new Promise<void>((resolve) => { started = resolve; });
-  sessionStore.setToken('old');
+  sessionStore.setToken(proof('C'));
   server.use(http.get('http://localhost/api/private', async () => {
     started(); await gate; return new HttpResponse(null, { status: 401 });
   }));
   const pending = apiClient.get('/private').catch((error: unknown) => error);
   await ready;
-  sessionStore.setToken('new');
+  sessionStore.setToken(proof('C', 'b'));
   release();
   expect(await pending).toMatchObject({ status: 401 });
-  expect(sessionStore.getSnapshot().token).toBe('new');
+  expect(sessionStore.getSnapshot().token).toBe(proof('C', 'b'));
 });
 
 it('403 preserves the current session while current-session 401 without refresh expires it', async () => {
-  sessionStore.setToken('current');
+  sessionStore.setToken(proof('C'));
   server.use(http.get('http://localhost/api/private', () => new HttpResponse(null, { status: 403 })));
   await expect(apiClient.get('/private')).rejects.toMatchObject({ status: 403 });
-  expect(sessionStore.getSnapshot().token).toBe('current');
+  expect(sessionStore.getSnapshot().token).toBe(proof('C'));
   server.use(http.get('http://localhost/api/private', () => new HttpResponse(null, { status: 401 })));
   await expect(apiClient.get('/private')).rejects.toMatchObject({ status: 401 });
   expect(sessionStore.getSnapshot().token).toBeNull();
 });
 
 it('silent-refreshes token on 401 when refreshToken is present, and retries request', async () => {
-  sessionStore.setTokens('expired-access', 'valid-refresh');
+  sessionStore.setTokens(proof('C'), proof('D'));
   const version = sessionStore.getSnapshot().version;
   let attempts = 0;
   server.use(
@@ -90,7 +90,7 @@ it('silent-refreshes token on 401 when refreshToken is present, and retries requ
     }),
     http.post('http://localhost/api/auth/refresh', async ({ request }) => {
       const body = await request.json() as { refreshToken: string };
-      expect(body.refreshToken).toBe('valid-refresh');
+      expect(body.refreshToken).toBe(proof('D'));
       return HttpResponse.json({
         token: proof(),
         refreshToken: proof('B'),
@@ -110,7 +110,7 @@ it('silent-refreshes token on 401 when refreshToken is present, and retries requ
 it('reuses tokens another tab already renewed instead of sending the rotated refresh token again', async () => {
   const subject = 'a'.repeat(32);
   const rotated = proof();
-  sessionStore.setTokens('web-' + subject + '.' + 'C'.repeat(64), 'used-refresh');
+  sessionStore.setTokens('web-' + subject + '.' + 'C'.repeat(64), proof('D'));
   let refreshes = 0;
   server.use(
     http.get('http://localhost/api/private-data', ({ request }) => (
@@ -124,17 +124,16 @@ it('reuses tokens another tab already renewed instead of sending the rotated ref
     }),
   );
   // Another tab rotated the tokens; its storage event has not reached this tab yet.
-  localStorage.setItem('sd.accessProof', rotated);
-  localStorage.setItem('sd.refreshProof', 'other-tab-refresh');
+  localStorage.setItem('sd.session', JSON.stringify({ v: 1, id: subject, token: rotated, refreshToken: proof('B') }));
 
   const response = await apiClient.get<{ ok: boolean }>('/private-data');
   expect(response.data).toEqual({ ok: true });
   expect(refreshes).toBe(0);
-  expect(sessionStore.getSnapshot()).toMatchObject({ token: rotated, refreshToken: 'other-tab-refresh' });
+  expect(sessionStore.getSnapshot()).toMatchObject({ token: rotated, refreshToken: proof('B', 'a') });
 });
 
 it('refreshes once for requests rejected together, and not again for one that was sent with the old token', async () => {
-  sessionStore.setTokens('expired-access', 'valid-refresh');
+  sessionStore.setTokens(proof('C'), proof('D'));
   let refreshes = 0;
   server.use(
     http.get('http://localhost/api/private-data', ({ request }) => (
@@ -152,13 +151,13 @@ it('refreshes once for requests rejected together, and not again for one that wa
   expect(refreshes).toBe(1);
 
   // A request that left with the old token and comes back 401 after the refresh only needs a retry.
-  const late = await apiClient.get<{ ok: boolean }>('/private-data', { headers: { Authorization: 'Bearer expired-access' } });
+  const late = await apiClient.get<{ ok: boolean }>('/private-data', { headers: { Authorization: 'Bearer ' + proof('C') } });
   expect(late.data).toEqual({ ok: true });
   expect(refreshes).toBe(1);
 });
 
 it('expires session when silent refresh fails', async () => {
-  sessionStore.setTokens('expired-access', 'expired-refresh');
+  sessionStore.setTokens(proof('C'), proof('D'));
   server.use(
     http.get('http://localhost/api/private-data', () => new HttpResponse(null, { status: 401 })),
     http.post('http://localhost/api/auth/refresh', () => new HttpResponse(null, { status: 401 })),
@@ -208,7 +207,7 @@ it('does not report OTP delivery when the reset queue returns 503', async () => 
 });
 
 it.each(['logout', 'switch'])('discards a refresh arriving after %s', async (action) => {
-  sessionStore.setTokens('old', 'old-refresh');
+  sessionStore.setTokens(proof('C'), proof('D'));
   let attempts = 0;
   server.use(
     http.get('http://localhost/api/private-data', () => {
@@ -217,13 +216,13 @@ it.each(['logout', 'switch'])('discards a refresh arriving after %s', async (act
     }),
     http.post('http://localhost/api/auth/refresh', () => {
       if (action === 'logout') sessionStore.clear();
-      else sessionStore.setTokens('other', 'other-refresh');
+      else sessionStore.setTokens(proof('A', 'b'), proof('B', 'b'));
       return HttpResponse.json({ token: proof(), refreshToken: proof('B'), user });
     }),
   );
   await expect(apiClient.get('/private-data')).rejects.toMatchObject({ status: 401 });
   expect(attempts).toBe(1);
-  expect(sessionStore.getSnapshot().token).toBe(action === 'logout' ? null : 'other');
+  expect(sessionStore.getSnapshot().token).toBe(action === 'logout' ? null : proof('A', 'b'));
 });
 
 it('rejects bearer credentials returned by an older server', async () => {

@@ -1,3 +1,4 @@
+import { proof } from '../../../../../tests/proof';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -22,7 +23,7 @@ function renderActions(roles: string[], article: ArticleDto, props: Partial<Para
 beforeEach(() => {
   sent = [];
   status = 200;
-  sessionStore.setToken('agent');
+  sessionStore.setToken(proof('C'));
   server.use(http.post(`${base}/:id/:action`, async ({ request, params }) => {
     const action = String(params.action);
     sent.push({ action, body: await request.json() });

@@ -1,3 +1,4 @@
+import { proof } from '../../../../tests/proof';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, expect, it } from 'vitest';
@@ -16,7 +17,7 @@ const page = { items: [ticketA], page: 1, pageSize: 10, totalCount: 1 };
 
 beforeEach(() => {
   Object.assign(reads, { detail: 0, timeline: 0, mine: 0, queue: 0 });
-  sessionStore.setToken('agent');
+  sessionStore.setToken(proof('C'));
   server.use(
     http.get('http://localhost/api/auth/me', () => HttpResponse.json({ ...user, roles: ['Agent'] })),
     http.get(`http://localhost/api/tickets/${ticketA.id}`, () => { reads.detail += 1; return HttpResponse.json(ticketA); }),

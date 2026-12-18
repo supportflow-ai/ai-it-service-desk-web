@@ -11,7 +11,7 @@ import { useAuth } from './useAuth';
 beforeEach(() => server.use(http.get('http://localhost/api/auth/me', () => HttpResponse.json(user))));
 
 it('restores user from Query and removes private cache on logout', async () => {
-  sessionStore.setToken('restored');
+  sessionStore.setToken(proof('C'));
   const { Wrapper, queryClient } = createTestWrapper();
   const auth = renderHook(useAuth, { wrapper: Wrapper });
   await waitFor(() => expect(auth.result.current.status).toBe('authenticated'));
@@ -20,23 +20,23 @@ it('restores user from Query and removes private cache on logout', async () => {
   act(() => auth.result.current.logout());
   await waitFor(() => expect(auth.result.current.status).toBe('anonymous'));
   expect(queryClient.getQueryCache().getAll().some((query) => query.queryKey[0] === 'tickets')).toBe(false);
-  expect(localStorage.getItem('sd.accessProof')).toBeNull();
+  expect(JSON.parse(localStorage.getItem('sd.session') ?? 'null')?.token ?? null).toBeNull();
 });
 
 it.each(['network', 'server'])('keeps token and offers recovery after a %s restore error', async (kind) => {
-  sessionStore.setToken('keep-me');
+  sessionStore.setToken(proof('C'));
   server.use(http.get('http://localhost/api/auth/me', () => kind === 'network' ? HttpResponse.error() : new HttpResponse(null, { status: 500 })));
   const { Wrapper } = createTestWrapper();
   const auth = renderHook(useAuth, { wrapper: Wrapper });
   await waitFor(() => expect(auth.result.current.status).toBe('unavailable'));
-  expect(localStorage.getItem('sd.accessProof')).toBe('keep-me');
+  expect(JSON.parse(localStorage.getItem('sd.session') ?? 'null')?.token ?? null).toBe(proof('C'));
   server.use(http.get('http://localhost/api/auth/me', () => HttpResponse.json(user)));
   act(() => auth.result.current.retrySession());
   await waitFor(() => expect(auth.result.current.status).toBe('authenticated'));
 });
 
 it.each([401, 404])('ends a session rejected by /me with %i', async (status) => {
-  sessionStore.setToken('invalid');
+  sessionStore.setToken(proof('C'));
   server.use(http.get('http://localhost/api/auth/me', () => new HttpResponse(null, { status })));
   const { Wrapper } = createTestWrapper();
   const auth = renderHook(useAuth, { wrapper: Wrapper });
@@ -52,7 +52,7 @@ it('logs in through a mutation and changes the session cache partition', async (
   await act(async () => auth.result.current.login({ email: user.email, password: 'password' }));
   await waitFor(() => expect(auth.result.current.status).toBe('authenticated'));
   expect(auth.result.current.sessionVersion).toBeGreaterThan(previous);
-  expect(localStorage.getItem('sd.accessProof')).toBe(proof());
+  expect(JSON.parse(localStorage.getItem('sd.session') ?? 'null')?.token ?? null).toBe(proof());
 });
 
 it('does not restore or navigate a login result after the session was explicitly ended', async () => {
@@ -69,11 +69,11 @@ it('does not restore or navigate a login result after the session was explicitly
   await ready;
   await act(async () => { auth.result.current.logout(); release(); expect(await pending).toMatchObject({ kind: 'canceled' }); });
   expect(auth.result.current.status).toBe('anonymous');
-  expect(localStorage.getItem('sd.accessProof')).toBeNull();
+  expect(JSON.parse(localStorage.getItem('sd.session') ?? 'null')?.token ?? null).toBeNull();
 });
 
 it('keeps the context identity when the parent renders without a session change', async () => {
-  sessionStore.setToken('restored');
+  sessionStore.setToken(proof('C'));
   const { Wrapper } = createTestWrapper();
   const auth = renderHook(useAuth, { wrapper: Wrapper });
   await waitFor(() => expect(auth.result.current.status).toBe('authenticated'));

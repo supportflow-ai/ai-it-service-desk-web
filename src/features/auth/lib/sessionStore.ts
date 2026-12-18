@@ -1,3 +1,5 @@
+import { proofId } from './proof';
+
 /**
  * `signedOut` is true only after an explicit sign-out, here or in another tab, not after an expiry.
  * `expired` is true only after the server rejected the session (and a refresh could not renew it), so
@@ -16,9 +18,30 @@ let snapshot: SessionSnapshot = { token: null, refreshToken: null, version: 0, s
 let followingOtherTabs = false;
 const listeners = new Set<() => void>();
 
-// Only non-authorizing proofs are visible to the SPA. The session id stays stable across rotations.
-function sessionId(proof: string | null): string | null {
-  return proof?.startsWith('web-') ? proof.split('.')[0] ?? null : null;
+const key = 'sd.session';
+const empty = { token: null, refreshToken: null };
+
+function valid(token: unknown, refresh: unknown) {
+  const id = proofId(token);
+  return id && (refresh === null || proofId(refresh) === id) ? id : null;
+}
+
+function read() {
+  const raw = localStorage.getItem(key);
+  if (!raw) return empty;
+  try {
+    const record = JSON.parse(raw);
+    if (record?.v === 1 && typeof record.id === 'string' && record.id === valid(record.token, record.refreshToken))
+      return { token: record.token as string, refreshToken: record.refreshToken as string | null };
+  } catch { /* Malformed storage cannot start a session. */ }
+  return empty;
+}
+
+function persist(token: string | null, refreshToken: string | null) {
+  if (!token) return localStorage.removeItem(key);
+  const id = valid(token, refreshToken);
+  if (!id) throw new Error('Invalid session proofs');
+  localStorage.setItem(key, JSON.stringify({ v: 1, id, token, refreshToken }));
 }
 
 function publish(token: string | null, refreshToken: string | null, signedOut = false, expired = false) {
@@ -27,12 +50,7 @@ function publish(token: string | null, refreshToken: string | null, signedOut = 
 }
 
 function replace(token: string | null, refreshToken: string | null = null, signedOut = false, expired = false) {
-  if (token) localStorage.setItem('sd.accessProof', token);
-  else localStorage.removeItem('sd.accessProof');
-
-  if (refreshToken) localStorage.setItem('sd.refreshProof', refreshToken);
-  else localStorage.removeItem('sd.refreshProof');
-
+  persist(token, refreshToken);
   publish(token, refreshToken, signedOut, expired);
 }
 
@@ -41,11 +59,10 @@ function replace(token: string | null, refreshToken: string | null = null, signe
  * is followed here too; otherwise this tab would keep showing the previous account until reload.
  */
 function syncFromStorage() {
-  const token = localStorage.getItem('sd.accessProof');
-  const refreshToken = localStorage.getItem('sd.refreshProof');
+  const { token, refreshToken } = read();
   if (token !== snapshot.token || refreshToken !== snapshot.refreshToken) {
-    const previousSub = sessionId(snapshot.token);
-    const nextSub = sessionId(token);
+    const previousSub = proofId(snapshot.token);
+    const nextSub = proofId(token);
     if (token !== null && snapshot.token !== null && previousSub !== null && previousSub === nextSub) {
       snapshot = { ...snapshot, token, refreshToken, signedOut: false, expired: false };
       return;
@@ -55,7 +72,7 @@ function syncFromStorage() {
 }
 
 function followOtherTab(event: StorageEvent) {
-  if (event.key !== null && event.key !== 'sd.accessProof' && event.key !== 'sd.refreshProof') return;
+  if (event.key !== null && event.key !== key) return;
   syncFromStorage();
 }
 
@@ -72,7 +89,13 @@ export const sessionStore = {
     // The old client persisted bearer credentials. Require a fresh login on upgrade.
     localStorage.removeItem('token');
     localStorage.removeItem('refreshToken');
-    replace(localStorage.getItem('sd.accessProof'), localStorage.getItem('sd.refreshProof'));
+    const access = localStorage.getItem('sd.accessProof');
+    const refresh = localStorage.getItem('sd.refreshProof');
+    if (!localStorage.getItem(key) && valid(access, refresh)) persist(access, refresh);
+    localStorage.removeItem('sd.accessProof');
+    localStorage.removeItem('sd.refreshProof');
+    const current = read();
+    publish(current.token, current.refreshToken);
     if (!followingOtherTabs) {
       window.addEventListener('storage', followOtherTab);
       followingOtherTabs = true;
@@ -85,14 +108,14 @@ export const sessionStore = {
   syncFromStorage,
   /** Updates tokens in-place for the current session without bumping `version` or clearing cached queries. */
   rotateTokens(token: string, refreshToken?: string | null) {
+    syncFromStorage();
     const nextRefresh = refreshToken ?? snapshot.refreshToken;
-    localStorage.setItem('sd.accessProof', token);
-    if (nextRefresh) localStorage.setItem('sd.refreshProof', nextRefresh);
-    else localStorage.removeItem('sd.refreshProof');
+    if (!snapshot.token || proofId(token) !== proofId(snapshot.token)) return;
+    persist(token, nextRefresh);
     snapshot = { ...snapshot, token, refreshToken: nextRefresh, signedOut: false, expired: false };
   },
-  setTokens: (token: string, refreshToken?: string | null) => replace(token, refreshToken ?? snapshot.refreshToken),
-  setToken: (token: string) => replace(token, snapshot.refreshToken),
+  setTokens: (token: string, refreshToken?: string | null) => replace(token, refreshToken ?? null),
+  setToken: (token: string) => replace(token),
   clear: () => replace(null, null, true),
   expire(token: string, version: number) {
     if (snapshot.token === token && snapshot.version === version) replace(null, null, false, true);

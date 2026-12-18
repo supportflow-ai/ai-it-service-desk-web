@@ -1,3 +1,4 @@
+import { proof } from '../../../../../tests/proof';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
@@ -29,7 +30,7 @@ function stat(label: string) {
 
 beforeEach(() => {
   requested = [];
-  sessionStore.setToken('requester');
+  sessionStore.setToken(proof('C'));
   server.use(http.get('http://localhost/api/auth/me', () => HttpResponse.json(user)));
 });
 

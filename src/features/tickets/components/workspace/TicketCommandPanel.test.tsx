@@ -1,3 +1,4 @@
+import { proof } from '../../../../../tests/proof';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -23,7 +24,7 @@ interface PanelOptions {
 }
 
 function renderPanel(roles: string[], status: TicketStatus, { view = 'workspace', onReload = () => {}, requesterId = ticketA.requesterId, assignedToId = null, lead = false, omitActions = false }: PanelOptions = {}) {
-  sessionStore.setToken('session');
+  sessionStore.setToken(proof('C'));
   server.use(http.get('http://localhost/api/auth/me', () => HttpResponse.json({ ...user, roles })));
   const base = { ...ticketA, categoryId: TicketCategory.NET, status, requesterId, assignedToId };
   const ticket = omitActions ? base : { ...base, allowedActions: allowedActionsFor(roles, user.userId, base, { lead }) };

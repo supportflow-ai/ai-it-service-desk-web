@@ -1,3 +1,4 @@
+import { proof } from '../../../../tests/proof';
 import { renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
@@ -16,7 +17,7 @@ const listedTeams = [
 const deactivated = { id: OLD, code: 'OLD', name: 'Đội Cũ', isTriageQueue: false, isActive: false, members: [] };
 
 function renderLabel(teamId: string | null | undefined, fallbackStatus = 200) {
-  sessionStore.setToken('session');
+  sessionStore.setToken(proof('C'));
   const calls: string[] = [];
   server.use(
     http.get('http://localhost/api/auth/me', () => HttpResponse.json({ ...user, roles: ['Agent'] })),

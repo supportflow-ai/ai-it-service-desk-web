@@ -1,3 +1,4 @@
+import { proof } from '../../../../tests/proof';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -46,7 +47,7 @@ function choose(...files: File[]) {
 
 beforeEach(() => {
   calls = [];
-  sessionStore.setToken('requester');
+  sessionStore.setToken(proof('C'));
   server.use(
     http.get('http://localhost/api/auth/me', () => HttpResponse.json(user)),
     http.post('http://localhost/api/tickets', () => { calls.push('create'); return HttpResponse.json(created, { status: 201 }); }),

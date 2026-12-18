@@ -1,3 +1,4 @@
+import { proof } from '../../../tests/proof';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Fragment } from 'react';
@@ -26,7 +27,7 @@ function renderAt(path: string, roles: string[]) {
 }
 
 function renderWithin(path: string, roles: string[], themed: boolean) {
-  sessionStore.setToken('session');
+  sessionStore.setToken(proof('C'));
   server.use(http.get('http://localhost/api/auth/me', () => HttpResponse.json({ ...user, roles })));
   const { Wrapper } = createTestWrapper();
   const ThemeWrapper = themed ? ThemeModeProvider : Fragment;

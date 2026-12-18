@@ -1,3 +1,4 @@
+import { proof } from '../../../../tests/proof';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { expect, it } from 'vitest';
@@ -10,7 +11,7 @@ import { useAgentDirectory, useAssignRoles, useStaffDirectory, useUsers } from '
 it('refreshes both assignment and administration directories after a role change', async () => {
   const agent = { userId: 'a', fullName: 'An' };
   let promoted = false;
-  sessionStore.setToken('admin-session');
+  sessionStore.setToken(proof('C'));
   server.use(
     http.get('http://localhost/api/auth/me', () => HttpResponse.json(buildUser({ roles: ['Admin'] }))),
     http.get('http://localhost/api/users', ({ request }) => {

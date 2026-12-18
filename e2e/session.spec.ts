@@ -30,10 +30,8 @@ for (const webLocks of [true, false]) {
       return route.fulfill({ json: { items: [], totalCount: 0, page: 1, pageSize: 10 } });
     });
     await page.goto('/login');
-    await page.evaluate(token => {
-      localStorage.setItem('sd.accessProof', token);
-      localStorage.setItem('sd.refreshProof', 'initial');
-    }, 'web-' + subject + '.' + 'C'.repeat(64));
+    await page.evaluate(record => localStorage.setItem('sd.session', record),
+      JSON.stringify({ v: 1, id: subject, token: proof('C'), refreshToken: proof('D') }));
     const other = await context.newPage();
     await Promise.all([page.goto('/knowledge'), other.goto('/knowledge')]);
     for (const tab of [page, other]) await expect(tab.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();
@@ -42,3 +40,35 @@ for (const webLocks of [true, false]) {
     for (const tab of [page, other]) await expect(tab).toHaveURL(/login/);
   });
 }
+
+test('a late refresh cannot overwrite a sign-in from another tab', async ({ context, page }) => {
+  let release!: () => void;
+  let notify!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  const started = new Promise<void>(resolve => { notify = resolve; });
+  const next = JSON.stringify({ v: 1, id: 'b'.repeat(32), token: proof('A', 'b'), refreshToken: null });
+  await context.route('**/api/**', async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/auth/refresh')) {
+      notify();
+      await gate;
+      return route.fulfill({ json: { token: proof(), refreshToken: proof('B'), user } });
+    }
+    if (path.endsWith('/auth/me')) return route.request().headers().authorization === 'Bearer ' + proof('A', 'b')
+      ? route.fulfill({ json: user }) : route.fulfill({ status: 401 });
+    return route.fulfill({ json: { items: [], totalCount: 0 } });
+  });
+  const other = await context.newPage();
+  await Promise.all([page.goto('/login'), other.goto('/login')]);
+  await page.evaluate(record => localStorage.setItem('sd.session', record),
+    JSON.stringify({ v: 1, id: 'a'.repeat(32), token: proof('C'), refreshToken: proof('D') }));
+  const refreshed = context.waitForEvent('response', r => r.url().endsWith('/auth/refresh'));
+  await started;
+  await page.evaluate(record => localStorage.setItem('sd.session', record), next);
+  release();
+  await (await refreshed).finished();
+  expect(await other.evaluate(() => localStorage.getItem('sd.session'))).toBe(next);
+  await other.goto('/knowledge');
+  await expect(other.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();
+  expect(await other.evaluate(() => localStorage.getItem('sd.session'))).toBe(next);
+});

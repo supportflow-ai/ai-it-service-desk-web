@@ -1,3 +1,4 @@
+import { proof } from '../../../../tests/proof';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -53,7 +54,7 @@ function sidebarField(label: string) {
 
 beforeEach(() => {
   requests = [];
-  sessionStore.setToken('agent');
+  sessionStore.setToken(proof('C'));
   server.use(
     http.get('http://localhost/api/auth/me', () => HttpResponse.json({ ...user, roles: ['Agent'] })),
     http.get(`http://localhost/api/tickets/${ticketA.id}/attachments`, () => HttpResponse.json([])),
@@ -156,7 +157,7 @@ it('shows the same not-found page and keeps the session when the ticket is out o
   server.use(http.get(`http://localhost/api/tickets/${ticketA.id}`, () => new HttpResponse(null, { status: 403 })));
   renderAt(ticketA.id);
   expect(await screen.findByText('Không tìm thấy ticket')).toBeInTheDocument();
-  expect(sessionStore.getSnapshot().token).toBe('agent');
+  expect(sessionStore.getSnapshot().token).toBe(proof('C'));
 });
 
 it('reloads the ticket when a write finds it gone, and hides the stale copy', async () => {
