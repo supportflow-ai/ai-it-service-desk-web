@@ -16,7 +16,7 @@ Rà ngày 21/11/2026 tại Web `dev@89eabc4` và Backend `dev@3640c33`.
 
 ## Phát triển
 
-Cần Node.js 22 và npm. Chạy từ thư mục gốc:
+Cần Node.js 22 từ 22.12 và npm. CI chạy `npm audit --audit-level=critical` trên cả cây dependency sau khi cài. Khi có cảnh báo, kiểm tra thêm `npm audit --omit=dev` để tách phạm vi runtime. Không tự động dùng --force. Chạy từ thư mục gốc:
 
 ```sh
 npm ci
