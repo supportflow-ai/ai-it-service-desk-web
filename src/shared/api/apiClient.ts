@@ -74,7 +74,7 @@ function renewSession(rejectedToken: string, version: number): Promise<string | 
   return refreshPromise;
 }
 
-export const apiClient = axios.create({ headers: { 'Content-Type': 'application/json' }, timeout: 30_000 });
+export const apiClient = axios.create({ withCredentials: true, headers: { 'Content-Type': 'application/json' }, timeout: 30_000 });
 
 /** Replace the complete configuration so isolated clients never inherit stale callbacks. */
 export function configureApiClient(options: ApiConfiguration) {

@@ -47,7 +47,7 @@ for (const { name: mimeCase, mime } of contentTypes) {
     // Context-wide so the download tab opened by the app is routed too.
     await page.context().route('https://storage.example.invalid/servicedesk/tickets/**', (route) => route.fulfill({ status: 200, body: 'file' }));
 
-    await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+    await page.addInitScript(() => localStorage.setItem('sd.accessProof', 'restored'));
     await page.goto(`/requester-dashboard/tickets/${ticketA.id}`);
     await expect(page.getByText(/Chưa có tệp đính kèm nào/)).toBeVisible();
     const grant = page.waitForRequest((request) => request.method() === 'POST' && request.url().endsWith('/attachments/upload-url'));
@@ -86,7 +86,7 @@ for (const { name: mimeCase, mime } of contentTypes) {
     });
     const created = page.waitForRequest((request) => request.method() === 'POST' && new URL(request.url()).pathname === '/api/tickets');
 
-    await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+    await page.addInitScript(() => localStorage.setItem('sd.accessProof', 'restored'));
     await page.goto('/tickets/new');
     await page.getByLabel('Tiêu đề yêu cầu').fill('Không in được báo cáo');
     await page.getByLabel('Danh mục sự cố').click();

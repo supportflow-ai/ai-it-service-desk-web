@@ -7,7 +7,7 @@ for (const webLocks of [true, false]) {
       await context.addInitScript(() => Object.defineProperty(navigator, 'locks', { value: undefined }));
     }
     const subject = Buffer.from(JSON.stringify({ sub: user.userId })).toString('base64url');
-    const fresh = 'header.' + subject + '.fresh';
+    const fresh = 'web-' + subject + '.fresh';
     let rotations = 0;
     let rejected = 0;
     let release!: () => void;
@@ -23,16 +23,16 @@ for (const webLocks of [true, false]) {
       if (path.endsWith('/auth/refresh')) {
         rotations++;
         await new Promise(resolve => setTimeout(resolve, 150));
-        return route.fulfill({ json: { token: fresh, refreshToken: 'rotated', user } });
+        return route.fulfill({ json: { token: fresh, refreshToken: 'web-rotated', user } });
       }
       if (path.endsWith('/auth/revoke')) return route.fulfill({ status: 204 });
       return route.fulfill({ json: { items: [], totalCount: 0, page: 1, pageSize: 10 } });
     });
     await page.goto('/login');
     await page.evaluate(token => {
-      localStorage.setItem('token', token);
-      localStorage.setItem('refreshToken', 'initial');
-    }, 'header.' + subject + '.old');
+      localStorage.setItem('sd.accessProof', token);
+      localStorage.setItem('sd.refreshProof', 'initial');
+    }, 'web-' + subject + '.old');
     const other = await context.newPage();
     await Promise.all([page.goto('/knowledge'), other.goto('/knowledge')]);
     for (const tab of [page, other]) await expect(tab.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();

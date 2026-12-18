@@ -2,16 +2,16 @@ import { expect, it } from 'vitest';
 import { sessionStore } from './sessionStore';
 
 function changeInOtherTab(token: string | null, refreshToken: string | null = null) {
-  if (token) localStorage.setItem('token', token);
-  else localStorage.removeItem('token');
-  if (refreshToken) localStorage.setItem('refreshToken', refreshToken);
-  else localStorage.removeItem('refreshToken');
-  window.dispatchEvent(new StorageEvent('storage', { key: 'token', newValue: token }));
+  if (token) localStorage.setItem('sd.accessProof', token);
+  else localStorage.removeItem('sd.accessProof');
+  if (refreshToken) localStorage.setItem('sd.refreshProof', refreshToken);
+  else localStorage.removeItem('sd.refreshProof');
+  window.dispatchEvent(new StorageEvent('storage', { key: 'sd.accessProof', newValue: token }));
 }
 
 it('follows a sign-in, account switch and sign-out made in another tab', () => {
-  localStorage.setItem('token', 'requester-token');
-  localStorage.setItem('refreshToken', 'requester-refresh');
+  localStorage.setItem('sd.accessProof', 'requester-token');
+  localStorage.setItem('sd.refreshProof', 'requester-refresh');
   sessionStore.restore();
   const restored = sessionStore.getSnapshot();
   expect(restored.token).toBe('requester-token');
@@ -78,10 +78,20 @@ it('rotates tokens in-place without bumping version or notifying cache-clearing 
       signedOut: false,
       expired: false,
     });
-    expect(localStorage.getItem('token')).toBe('rotated-token');
-    expect(localStorage.getItem('refreshToken')).toBe('rotated-refresh');
+    expect(localStorage.getItem('sd.accessProof')).toBe('rotated-token');
+    expect(localStorage.getItem('sd.refreshProof')).toBe('rotated-refresh');
     expect(notified).toBe(0);
   } finally {
     unsubscribe();
   }
+});
+
+it('removes legacy credentials on upgrade without restoring them', () => {
+  sessionStore.clear();
+  localStorage.setItem('token', 'old.jwt.credential');
+  localStorage.setItem('refreshToken', 'old-secret');
+  sessionStore.restore();
+  expect(sessionStore.getSnapshot().token).toBeNull();
+  expect(localStorage.getItem('token')).toBeNull();
+  expect(localStorage.getItem('refreshToken')).toBeNull();
 });

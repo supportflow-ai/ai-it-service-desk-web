@@ -29,7 +29,7 @@ for (const viewport of viewports) {
         const problems: string[] = [];
         page.on('console', (message) => { if (message.type() === 'error' || message.type() === 'warning') problems.push(`${message.type()}: ${message.text()}`); });
         page.on('pageerror', (error) => problems.push(`pageerror: ${error.message}`));
-        await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+        await page.addInitScript(() => localStorage.setItem('sd.accessProof', 'restored'));
         await page.goto(path);
         await page.waitForLoadState('networkidle');
 
@@ -55,7 +55,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     api.roles = ['Requester'];
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ colorScheme });
-    await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+    await page.addInitScript(() => localStorage.setItem('sd.accessProof', 'restored'));
     await page.goto('/knowledge');
     const home = page.getByRole('link', { name: /SupportFlow/ });
     await expect(home).toBeVisible();

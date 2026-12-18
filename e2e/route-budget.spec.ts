@@ -10,7 +10,7 @@ for (const [route, bytes, requests] of [
 ] as const) {
   test('cold ' + route, async ({ page, api }) => {
     api.tickets = [ticketA];
-    if (route.startsWith('/requester')) await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+    if (route.startsWith('/requester')) await page.addInitScript(() => localStorage.setItem('sd.accessProof', 'restored'));
     await page.goto(route);
     await page.waitForLoadState('networkidle');
     expect(new URL(page.url()).pathname).toBe(route);

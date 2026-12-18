@@ -22,7 +22,9 @@ function isUser(value: unknown): value is User {
 }
 
 function readAuth(value: unknown): AuthResponse {
-  if (!isRecord(value) || typeof value.token !== 'string' || !value.token || !isUser(value.user)) {
+  if (!isRecord(value) || typeof value.token !== 'string' || !value.token.startsWith('web-')
+    || (value.refreshToken != null && (typeof value.refreshToken !== 'string' || !value.refreshToken.startsWith('web-')))
+    || !isUser(value.user)) {
     throw new AppError('Phản hồi xác thực không hợp lệ.', 'invalid-response');
   }
   return {
@@ -32,13 +34,15 @@ function readAuth(value: unknown): AuthResponse {
   };
 }
 
+const webSession = { authMode: 'anonymous', headers: { 'X-Web-Session': '1' } } as const;
+
 export const authApi = {
   async login(credentials: LoginCredentials) {
-    const response = await apiClient.post<unknown>('/auth/login', credentials, { authMode: 'anonymous' });
+    const response = await apiClient.post<unknown>('/auth/login', credentials, webSession);
     return readAuth(response.data);
   },
   async register(credentials: RegisterCredentials) {
-    const response = await apiClient.post<unknown>('/auth/register', credentials, { authMode: 'anonymous' });
+    const response = await apiClient.post<unknown>('/auth/register', credentials, webSession);
     return readAuth(response.data);
   },
   async getCurrentUser(signal?: AbortSignal): Promise<User> {
@@ -47,11 +51,11 @@ export const authApi = {
     return response.data;
   },
   async refresh(payload: RefreshAuthPayload): Promise<AuthResponse> {
-    const response = await apiClient.post<unknown>('/auth/refresh', payload, { authMode: 'anonymous', timeout: 15_000 });
+    const response = await apiClient.post<unknown>('/auth/refresh', payload, { ...webSession, timeout: 15_000 });
     return readAuth(response.data);
   },
   async revoke(payload: RevokeTokenPayload): Promise<void> {
-    await apiClient.post('/auth/revoke', payload, { authMode: 'anonymous' });
+    await apiClient.post('/auth/revoke', payload, webSession);
   },
   async changePassword(payload: ChangePasswordPayload): Promise<OperationMessageResult> {
     const response = await apiClient.post<unknown>('/auth/change-password', payload);

@@ -71,7 +71,7 @@ it('says why the person is back at sign-in when their session expired, and not o
 });
 
 it('shows the expiry notice after the server ended the session, and drops it once signed in again', async () => {
-  server.use(http.post('http://localhost/api/auth/login', () => HttpResponse.json({ token: 'again', user: { userId: 'u', email: 'an@example.com', fullName: null, roles: ['Requester'] } })));
+  server.use(http.post('http://localhost/api/auth/login', () => HttpResponse.json({ token: 'web-again', user: { userId: 'u', email: 'an@example.com', fullName: null, roles: ['Requester'] } })));
   sessionStore.setTokens('old', 'old-refresh');
   const { token, version } = sessionStore.getSnapshot();
   if (!token) throw new Error('token missing');

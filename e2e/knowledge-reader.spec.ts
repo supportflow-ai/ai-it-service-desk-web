@@ -11,7 +11,7 @@ const archived = { ...othersPublished, id: '40000000-0000-0000-0000-000000000023
 
 test('a Requester finds Published articles from the menu by keyword and by tag', async ({ page, api }) => {
   api.articles = [vpnGuide, mailGuide, hiddenDraft, archived];
-  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.addInitScript(() => localStorage.setItem('sd.accessProof', 'restored'));
   await page.goto('/requester-dashboard/tickets');
   await page.getByRole('menuitem', { name: /Kho tri thức/ }).click();
   await expect(page).toHaveURL('/knowledge');
@@ -41,7 +41,7 @@ test('a Requester finds Published articles from the menu by keyword and by tag',
 
 test('TC-219 demo: a Requester searches a keyword, opens the Published article and goes back to the results', async ({ page, api }) => {
   api.articles = [vpnGuide, mailGuide, hiddenDraft];
-  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.addInitScript(() => localStorage.setItem('sd.accessProof', 'restored'));
   await page.goto('/knowledge');
   await page.getByRole('searchbox', { name: 'Tìm bài viết' }).fill('vpn');
   await page.getByRole('searchbox', { name: 'Tìm bài viết' }).press('Enter');
@@ -62,7 +62,7 @@ test('TC-219 demo: a Requester searches a keyword, opens the Published article a
 
 test('a Requester opening an unpublished article by its address gets not found (UX-04)', async ({ page, api }) => {
   api.articles = [vpnGuide, hiddenDraft, archived];
-  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.addInitScript(() => localStorage.setItem('sd.accessProof', 'restored'));
   for (const hidden of [hiddenDraft, archived]) {
     await page.goto(`/knowledge/${hidden.id}`);
     await expect(page.getByText('Không tìm thấy bài viết', { exact: true })).toBeVisible();
@@ -73,7 +73,7 @@ test('a Requester opening an unpublished article by its address gets not found (
 test('an Agent opening their own draft by the reader address lands on its management page', async ({ page, api }) => {
   api.roles = ['Agent'];
   api.articles = [hiddenDraft];
-  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.addInitScript(() => localStorage.setItem('sd.accessProof', 'restored'));
   await page.goto(`/knowledge/${hiddenDraft.id}`);
   await expect(page).toHaveURL(`/knowledge/manage/${hiddenDraft.id}`);
   await expect(page.getByRole('heading', { level: 2, name: hiddenDraft.title })).toBeVisible();
@@ -81,7 +81,7 @@ test('an Agent opening their own draft by the reader address lands on its manage
 
 test("the overview's knowledge card shows the newest articles and opens a search", async ({ page, api }) => {
   api.articles = [mailGuide, vpnGuide, hiddenDraft];
-  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.addInitScript(() => localStorage.setItem('sd.accessProof', 'restored'));
   await page.goto('/');
   const card = page.getByRole('list', { name: 'Bài viết mới' });
   await expect(card.getByRole('link')).toHaveText([vpnGuide.title, mailGuide.title]);

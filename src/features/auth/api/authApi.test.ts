@@ -9,13 +9,14 @@ import { apiClient } from '@/shared/api/apiClient';
 it('sends anonymous email/password login and accepts nullable fullName and optional refreshToken', async () => {
   sessionStore.setToken('old-token');
   server.use(http.post('http://localhost/api/auth/login', async ({ request }) => {
+    expect(request.headers.get('x-web-session')).toBe('1');
     expect(request.headers.get('authorization')).toBeNull();
     expect(await request.json()).toEqual({ email: user.email, password: 'password' });
-    return HttpResponse.json({ token: 'new-token', refreshToken: 'refresh-1', user });
+    return HttpResponse.json({ token: 'web-new-token', refreshToken: 'web-refresh-1', user });
   }));
   expect(await authApi.login({ email: user.email, password: 'password' })).toEqual({
-    token: 'new-token',
-    refreshToken: 'refresh-1',
+    token: 'web-new-token',
+    refreshToken: 'web-refresh-1',
     user,
   });
 });
@@ -33,13 +34,13 @@ it('register sends the pinned payload and accepts refreshToken', async () => {
     expect(await request.json()).toEqual(payload);
     expect(request.headers.get('authorization')).toBeNull();
     return HttpResponse.json(
-      { token: 'registered', refreshToken: 'reg-refresh', user: { ...user, fullName: payload.fullName } },
+      { token: 'web-registered', refreshToken: 'web-reg-refresh', user: { ...user, fullName: payload.fullName } },
       { status: 201 },
     );
   }));
   const res = await authApi.register(payload);
-  expect(res.token).toBe('registered');
-  expect(res.refreshToken).toBe('reg-refresh');
+  expect(res.token).toBe('web-registered');
+  expect(res.refreshToken).toBe('web-reg-refresh');
 });
 
 it('rejects malformed successful auth responses instead of persisting undefined', async () => {
@@ -81,7 +82,7 @@ it('silent-refreshes token on 401 when refreshToken is present, and retries requ
   server.use(
     http.get('http://localhost/api/private-data', ({ request }) => {
       attempts++;
-      if (request.headers.get('authorization') === 'Bearer new-access-token') {
+      if (request.headers.get('authorization') === 'Bearer web-new-access-token') {
         return HttpResponse.json({ ok: true, data: 'retried-success' });
       }
       return new HttpResponse(null, { status: 401 });
@@ -90,8 +91,8 @@ it('silent-refreshes token on 401 when refreshToken is present, and retries requ
       const body = await request.json() as { refreshToken: string };
       expect(body.refreshToken).toBe('valid-refresh');
       return HttpResponse.json({
-        token: 'new-access-token',
-        refreshToken: 'next-refresh',
+        token: 'web-new-access-token',
+        refreshToken: 'web-next-refresh',
         user,
       });
     }),
@@ -101,14 +102,14 @@ it('silent-refreshes token on 401 when refreshToken is present, and retries requ
   expect(response.data).toEqual({ ok: true, data: 'retried-success' });
   expect(attempts).toBe(2);
   expect(sessionStore.getSnapshot().version).toBe(version);
-  expect(sessionStore.getSnapshot().token).toBe('new-access-token');
-  expect(sessionStore.getSnapshot().refreshToken).toBe('next-refresh');
+  expect(sessionStore.getSnapshot().token).toBe('web-new-access-token');
+  expect(sessionStore.getSnapshot().refreshToken).toBe('web-next-refresh');
 });
 
 it('reuses tokens another tab already renewed instead of sending the rotated refresh token again', async () => {
   const subject = btoa(JSON.stringify({ sub: user.userId }));
-  const rotated = 'header.' + subject + '.new';
-  sessionStore.setTokens('header.' + subject + '.old', 'used-refresh');
+  const rotated = 'web-' + subject + '.new';
+  sessionStore.setTokens('web-' + subject + '.old', 'used-refresh');
   let refreshes = 0;
   server.use(
     http.get('http://localhost/api/private-data', ({ request }) => (
@@ -122,8 +123,8 @@ it('reuses tokens another tab already renewed instead of sending the rotated ref
     }),
   );
   // Another tab rotated the tokens; its storage event has not reached this tab yet.
-  localStorage.setItem('token', rotated);
-  localStorage.setItem('refreshToken', 'other-tab-refresh');
+  localStorage.setItem('sd.accessProof', rotated);
+  localStorage.setItem('sd.refreshProof', 'other-tab-refresh');
 
   const response = await apiClient.get<{ ok: boolean }>('/private-data');
   expect(response.data).toEqual({ ok: true });
@@ -136,13 +137,13 @@ it('refreshes once for requests rejected together, and not again for one that wa
   let refreshes = 0;
   server.use(
     http.get('http://localhost/api/private-data', ({ request }) => (
-      request.headers.get('authorization') === 'Bearer new-access-token'
+      request.headers.get('authorization') === 'Bearer web-new-access-token'
         ? HttpResponse.json({ ok: true })
         : new HttpResponse(null, { status: 401 })
     )),
     http.post('http://localhost/api/auth/refresh', () => {
       refreshes++;
-      return HttpResponse.json({ token: 'new-access-token', refreshToken: 'next-refresh', user });
+      return HttpResponse.json({ token: 'web-new-access-token', refreshToken: 'web-next-refresh', user });
     }),
   );
 
@@ -216,10 +217,16 @@ it.each(['logout', 'switch'])('discards a refresh arriving after %s', async (act
     http.post('http://localhost/api/auth/refresh', () => {
       if (action === 'logout') sessionStore.clear();
       else sessionStore.setTokens('other', 'other-refresh');
-      return HttpResponse.json({ token: 'stale', refreshToken: 'rotated', user });
+      return HttpResponse.json({ token: 'web-stale', refreshToken: 'web-rotated', user });
     }),
   );
   await expect(apiClient.get('/private-data')).rejects.toMatchObject({ status: 401 });
   expect(attempts).toBe(1);
   expect(sessionStore.getSnapshot().token).toBe(action === 'logout' ? null : 'other');
+});
+
+it('rejects bearer credentials returned by an older server', async () => {
+  server.use(http.post('http://localhost/api/auth/login', () =>
+    HttpResponse.json({ token: 'header.payload.signature', refreshToken: 'secret', user })));
+  await expect(authApi.login({ email: user.email, password: 'password' })).rejects.toMatchObject({ kind: 'invalid-response' });
 });

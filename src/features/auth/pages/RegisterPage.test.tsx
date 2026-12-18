@@ -49,7 +49,7 @@ it('sends the registration and goes to the login page', async () => {
   server.use(http.post('http://localhost/api/auth/register', async ({ request }) => {
     sent.push(await request.json());
     return HttpResponse.json({
-      token: 'new-token',
+      token: 'web-new-token',
       user: { userId: '00000000-0000-0000-0000-000000000003', email: 'an@example.com', fullName: 'Nguyễn Văn An', roles: ['Requester'] },
     }, { status: 201 });
   }));

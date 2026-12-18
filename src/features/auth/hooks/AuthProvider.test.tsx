@@ -19,7 +19,7 @@ it('restores user from Query and removes private cache on logout', async () => {
   act(() => auth.result.current.logout());
   await waitFor(() => expect(auth.result.current.status).toBe('anonymous'));
   expect(queryClient.getQueryCache().getAll().some((query) => query.queryKey[0] === 'tickets')).toBe(false);
-  expect(localStorage.getItem('token')).toBeNull();
+  expect(localStorage.getItem('sd.accessProof')).toBeNull();
 });
 
 it.each(['network', 'server'])('keeps token and offers recovery after a %s restore error', async (kind) => {
@@ -28,7 +28,7 @@ it.each(['network', 'server'])('keeps token and offers recovery after a %s resto
   const { Wrapper } = createTestWrapper();
   const auth = renderHook(useAuth, { wrapper: Wrapper });
   await waitFor(() => expect(auth.result.current.status).toBe('unavailable'));
-  expect(localStorage.getItem('token')).toBe('keep-me');
+  expect(localStorage.getItem('sd.accessProof')).toBe('keep-me');
   server.use(http.get('http://localhost/api/auth/me', () => HttpResponse.json(user)));
   act(() => auth.result.current.retrySession());
   await waitFor(() => expect(auth.result.current.status).toBe('authenticated'));
@@ -44,14 +44,14 @@ it.each([401, 404])('ends a session rejected by /me with %i', async (status) => 
 });
 
 it('logs in through a mutation and changes the session cache partition', async () => {
-  server.use(http.post('http://localhost/api/auth/login', () => HttpResponse.json({ token: 'logged-in', user })));
+  server.use(http.post('http://localhost/api/auth/login', () => HttpResponse.json({ token: 'web-logged-in', user })));
   const { Wrapper } = createTestWrapper();
   const auth = renderHook(useAuth, { wrapper: Wrapper });
   const previous = auth.result.current.sessionVersion;
   await act(async () => auth.result.current.login({ email: user.email, password: 'password' }));
   await waitFor(() => expect(auth.result.current.status).toBe('authenticated'));
   expect(auth.result.current.sessionVersion).toBeGreaterThan(previous);
-  expect(localStorage.getItem('token')).toBe('logged-in');
+  expect(localStorage.getItem('sd.accessProof')).toBe('web-logged-in');
 });
 
 it('does not restore or navigate a login result after the session was explicitly ended', async () => {
@@ -60,7 +60,7 @@ it('does not restore or navigate a login result after the session was explicitly
   const gate = new Promise<void>((resolve) => { release = resolve; });
   const ready = new Promise<void>((resolve) => { started = resolve; });
   server.use(http.post('http://localhost/api/auth/login', async () => {
-    started(); await gate; return HttpResponse.json({ token: 'late-token', user });
+    started(); await gate; return HttpResponse.json({ token: 'web-late-token', user });
   }));
   const { Wrapper } = createTestWrapper();
   const auth = renderHook(useAuth, { wrapper: Wrapper });
@@ -68,7 +68,7 @@ it('does not restore or navigate a login result after the session was explicitly
   await ready;
   await act(async () => { auth.result.current.logout(); release(); expect(await pending).toMatchObject({ kind: 'canceled' }); });
   expect(auth.result.current.status).toBe('anonymous');
-  expect(localStorage.getItem('token')).toBeNull();
+  expect(localStorage.getItem('sd.accessProof')).toBeNull();
 });
 
 it('keeps the context identity when the parent renders without a session change', async () => {
