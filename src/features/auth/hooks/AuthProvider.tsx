@@ -1,11 +1,11 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppError, normalizeError } from '@/shared/api/httpError';
 import { authApi } from '../api/authApi';
 import { authKeys } from '../api/authQueries';
 import { sessionStore } from '../lib/sessionStore';
-import { AuthContext } from './authContext';
+import { AuthContext, type AuthContextValue } from './authContext';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const session = useSyncExternalStore(sessionStore.subscribe, sessionStore.getSnapshot);
@@ -27,37 +27,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     retry: false,
   });
-  const loginMutation = useMutation({ mutationFn: authApi.login, retry: false });
-  const login = async (credentials: Parameters<typeof authApi.login>[0]) => {
-    const version = sessionStore.getSnapshot().version;
-    const result = await loginMutation.mutateAsync(credentials);
-    if (sessionStore.getSnapshot().version !== version) throw new AppError('Đã hủy đăng nhập của phiên cũ.', 'canceled');
-    sessionStore.setTokens(result.token, result.refreshToken);
-    queryClient.setQueryData(authKeys.session(sessionStore.getSnapshot().version), result.user);
-  };
+  const { mutateAsync, isPending, error: loginError } = useMutation({ mutationFn: authApi.login, retry: false });
+  const { data, isError, error, refetch } = currentUser;
+  const value = useMemo<AuthContextValue>(() => {
+    const login = async (credentials: Parameters<typeof authApi.login>[0]) => {
+      const version = sessionStore.getSnapshot().version;
+      const result = await mutateAsync(credentials);
+      if (sessionStore.getSnapshot().version !== version) throw new AppError('Đã hủy đăng nhập của phiên cũ.', 'canceled');
+      sessionStore.setTokens(result.token, result.refreshToken);
+      queryClient.setQueryData(authKeys.session(sessionStore.getSnapshot().version), result.user);
+    };
 
-  const logout = () => {
-    const refreshToken = sessionStore.getSnapshot().refreshToken;
-    if (refreshToken) {
-      void authApi.revoke({ refreshToken }).catch(() => {});
-    }
-    sessionStore.clear();
-  };
+    const logout = () => {
+      const refreshToken = sessionStore.getSnapshot().refreshToken;
+      if (refreshToken) {
+        void authApi.revoke({ refreshToken }).catch(() => {});
+      }
+      sessionStore.clear();
+    };
 
-  const status = !session.token ? 'anonymous' : currentUser.data ? 'authenticated'
-    : currentUser.isError ? 'unavailable' : 'restoring';
+    const status = !session.token ? 'anonymous' : data ? 'authenticated'
+      : isError ? 'unavailable' : 'restoring';
 
-  return <AuthContext.Provider value={{
-    user: session.token ? currentUser.data ?? null : null,
-    status,
-    signedOut: !session.token && session.signedOut,
-    sessionExpired: !session.token && session.expired,
-    sessionVersion: session.version,
-    error: currentUser.error ? normalizeError(currentUser.error) : null,
-    loginPending: loginMutation.isPending,
-    loginError: loginMutation.error ? normalizeError(loginMutation.error) : null,
-    login,
-    logout,
-    retrySession: () => { void currentUser.refetch(); },
-  }}>{children}</AuthContext.Provider>;
+    return {
+      user: session.token ? data ?? null : null,
+      status,
+      signedOut: !session.token && session.signedOut,
+      sessionExpired: !session.token && session.expired,
+      sessionVersion: session.version,
+      error: error ? normalizeError(error) : null,
+      loginPending: isPending,
+      loginError: loginError ? normalizeError(loginError) : null,
+      login,
+      logout,
+      retrySession: () => { void refetch(); },
+    };
+  }, [session, data, isError, error, refetch, mutateAsync, isPending, loginError, queryClient]);
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

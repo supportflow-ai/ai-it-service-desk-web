@@ -70,3 +70,13 @@ it('does not restore or navigate a login result after the session was explicitly
   expect(auth.result.current.status).toBe('anonymous');
   expect(localStorage.getItem('token')).toBeNull();
 });
+
+it('keeps the context identity when the parent renders without a session change', async () => {
+  sessionStore.setToken('restored');
+  const { Wrapper } = createTestWrapper();
+  const auth = renderHook(useAuth, { wrapper: Wrapper });
+  await waitFor(() => expect(auth.result.current.status).toBe('authenticated'));
+  const before = auth.result.current;
+  auth.rerender();
+  expect(auth.result.current).toBe(before);
+});
