@@ -2,15 +2,14 @@ import { useMutation, useQueryClient, useIsMutating } from '@tanstack/react-quer
 import { sessionStore, useAuth } from '@/features/auth';
 import { AppError, normalizeError } from '@/shared/api/httpError';
 import { invalidateTicketQueries, ticketInvalidation, ticketKeys } from '../api/ticketQueries';
-import type { TicketDto, UpdateTicketPayload } from '../model/ticket.types';
+import type { UpdateTicketPayload } from '../model/ticket.types';
 import type { TicketChange } from '../api/ticketQueries';
 import { ticketCoreApi } from '../api/ticketCoreApi';
 
 interface TicketWriteOptions<TResult, TVariables> {
   ticketId: string;
   action: string;
-  write: (variables: TVariables, expectedRevision?: number) => Promise<TResult>;
-  expectedRevision?: number;
+  write: (variables: TVariables) => Promise<TResult>;
   change: TicketChange;
 }
 
@@ -19,15 +18,14 @@ interface TicketWriteOptions<TResult, TVariables> {
  * session is discarded, and success invalidates exactly the reads the change affects.
  * A 404 means the ticket is gone or out of scope, so its reads are refreshed to show that.
  */
-export function useTicketWrite<TResult, TVariables = void>({ ticketId, action, write, change, expectedRevision }: TicketWriteOptions<TResult, TVariables>) {
+export function useTicketWrite<TResult, TVariables = void>({ ticketId, action, write, change }: TicketWriteOptions<TResult, TVariables>) {
   const { sessionVersion } = useAuth();
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ticketKeys.write(sessionVersion, ticketId, change, action),
     mutationFn: async (variables: TVariables) => {
       if (sessionStore.getSnapshot().version !== sessionVersion) throw new AppError('Đã hủy yêu cầu của phiên cũ.', 'canceled');
-      const revision = expectedRevision ?? queryClient.getQueryData<TicketDto>(ticketKeys.detail(sessionVersion, ticketId))?.revision;
-      const result = await write(variables, change === 'state' ? revision : undefined);
+      const result = await write(variables);
       if (sessionStore.getSnapshot().version !== sessionVersion) {
         throw new AppError('Đã hủy yêu cầu của phiên cũ.', 'canceled');
       }

@@ -1,6 +1,8 @@
+import { KnowledgeAdminPage, NewArticlePage, EditArticlePage, ArticleDetailPage, KnowledgeSearchPage, PublishedArticlePage } from '@/features/knowledge';
+import { TicketListPage, TicketDetailPage, CreateTicketPage, TicketWorkspacePage, AgentQueuePage } from '@/features/tickets';
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { hasAnyRole, useAuth } from '@/features/auth';
+import { hasAnyRole, useAuth, LoginPage, RegisterPage, ForgotPasswordPage } from '@/features/auth';
 import { PageLoader } from '@/shared/ui/PageLoader';
 import { MainLayout } from '../layouts/MainLayout';
 import { HomePage } from '../pages/HomePage';
@@ -12,22 +14,8 @@ import { WorkspaceAiPanels } from '../compositions/WorkspaceAiPanels';
 import { CreateTicketAiPanel } from '../compositions/CreateTicketAiPanel';
 import { routeConfig as routes } from './routeConfig';
 
-const LoginPage = lazy(() => import('@/features/auth').then((feature) => ({ default: feature.LoginPage })));
-const RegisterPage = lazy(() => import('@/features/auth').then((feature) => ({ default: feature.RegisterPage })));
-const ForgotPasswordPage = lazy(() => import('@/features/auth').then((feature) => ({ default: feature.ForgotPasswordPage })));
 const AdminUsersPage = lazy(() => import('@/features/users').then((feature) => ({ default: feature.AdminUsersPage })));
-const TicketListPage = lazy(() => import('@/features/tickets').then((feature) => ({ default: feature.TicketListPage })));
-const TicketDetailPage = lazy(() => import('@/features/tickets').then((feature) => ({ default: feature.TicketDetailPage })));
-const CreateTicketPage = lazy(() => import('@/features/tickets').then((feature) => ({ default: feature.CreateTicketPage })));
-const TicketWorkspacePage = lazy(() => import('@/features/tickets').then((feature) => ({ default: feature.TicketWorkspacePage })));
-const AgentQueuePage = lazy(() => import('@/features/tickets').then((feature) => ({ default: feature.AgentQueuePage })));
 const TeamManagementPage = lazy(() => import('@/features/support-teams').then((feature) => ({ default: feature.TeamManagementPage })));
-const KnowledgeSearchPage = lazy(() => import('@/features/knowledge').then((feature) => ({ default: feature.KnowledgeSearchPage })));
-const PublishedArticlePage = lazy(() => import('@/features/knowledge').then((feature) => ({ default: feature.PublishedArticlePage })));
-const KnowledgeAdminPage = lazy(() => import('@/features/knowledge').then((feature) => ({ default: feature.KnowledgeAdminPage })));
-const NewArticlePage = lazy(() => import('@/features/knowledge').then((feature) => ({ default: feature.NewArticlePage })));
-const EditArticlePage = lazy(() => import('@/features/knowledge').then((feature) => ({ default: feature.EditArticlePage })));
-const ArticleDetailPage = lazy(() => import('@/features/knowledge').then((feature) => ({ default: feature.ArticleDetailPage })));
 
 export function AppRouter() {
   const { user } = useAuth();

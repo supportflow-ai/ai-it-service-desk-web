@@ -1,8 +1,4 @@
-export { TicketListPage } from './pages/TicketListPage';
-export { TicketDetailPage } from './pages/TicketDetailPage';
-export { CreateTicketPage } from './pages/CreateTicketPage';
-export { TicketWorkspacePage } from './pages/TicketWorkspacePage';
-export { AgentQueuePage } from './pages/AgentQueuePage';
+export { TicketListPage, TicketDetailPage, CreateTicketPage, TicketWorkspacePage, AgentQueuePage } from './pages/lazyPages';
 export { RequesterDashboard } from './components/queue/RequesterDashboard';
 export { TicketStatusTag } from './components/details/TicketStatusTag';
 export { useTickets } from './hooks/useTicketQueries';

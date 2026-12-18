@@ -1,3 +1,4 @@
+import { proof } from '../../../tests/proof';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
@@ -60,7 +61,7 @@ it('directs visitors to create a ticket and look up tickets from the primary and
 });
 
 it('renders "Vào ứng dụng" in the header when the user is signed in', async () => {
-  sessionStore.setToken('session');
+  sessionStore.setToken(proof('C'));
   server.use(http.get('http://localhost/api/auth/me', () => HttpResponse.json({ ...user, roles: ['Requester'] })));
   renderLanding();
   const header = screen.getByRole('banner');
@@ -88,7 +89,7 @@ it('shows the landing page at / to someone who is not signed in', async () => {
 });
 
 it('continues into the app at / once signed in', async () => {
-  sessionStore.setToken('session');
+  sessionStore.setToken(proof('C'));
   server.use(http.get('http://localhost/api/auth/me', () => HttpResponse.json({ ...user, roles: ['Requester'] })));
   renderRoot();
   expect(await screen.findByText('overview page')).toBeInTheDocument();

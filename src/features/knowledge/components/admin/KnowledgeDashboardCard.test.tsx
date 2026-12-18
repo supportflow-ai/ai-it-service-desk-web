@@ -1,3 +1,4 @@
+import { proof } from '../../../../../tests/proof';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
@@ -27,7 +28,7 @@ beforeEach(() => {
   requests = [];
   status = 200;
   items = [othersPublished];
-  sessionStore.setToken('requester');
+  sessionStore.setToken(proof('C'));
   server.use(
     http.get('http://localhost/api/auth/me', () => HttpResponse.json({ ...user, roles: ['Requester'] })),
     http.get('http://localhost/api/knowledge/articles/search', ({ request }) => {

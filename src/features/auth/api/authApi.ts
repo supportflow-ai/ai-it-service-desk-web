@@ -1,4 +1,5 @@
-import { apiClient, configureApiClient } from '@/shared/api/apiClient';
+import { proofId } from '../lib/proof';
+import { apiClient } from '@/shared/api/apiClient';
 import { AppError, normalizeError } from '@/shared/api/httpError';
 import { readMessageResult } from '@/shared/api/messageResult';
 import { isRecord } from '@/shared/lib/guards';
@@ -22,7 +23,9 @@ function isUser(value: unknown): value is User {
 }
 
 function readAuth(value: unknown): AuthResponse {
-  if (!isRecord(value) || typeof value.token !== 'string' || !value.token || !isUser(value.user)) {
+  if (!isRecord(value) || typeof value.token !== 'string' || !proofId(value.token)
+    || (value.refreshToken != null && proofId(value.refreshToken) !== proofId(value.token))
+    || !isUser(value.user)) {
     throw new AppError('Phản hồi xác thực không hợp lệ.', 'invalid-response');
   }
   return {
@@ -32,13 +35,15 @@ function readAuth(value: unknown): AuthResponse {
   };
 }
 
+const webSession = { authMode: 'anonymous', headers: { 'X-Web-Session': '1' } } as const;
+
 export const authApi = {
   async login(credentials: LoginCredentials) {
-    const response = await apiClient.post<unknown>('/auth/login', credentials, { authMode: 'anonymous' });
+    const response = await apiClient.post<unknown>('/auth/login', credentials, webSession);
     return readAuth(response.data);
   },
   async register(credentials: RegisterCredentials) {
-    const response = await apiClient.post<unknown>('/auth/register', credentials, { authMode: 'anonymous' });
+    const response = await apiClient.post<unknown>('/auth/register', credentials, webSession);
     return readAuth(response.data);
   },
   async getCurrentUser(signal?: AbortSignal): Promise<User> {
@@ -47,11 +52,15 @@ export const authApi = {
     return response.data;
   },
   async refresh(payload: RefreshAuthPayload): Promise<AuthResponse> {
-    const response = await apiClient.post<unknown>('/auth/refresh', payload, { authMode: 'anonymous', timeout: 15_000 });
-    return readAuth(response.data);
+    const response = await apiClient.post<unknown>('/auth/refresh', payload, { ...webSession, timeout: 15_000 });
+    const result = readAuth(response.data);
+    if (!result.refreshToken || proofId(result.token) !== proofId(payload.refreshToken)) {
+      throw new AppError('Phản hồi không khớp phiên đang làm mới.', 'invalid-response');
+    }
+    return result;
   },
   async revoke(payload: RevokeTokenPayload): Promise<void> {
-    await apiClient.post('/auth/revoke', payload, { authMode: 'anonymous' });
+    await apiClient.post('/auth/revoke', payload, webSession);
   },
   async changePassword(payload: ChangePasswordPayload): Promise<OperationMessageResult> {
     const response = await apiClient.post<unknown>('/auth/change-password', payload);
@@ -67,17 +76,15 @@ export const authApi = {
   },
 };
 
-configureApiClient({
-  refreshAccessToken: async (refreshToken: string) => {
-    try {
-      const response = await authApi.refresh({ refreshToken });
-      return { token: response.token, refreshToken: response.refreshToken };
-    } catch (error) {
-      const status = normalizeError(error).status;
-      if (status === 400 || status === 401 || status === 403) {
-        return null;
-      }
-      throw error;
+export async function refreshAccessToken(refreshToken: string) {
+  try {
+    const response = await authApi.refresh({ refreshToken });
+    return { token: response.token, refreshToken: response.refreshToken };
+  } catch (error) {
+    const status = normalizeError(error).status;
+    if (status === 400 || status === 401 || status === 403) {
+      return null;
     }
-  },
-});
+    throw error;
+  }
+}

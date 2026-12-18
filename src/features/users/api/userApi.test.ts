@@ -47,5 +47,5 @@ it('assigns user roles', async () => {
   server.use(
     http.put('http://localhost/api/users/user-1/roles', () => HttpResponse.json({ message: 'Cập nhật vai trò thành công.' })),
   );
-  expect(await userApi.assignRoles('user-1', { roles: ['Agent', 'Admin'] })).toEqual({ message: 'Cập nhật vai trò thành công.' });
+  expect(await userApi.assignRoles('user-1', { expectedVersion: 'v1', roles: ['Agent', 'Admin'] })).toEqual({ message: 'Cập nhật vai trò thành công.' });
 });

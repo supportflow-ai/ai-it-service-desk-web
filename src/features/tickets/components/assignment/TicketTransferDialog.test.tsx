@@ -1,3 +1,4 @@
+import { proof } from '../../../../../tests/proof';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -25,7 +26,7 @@ const testTicket = {
 
 /** `teams` null makes the team list fail. */
 function renderDialog(open = true, onClose = vi.fn(), onReload = vi.fn(), ticket = testTicket, teams: object[] | null = listedTeams) {
-  sessionStore.setToken('session');
+  sessionStore.setToken(proof('C'));
   server.use(
     http.get('http://localhost/api/auth/me', () => HttpResponse.json({ ...user, roles: ['Agent'] })),
     http.get('http://localhost/api/users', () => HttpResponse.json(agentDirectory)),

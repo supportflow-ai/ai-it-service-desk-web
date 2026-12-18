@@ -1,3 +1,4 @@
+import { proof } from '../../../../tests/proof';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -52,7 +53,7 @@ async function fill(label: string, text: string) {
 beforeEach(() => {
   sent = [];
   createStatus = 201;
-  sessionStore.setToken('agent');
+  sessionStore.setToken(proof('C'));
   server.use(
     http.get('http://localhost/api/auth/me', () => HttpResponse.json({ ...user, roles: ['Agent'] })),
     http.post('http://localhost/api/knowledge/articles', async ({ request }) => {

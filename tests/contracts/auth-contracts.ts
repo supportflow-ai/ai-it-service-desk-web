@@ -44,7 +44,7 @@ const resetPassword: ResetPasswordPayload = {
 };
 
 const assignRoles: AssignRolesPayload = {
-  roles: ['Agent', 'Admin'],
+  expectedVersion: 'v1', roles: ['Agent', 'Admin'],
 };
 
 // These inputs must remain rejected by TypeScript even if form validation is bypassed.

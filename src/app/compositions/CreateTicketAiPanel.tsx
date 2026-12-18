@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import { useAuth } from '@/features/auth';
 import type { TicketCategory } from '@/features/tickets';
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
 
@@ -19,10 +20,13 @@ export function CreateTicketAiPanel({
   selectedCategory,
   onApplyCategory,
 }: CreateTicketAiPanelProps) {
+  const { sessionVersion } = useAuth();
   return (
     <ErrorBoundary compact fallbackTitle="Không hiển thị được gợi ý AI">
       <Suspense fallback={null}>
         <RequesterDraftTriagePanel
+          key={sessionVersion}
+          sessionVersion={sessionVersion}
           title={title}
           description={description}
           selectedCategory={selectedCategory}

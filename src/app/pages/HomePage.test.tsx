@@ -1,3 +1,4 @@
+import { proof } from '../../../tests/proof';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
@@ -9,7 +10,7 @@ import { sessionStore } from '@/features/auth';
 import { HomePage } from './HomePage';
 
 function renderHome(roles: string[]) {
-  sessionStore.setToken('session');
+  sessionStore.setToken(proof('C'));
   server.use(
     http.get('http://localhost/api/auth/me', () => HttpResponse.json({ ...user, roles })),
     http.get('http://localhost/api/tickets/me', () => HttpResponse.json({ items: [], page: 1, pageSize: 100, totalCount: 0 })),

@@ -1,3 +1,4 @@
+import { proof } from '../../../../tests/proof';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -21,7 +22,7 @@ beforeEach(() => {
 });
 
 function renderAdminUsersPage() {
-  sessionStore.setToken('admin-session');
+  sessionStore.setToken(proof('C'));
   server.use(
     http.get('http://localhost/api/auth/me', () =>
       HttpResponse.json({ ...user, roles: ['Admin'] }),
@@ -36,54 +37,48 @@ function renderAdminUsersPage() {
   );
 }
 
-it('displays users list and opens role assignment modal', async () => {
-  server.use(
-    http.get('http://localhost/api/users', ({ request }) => {
-      const url = new URL(request.url);
-      if (url.searchParams.get('role') === 'Agent') {
-        return HttpResponse.json(mockAgents);
-      }
-      if (url.searchParams.get('role') === 'Admin') {
-        return HttpResponse.json(mockAdmins);
-      }
-      return HttpResponse.json([]);
-    }),
-    http.put('http://localhost/api/users/:id/roles', () =>
-      HttpResponse.json({ message: 'Cập nhật vai trò thành công.' }),
-    ),
-  );
+const directory = {
+  items: [
+    { ...mockAgents[0], roles: ['Requester', 'Agent'], version: 'v1' },
+    { ...mockAdmins[0], roles: ['Admin'], version: 'v2' },
+  ],
+  page: 1, pageSize: 20, totalCount: 2,
+};
+const endpoint = 'http://localhost/api/admin/users';
 
-  renderAdminUsersPage();
-
-  expect(await screen.findByText('Agent One')).toBeInTheDocument();
-  expect(screen.getByText('Admin Two')).toBeInTheDocument();
-
-  // Click on "Phân quyền" for the first user
-  const assignButtons = screen.getAllByRole('button', { name: 'Phân quyền' });
-  await userEvent.click(assignButtons[0]!);
-
-  // Modal appears
-  expect(await screen.findByText('Chọn các vai trò áp dụng:')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Lưu vai trò' })).toBeInTheDocument();
-
-  // Save roles
-  await userEvent.click(screen.getByRole('button', { name: 'Lưu vai trò' }));
-  await waitFor(() =>
-    expect(screen.queryByText('Chọn các vai trò áp dụng:')).not.toBeInTheDocument(),
-  );
-});
-
-it('does not call a failed load an empty list, and reloads both lists on retry', async () => {
-  let failing = true;
-  server.use(http.get('http://localhost/api/users', ({ request }) => {
-    if (failing) return new HttpResponse(null, { status: 500 });
-    return HttpResponse.json(new URL(request.url).searchParams.get('role') === 'Agent' ? mockAgents : mockAdmins);
+it('blocks editing on failure and incomplete data, then retries', async () => {
+  let attempts = 0;
+  server.use(http.get(endpoint, () => {
+    if (++attempts === 1) return new HttpResponse(null, { status: 400 });
+    if (attempts === 2) return HttpResponse.json({ ...directory, items: mockAgents });
+    return HttpResponse.json(directory);
   }));
   renderAdminUsersPage();
-  expect(await screen.findByText('Chưa tải được danh sách người dùng.')).toBeInTheDocument();
-  expect(screen.queryByText('Không tìm thấy người dùng phù hợp')).not.toBeInTheDocument();
-  failing = false;
-  await userEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+  for (let i = 0; i < 2; i++) {
+    const retry = await screen.findByRole('button', { name: 'Thử lại' });
+    expect(screen.queryByRole('button', { name: 'Phân quyền' })).toBeNull();
+    await userEvent.click(retry);
+    await waitFor(() => expect(attempts).toBe(i + 2));
+  }
   expect(await screen.findByText('Agent One')).toBeInTheDocument();
-  expect(screen.queryByText('Chưa tải được danh sách người dùng.')).not.toBeInTheDocument();
+});
+
+it.each([false, true])('preserves roles and version when changing membership: %s', async (change) => {
+  const writes: unknown[] = [];
+  server.use(http.get(endpoint, () => HttpResponse.json(directory)),
+    http.put('http://localhost/api/users/:id/roles', async ({ request }) => {
+      writes.push(await request.json());
+      return HttpResponse.json({ message: 'Đã lưu' });
+    }));
+  renderAdminUsersPage();
+  await screen.findByText('Agent One');
+  expect(screen.getByText('Admin Two')).toBeInTheDocument();
+  await userEvent.click(screen.getAllByRole('button', { name: 'Phân quyền' })[0]!);
+  await screen.findByText('Chọn các vai trò áp dụng:');
+  expect(screen.getByRole('checkbox', { name: /Requester/ })).toBeChecked();
+  if (change) await userEvent.click(screen.getByRole('checkbox', { name: /Admin/ }));
+  await userEvent.click(screen.getByRole('button', { name: 'Lưu vai trò' }));
+  await waitFor(() => expect(screen.queryByText('Chọn các vai trò áp dụng:')).not.toBeInTheDocument());
+  expect(writes).toHaveLength(change ? 1 : 0);
+  if (change) expect(writes[0]).toEqual({ expectedVersion: 'v1', roles: ['Requester', 'Agent', 'Admin'] });
 });

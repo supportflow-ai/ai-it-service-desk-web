@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { newIdempotencyKey } from '@/shared/lib/idempotencyKey';
+import { useRef, useState } from 'react';
 import { Alert, Button, Card, Input, Space, Typography } from 'antd';
 import { useAuth } from '@/features/auth';
 import { useAddComment, useAddInternalNote } from '../../hooks/useTicketComments';
@@ -33,7 +34,8 @@ function tabStyle(active: boolean) {
 }
 
 export function TicketCommentComposer({ ticketId, status, view }: TicketCommentComposerProps) {
-  const { user } = useAuth();
+  const { user, sessionVersion } = useAuth();
+  const attempts = useRef<Partial<Record<ComposerTab, { ticketId: string; sessionVersion: number; key: string }>>>({});
   const allowInternal = canSeeInternalNotes(user, view);
   const allowPublic = canAddPublicComment({ status });
   const [selectedTab, setSelectedTab] = useState<ComposerTab>('public');
@@ -51,6 +53,7 @@ export function TicketCommentComposer({ ticketId, status, view }: TicketCommentC
   const validationMessage = validateCommentContent(content);
 
   const switchTab = (tab: ComposerTab) => {
+    if (isPending) return;
     addCommentMutation.reset();
     addInternalNoteMutation.reset();
     setSelectedTab(tab);
@@ -59,7 +62,17 @@ export function TicketCommentComposer({ ticketId, status, view }: TicketCommentC
   const handleSubmit = () => {
     if (!canSendComment(content) || isPending) return;
     // Input is kept on failure so the user can retry without retyping.
-    activeMutation.mutate({ ticketId, content: content.trim() }, { onSuccess: () => setContent('') });
+    let attempt = attempts.current[activeTab];
+    if (!attempt || attempt.ticketId !== ticketId || attempt.sessionVersion !== sessionVersion) {
+      attempt = { ticketId, sessionVersion, key: newIdempotencyKey() };
+      attempts.current[activeTab] = attempt;
+    }
+    activeMutation.mutate({ content: content.trim(), idempotencyKey: attempt.key }, {
+      onSuccess: () => {
+        attempts.current = {};
+        setContent('');
+      },
+    });
   };
 
   if (!allowPublic && !allowInternal) {
@@ -114,7 +127,7 @@ export function TicketCommentComposer({ ticketId, status, view }: TicketCommentC
       <Input.TextArea
         rows={4}
         value={content}
-        onChange={(e) => setContent(e.target.value)}
+        onChange={(e) => { attempts.current = {}; setContent(e.target.value); }}
         disabled={isPending}
         maxLength={COMMENT_MAX_LENGTH}
         showCount
