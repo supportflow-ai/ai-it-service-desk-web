@@ -17,7 +17,8 @@ test('login → own tickets → detail → logout', async ({ page, api }) => {
   await expect(page.getByRole('heading', { name: ticketA.title })).toBeVisible();
   await page.getByRole('button', { name: 'Đăng xuất' }).click();
   await expect(page).toHaveURL(/\/login$/);
-  expect(await page.evaluate(() => localStorage.getItem('sd.session'))).toBeNull();
+  // Logout publishes the anonymous snapshot before acquiring the cross-tab lock.
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('sd.session'))).toBeNull();
   expect(api.requests).toContain('POST /api/auth/login');
 });
 
