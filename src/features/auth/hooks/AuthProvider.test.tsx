@@ -1,7 +1,7 @@
 import { proof } from '../../../../tests/proof';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, expect, it } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { server } from '../../../../tests/mocks/server';
 import { user } from '../../../../tests/fixtures';
 import { createTestWrapper } from '../../../../tests/render';
@@ -80,4 +80,18 @@ it('keeps the context identity when the parent renders without a session change'
   const before = auth.result.current;
   auth.rerender();
   expect(auth.result.current).toBe(before);
+});
+
+it('clears memory and private cache even when storage refuses removal', async () => {
+  sessionStore.setToken(proof());
+  const { Wrapper, queryClient } = createTestWrapper();
+  const auth = renderHook(useAuth, { wrapper: Wrapper });
+  await waitFor(() => expect(auth.result.current.status).toBe('authenticated'));
+  queryClient.setQueryData(['private'], 'sensitive');
+  vi.spyOn(localStorage, 'removeItem').mockImplementationOnce(() => { throw new Error('blocked'); });
+  act(() => auth.result.current.logout());
+  sessionStore.syncFromStorage();
+  expect(sessionStore.getSnapshot().token).toBeNull();
+  expect(auth.result.current.storageFailed).toBe(true);
+  expect(queryClient.getQueryData(['private'])).toBeUndefined();
 });

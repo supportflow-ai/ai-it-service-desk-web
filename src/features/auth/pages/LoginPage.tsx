@@ -21,6 +21,9 @@ export function LoginPage() {
   return (
     <Card style={{ width: 400, maxWidth: 'calc(100% - 32px)', margin: '48px auto' }}>
       <Typography.Title level={2}>Đăng nhập</Typography.Title>
+      {auth.storageFailed && (
+        <Alert type="warning" showIcon message="Không thể xóa phiên đã lưu. Hãy xóa dữ liệu trang trước khi dùng lại trình duyệt." />
+      )}
       {auth.coordinationFailed && !loginError && (
         <Alert type="warning" showIcon message="Không thể đồng bộ phiên giữa các tab. Vui lòng đăng nhập lại." />
       )}

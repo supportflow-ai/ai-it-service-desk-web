@@ -12,6 +12,7 @@ export interface SessionSnapshot {
   version: number;
   signedOut: boolean;
   expired: boolean;
+  storageFailed?: boolean;
   coordinationFailed?: boolean;
 }
 
@@ -45,8 +46,8 @@ function persist(token: string | null, refreshToken: string | null) {
   localStorage.setItem(key, JSON.stringify({ v: 1, id, token, refreshToken }));
 }
 
-function publish(token: string | null, refreshToken: string | null, signedOut = false, expired = false, coordinationFailed = false) {
-  snapshot = { token, refreshToken, version: snapshot.version + 1, signedOut, expired, ...(coordinationFailed && { coordinationFailed }) };
+function publish(token: string | null, refreshToken: string | null, signedOut = false, expired = false, coordinationFailed = false, storageFailed = false) {
+  snapshot = { token, refreshToken, version: snapshot.version + 1, signedOut, expired, ...(storageFailed && { storageFailed }), ...(coordinationFailed && { coordinationFailed }) };
   listeners.forEach((listener) => listener());
 }
 
@@ -60,6 +61,7 @@ function replace(token: string | null, refreshToken: string | null = null, signe
  * is followed here too; otherwise this tab would keep showing the previous account until reload.
  */
 function syncFromStorage() {
+  if (snapshot.storageFailed) return;
   const { token, refreshToken } = read();
   if (token !== snapshot.token || refreshToken !== snapshot.refreshToken) {
     const previousSub = proofId(snapshot.token);
@@ -117,7 +119,11 @@ export const sessionStore = {
   },
   setTokens: (token: string, refreshToken?: string | null) => replace(token, refreshToken ?? null),
   setToken: (token: string) => replace(token),
-  clear: () => replace(null, null, true),
+  clear() {
+    try { persist(null, null); }
+    catch { publish(null, null, true, false, false, true); return; }
+    publish(null, null, true);
+  },
   expire(token: string, version: number, coordinationFailed = false) {
     if (snapshot.token !== token || snapshot.version !== version) return;
     persist(null, null);
