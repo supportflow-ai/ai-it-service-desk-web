@@ -37,6 +37,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Kiểm tra định dạng toàn bộ mã nguồn
+        run: python3 tools/check_format.py
       - run: npm ci
       - name: Kiểm tra hợp đồng backend
         run: npm run contract:check
