@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Form, Input, Modal, message } from 'antd';
+import { Alert, Form, Input, Modal, App as AntApp } from 'antd';
 import { useChangePassword } from '../hooks/useAuthMutations';
 import { normalizeError } from '@/shared/api/httpError';
 
@@ -9,6 +9,7 @@ interface ChangePasswordModalProps {
 }
 
 export function ChangePasswordModal({ open, onClose }: ChangePasswordModalProps) {
+  const { message } = AntApp.useApp();
   const [form] = Form.useForm();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const changePasswordMutation = useChangePassword();

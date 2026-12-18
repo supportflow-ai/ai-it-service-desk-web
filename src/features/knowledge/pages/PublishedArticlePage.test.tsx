@@ -1,3 +1,4 @@
+import { proof } from '../../../../tests/proof';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -41,7 +42,7 @@ function renderReader(roles = ['Requester'], id = guide.id, state: unknown = nul
 beforeEach(() => {
   served = guide;
   asked = 0;
-  sessionStore.setToken('requester');
+  sessionStore.setToken(proof('C'));
   server.use(http.get(articleUrl(':id'), () => { asked += 1; return HttpResponse.json(served); }));
 });
 

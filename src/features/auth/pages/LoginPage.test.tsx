@@ -1,3 +1,4 @@
+import { proof } from '../../../../tests/proof';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -41,7 +42,7 @@ it('asks the person to wait when the backend rate limits sign-in, without blamin
   server.use(http.post('http://localhost/api/auth/login', () => new HttpResponse(null, { status: 429, headers: { 'Retry-After': '30' } })));
   renderLogin();
   await signIn();
-  expect(await screen.findByText('Bạn thao tác quá nhanh. Vui lòng đợi một lúc rồi thử lại.')).toBeInTheDocument();
+  expect(await screen.findByText('Bạn thao tác quá nhanh. Thử lại sau 30 giây.')).toBeInTheDocument();
   expect(screen.queryByText(/Email hoặc mật khẩu không đúng/)).not.toBeInTheDocument();
 });
 
@@ -71,8 +72,8 @@ it('says why the person is back at sign-in when their session expired, and not o
 });
 
 it('shows the expiry notice after the server ended the session, and drops it once signed in again', async () => {
-  server.use(http.post('http://localhost/api/auth/login', () => HttpResponse.json({ token: 'again', user: { userId: 'u', email: 'an@example.com', fullName: null, roles: ['Requester'] } })));
-  sessionStore.setTokens('old', 'old-refresh');
+  server.use(http.post('http://localhost/api/auth/login', () => HttpResponse.json({ token: proof(), user: { userId: 'u', email: 'an@example.com', fullName: null, roles: ['Requester'] } })));
+  sessionStore.setTokens(proof('C'), proof('D'));
   const { token, version } = sessionStore.getSnapshot();
   if (!token) throw new Error('token missing');
   sessionStore.expire(token, version);

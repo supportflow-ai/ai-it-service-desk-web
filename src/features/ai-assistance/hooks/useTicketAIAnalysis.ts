@@ -9,9 +9,10 @@ export function useTicketAIAnalysis(
   enabled = true,
   sessionVersion?: number,
   isCurrentSession?: () => boolean,
+  revision?: number | null,
 ) {
   const queryClient = useQueryClient();
-  const queryKey = aiQueryKeys.ticketAnalysis(ticketId, sessionVersion);
+  const queryKey = aiQueryKeys.ticketAnalysis(ticketId, sessionVersion, revision);
   const active = useRef(true);
   const accessEpoch = useRef(0);
 

@@ -1,3 +1,4 @@
+import { proof } from '../../../../tests/proof';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -35,7 +36,7 @@ function renderRead(roles = ['Agent'], id = ownDraft.id, state: unknown = null) 
 
 beforeEach(() => {
   served = ownDraft;
-  sessionStore.setToken('agent');
+  sessionStore.setToken(proof('C'));
   server.use(http.get(articleUrl(':id'), () => HttpResponse.json(served)));
 });
 

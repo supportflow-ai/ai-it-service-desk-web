@@ -8,6 +8,7 @@ interface RequesterDraftTriagePanelProps {
   selectedCategory?: string;
   onApplyCategory?: (category: TicketCategory) => void;
   enabled?: boolean;
+  sessionVersion?: number;
 }
 
 export function RequesterDraftTriagePanel({
@@ -16,8 +17,9 @@ export function RequesterDraftTriagePanel({
   selectedCategory,
   onApplyCategory,
   enabled = true,
+  sessionVersion,
 }: RequesterDraftTriagePanelProps) {
-  const { data, isLoading } = useRequesterDraftTriage({ title, description, enabled });
+  const { data, isLoading } = useRequesterDraftTriage({ title, description, enabled, sessionVersion });
 
   return (
     <RequesterAIPanel

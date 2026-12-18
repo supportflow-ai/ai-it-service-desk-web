@@ -1,9 +1,10 @@
+import { storedSession } from '../tests/proof';
 import { test, expect } from './fixtures';
 import { ownDraft } from '../tests/fixtures';
 
 test('an Agent writes a new article, saves the draft, then saves it again with its revision', async ({ page, api }) => {
   api.roles = ['Agent'];
-  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.addInitScript(record => localStorage.setItem('sd.session', record), storedSession());
   await page.goto('/knowledge/manage');
   await page.getByRole('button', { name: 'Viết bài mới' }).click();
   await expect(page).toHaveURL('/knowledge/manage/new');
@@ -51,7 +52,7 @@ test('an Agent writes a new article, saves the draft, then saves it again with i
 test('list → article → editor and back keeps the list filters', async ({ page, api }) => {
   api.roles = ['Agent'];
   api.articles = [{ ...ownDraft }];
-  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.addInitScript(record => localStorage.setItem('sd.session', record), storedSession());
   await page.goto('/knowledge/manage?status=draft&tag=vpn');
   await page.getByRole('link', { name: ownDraft.title, exact: true }).click();
   await expect(page).toHaveURL(`/knowledge/manage/${ownDraft.id}`);
@@ -71,7 +72,7 @@ test('reloading the editor with unsaved changes asks first; after saving it does
   api.articles = [{ ...ownDraft }];
   const dialogs: string[] = [];
   page.on('dialog', (dialog) => { dialogs.push(dialog.type()); void dialog.accept(); });
-  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.addInitScript(record => localStorage.setItem('sd.session', record), storedSession());
   await page.goto(`/knowledge/manage/${ownDraft.id}/edit`);
   await page.getByLabel('Tiêu đề').fill(`${ownDraft.title} (bổ sung)`);
   await page.reload();
@@ -87,7 +88,7 @@ test('reloading the editor with unsaved changes asks first; after saving it does
 
 test('TC-218 demo: create an article, preview it, publish it, read it and find it under Published', async ({ page, api }) => {
   api.roles = ['Agent'];
-  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.addInitScript(record => localStorage.setItem('sd.session', record), storedSession());
   await page.goto('/knowledge/manage/new');
   await page.getByLabel('Tiêu đề').fill('Đổi mật khẩu Wi-Fi văn phòng');
   await page.getByLabel('Nội dung').fill('## Các bước\n\n1. Mở **Cài đặt**\n2. Chọn mạng `SupportFlow`');

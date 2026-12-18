@@ -23,13 +23,37 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Kiểm tra khoảng trắng trong dòng mã thay đổi
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            BASE=$(git merge-base origin/dev HEAD 2>/dev/null || git rev-parse HEAD^)
+          fi
+          git -c core.whitespace=trailing-space,tab-in-indent diff --check "$BASE" HEAD -- src tests scripts tools e2e .github
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+      - name: Kiểm tra định dạng toàn bộ mã nguồn
+        run: python3 tools/check_format.py
       - run: npm ci
-      - name: Kiểm tra hợp đồng backend
-        run: npm run contract:check
+      - name: Chặn cảnh báo Critical kể cả công cụ phát triển
+        run: npm audit --audit-level=critical
+      - name: Lấy hợp đồng backend tại commit đã ghim
+        env:
+          GH_TOKEN: ${{ secrets.BACKEND_CONTRACT_READ_TOKEN || github.token }}
+        run: |
+          set -euo pipefail
+          sha=$(jq -er '.baseCommit | select(test("^[a-f0-9]{40}$"))' tests/contracts/backend-source.json)
+          mkdir -p "$RUNNER_TEMP/backend-contract"
+          for file in openapi-baseline.json synthetic.json; do
+            gh api -H 'Accept: application/vnd.github.raw+json' "repos/supportflow-ai/ai-it-service-desk/contents/contracts/backend/$file?ref=$sha" > "$RUNNER_TEMP/backend-contract/$file"
+          done
+      - name: Kiểm tra hợp đồng liên kho
+        run: npm run contract:check -- --backend-file "$RUNNER_TEMP/backend-contract/openapi-baseline.json"
       - name: Kiểm tra ESLint (0 cảnh báo)
         run: npx eslint . --max-warnings=0
       - name: Kiểm tra kiến trúc & ranh giới
@@ -39,7 +63,9 @@ jobs:
       - name: Build production
         run: npm run build
       - name: Kiểm thử đơn vị & kiến trúc
-        run: npm test
+        run: |
+          npm test -- --reporter=default --reporter=json --outputFile.json=vitest-results.json
+          node tools/check-test-results.mjs vitest-results.json
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
@@ -125,43 +151,32 @@ jobs:
           name: ghcr-${{ matrix.image }}-${{ github.sha }}
           path: artifacts/*.json
 
-  deploy_web_staging:
-    name: Cập nhật Web Staging
+  notify_infra_staging:
+    name: Kích hoạt Staging Release trên Infra
     needs: publish
     if: github.repository_owner == 'supportflow-ai' && github.event_name == 'push' && github.ref == 'refs/heads/staging'
     runs-on: ubuntu-latest
-    environment: staging
     permissions:
       contents: read
     steps:
-      - name: Kích hoạt Vercel Staging Deploy Hook và kiểm tra health
+      - name: Gửi yêu cầu triển khai sang supportflow-ai-infra
         env:
-          DEPLOY_HOOK_URL: ${{ secrets.VERCEL_STAGING_DEPLOY_HOOK_URL }}
-          STAGING_WEB_URL: ${{ vars.STAGING_WEB_URL }}
+          INFRA_DISPATCH_TOKEN: ${{ secrets.INFRA_DISPATCH_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "${DEPLOY_HOOK_URL}" ]]; then
-            {
-              echo "### Cập nhật Web Staging"
-              echo "- Đã push image \`ghcr.io/supportflow-ai/servicedesk-web:sha-${GITHUB_SHA}\` lên GHCR."
-              echo "- Chưa cấu hình secret \`VERCEL_STAGING_DEPLOY_HOOK_URL\` (và variable \`STAGING_WEB_URL\`). Nếu đang bật Vercel Git Integration trên nhánh \`staging\`, Vercel sẽ tự triển khai; nếu muốn GitHub Actions chủ động kích hoạt + health check, hãy bổ sung 2 cấu hình trên."
-            } >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          curl -fsS -X POST "${DEPLOY_HOOK_URL}" > /dev/null
-          echo "Đã kích hoạt Vercel Staging Deploy Hook thành công." >> "$GITHUB_STEP_SUMMARY"
-          if [[ -n "${STAGING_WEB_URL}" ]]; then
-            for attempt in $(seq 1 12); do
-              if curl -fsS --max-time 10 "${STAGING_WEB_URL}" > /dev/null; then
-                echo "Health check Web Staging (${STAGING_WEB_URL}): PASS (HTTP 200)." >> "$GITHUB_STEP_SUMMARY"
-                exit 0
-              fi
-              sleep 10
-            done
-            echo "::error::Health check Web Staging thất bại sau 120s (${STAGING_WEB_URL})."
+          if [[ -z "${INFRA_DISPATCH_TOKEN}" ]]; then
+            echo "::error::Thiếu secret INFRA_DISPATCH_TOKEN. Cần fine-grained PAT có quyền Actions: write trên supportflow-ai/supportflow-ai-infra."
             exit 1
           fi
+          curl -fsS -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Content-Type: application/json" \
+            -H "Authorization: Bearer ${INFRA_DISPATCH_TOKEN}" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/supportflow-ai/supportflow-ai-infra/actions/workflows/staging-release.yml/dispatches" \
+            -d '{"ref":"staging","inputs":{"skip_ec2_deploy":"false"}}'
+          echo "Đã yêu cầu Infra resolve source SHAs, xác minh GHCR digests và triển khai Staging." >> "$GITHUB_STEP_SUMMARY"
 
   deploy_web_production:
     name: Triển khai Web Production (có phê duyệt)

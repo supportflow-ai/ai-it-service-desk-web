@@ -1,4 +1,5 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { proof } from '../../../../tests/proof';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
@@ -53,7 +54,7 @@ function sidebarField(label: string) {
 
 beforeEach(() => {
   requests = [];
-  sessionStore.setToken('agent');
+  sessionStore.setToken(proof('C'));
   server.use(
     http.get('http://localhost/api/auth/me', () => HttpResponse.json({ ...user, roles: ['Agent'] })),
     http.get(`http://localhost/api/tickets/${ticketA.id}/attachments`, () => HttpResponse.json([])),
@@ -134,7 +135,7 @@ it('runs the whole agent flow on one screen: self-assign, claim, comment, resolv
   expect(await screen.findByRole('button', { name: /Giải quyết/ })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Nhận về tôi/ })).not.toBeInTheDocument();
 
-  await userEvent.type(screen.getByRole('textbox', { name: 'Nội dung bình luận' }), 'Đã kiểm tra cấu hình VPN');
+  fireEvent.change(screen.getByRole('textbox', { name: 'Nội dung bình luận' }), { target: { value: 'Đã kiểm tra cấu hình VPN' } });
   await userEvent.click(screen.getByRole('button', { name: 'Gửi bình luận' }));
   expect(await screen.findByText('Đã kiểm tra cấu hình VPN')).toBeInTheDocument();
 
@@ -156,7 +157,7 @@ it('shows the same not-found page and keeps the session when the ticket is out o
   server.use(http.get(`http://localhost/api/tickets/${ticketA.id}`, () => new HttpResponse(null, { status: 403 })));
   renderAt(ticketA.id);
   expect(await screen.findByText('Không tìm thấy ticket')).toBeInTheDocument();
-  expect(sessionStore.getSnapshot().token).toBe('agent');
+  expect(sessionStore.getSnapshot().token).toBe(proof('C'));
 });
 
 it('reloads the ticket when a write finds it gone, and hides the stale copy', async () => {
@@ -177,7 +178,7 @@ it('blocks every other status or assignment action while one is in flight', asyn
   const gate = new Promise<void>((resolve) => { release = resolve; });
   let status = TicketStatus.Submitted;
   server.use(
-    http.get(`http://localhost/api/tickets/${ticketA.id}`, () => HttpResponse.json(withActions({ ...ticketA, status }, true))),
+    http.get(`http://localhost/api/tickets/${ticketA.id}`, () => HttpResponse.json(withActions({ ...ticketA, status, assignedToId: status === TicketStatus.InProgress ? user.userId : null }, true))),
     http.get(`http://localhost/api/tickets/${ticketA.id}/timeline`, () => HttpResponse.json([])),
     http.post(`http://localhost/api/tickets/${ticketA.id}/claim`, async () => {
       await gate;
@@ -190,6 +191,7 @@ it('blocks every other status or assignment action while one is in flight', asyn
   await userEvent.click(screen.getByRole('button', { name: /Nhận xử lý/ }));
   await waitFor(() => expect(selfAssign).toBeDisabled());
   release();
+  await waitFor(() => expect(sidebarField('Trạng thái')).toHaveTextContent('Đang xử lý'));
   await waitFor(() => expect(screen.queryByRole('button', { name: /Nhận về tôi/ })).not.toBeInTheDocument(), { timeout: 5000 });
 });
 
@@ -226,4 +228,31 @@ it('hosts the injected AI panel for the loaded ticket and shows no invented AI d
   );
   expect(await screen.findByText(`AI slot for ${ticketA.ticketNumber}`)).toBeInTheDocument();
   expect(screen.queryByText(/92%|Bài viết tri thức/)).not.toBeInTheDocument();
+});
+
+it('preserves the operation key on network failure and renews it on edits and success', async () => {
+  const keys: (string | null)[] = [];
+  server.use(http.post('http://localhost/api/tickets/:id/comments', ({ request }) => {
+    keys.push(request.headers.get('Idempotency-Key'));
+    return keys.length <= 2 ? HttpResponse.error() : HttpResponse.json(timelineItemA, { status: 201 });
+  }));
+  renderWorkspace();
+  const input = await screen.findByRole('textbox', { name: 'Nội dung bình luận' });
+  const send = screen.getByRole('button', { name: 'Gửi bình luận' });
+  await userEvent.type(input, 'abc');
+  for (let i = 1; i <= 2; i++) {
+    await userEvent.click(send);
+    await waitFor(() => expect(keys).toHaveLength(i));
+    await waitFor(() => expect(input).toBeEnabled());
+  }
+  expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
+  expect(keys[1]).toBe(keys[0]);
+  await userEvent.type(input, 'd');
+  await userEvent.click(send);
+  await waitFor(() => expect(input).toHaveValue(''));
+  await userEvent.type(input, 'abcd');
+  await userEvent.click(send);
+  await waitFor(() => expect(input).toHaveValue(''));
+  expect(keys).toHaveLength(4);
+  expect(new Set(keys).size).toBe(3);
 });

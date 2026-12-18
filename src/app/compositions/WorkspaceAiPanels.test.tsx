@@ -1,3 +1,4 @@
+import { proof } from '../../../tests/proof';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
@@ -12,7 +13,7 @@ import { WorkspaceAiPanels } from './WorkspaceAiPanels';
 const triageUnavailable = http.get('http://localhost/api/tickets/:id/triage', () => new HttpResponse(null, { status: 503 }));
 
 function renderPanels(roles: string[], triage = triageUnavailable) {
-  sessionStore.setToken('session');
+  sessionStore.setToken(proof('C'));
   server.use(http.get('http://localhost/api/auth/me', () => HttpResponse.json({ ...user, roles })), triage);
   const { Wrapper } = createTestWrapper();
   render(<MemoryRouter><WorkspaceAiPanels ticketId="10000000-0000-0000-0000-000000000001" ticketRevision={5} onTicketChanged={() => {}} /></MemoryRouter>, { wrapper: Wrapper });

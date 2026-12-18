@@ -13,7 +13,7 @@ import {
   UnorderedListOutlined,
 } from '@ant-design/icons';
 import type { ReactNode } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ChangePasswordModal, useAuth } from '@/features/auth';
 import type { Role } from '@/features/auth';
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
@@ -75,8 +75,9 @@ export function MainLayout() {
         }}
       >
         <div style={{ padding: collapsed ? '18px 8px 12px' : '18px 20px 12px', borderBottom: '1px solid var(--bd2)', textAlign: collapsed ? 'center' : undefined }}>
-          <div
-            onClick={() => navigate('/')}
+          <Link
+            to="/"
+            aria-label="SupportFlow – Trang chủ"
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -88,7 +89,7 @@ export function MainLayout() {
             }}
           >
             <span style={{ fontSize: 20, margin: collapsed ? '0 auto' : undefined }} aria-label="SupportFlow" title="SupportFlow">{collapsed ? 'SF' : 'SupportFlow'}</span>
-          </div>
+          </Link>
           {!collapsed && (
             <div style={{ fontSize: 11, color: 'var(--tx3)', marginTop: 2 }}>
               Hệ thống hỗ trợ IT nội bộ
@@ -187,7 +188,7 @@ export function MainLayout() {
         </Header>
 
         <Content style={{ padding: '24px 32px', minHeight: 'calc(100vh - 60px)' }}>
-          <ErrorBoundary>
+          <ErrorBoundary key={location.pathname}>
             <Outlet />
           </ErrorBoundary>
         </Content>

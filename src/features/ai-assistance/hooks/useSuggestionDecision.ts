@@ -10,9 +10,10 @@ export function useTriageDecision(
   onDecided?: () => void,
   sessionVersion?: number,
   isCurrentSession?: () => boolean,
+  revision?: number | null,
 ) {
   const queryClient = useQueryClient();
-  const queryKey = aiQueryKeys.ticketAnalysis(ticketId, sessionVersion);
+  const queryKey = aiQueryKeys.ticketAnalysis(ticketId, sessionVersion, revision);
   const isActive = () => isCurrentSession?.() ?? true;
 
   return useMutation<TriageDecisionResult, Error, TriageDecisionRequest>({

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { aiApi } from '../api/aiApi';
 import { aiQueryKeys } from '../api/aiQueries';
@@ -7,6 +7,7 @@ interface UseRequesterDraftTriageOptions {
   title?: string;
   description?: string;
   enabled?: boolean;
+  sessionVersion?: number;
   debounceMs?: number;
 }
 
@@ -14,13 +15,16 @@ export function useRequesterDraftTriage({
   title = '',
   description = '',
   enabled = true,
+  sessionVersion = 0,
   debounceMs = 400,
 }: UseRequesterDraftTriageOptions) {
-  const [debounced, setDebounced] = useState({ title, description });
+  const form = useId();
+  const [debounced, setDebounced] = useState({ title, description, version: 0 });
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      setDebounced({ title, description });
+      setDebounced(previous => previous.title === title && previous.description === description
+        ? previous : { title, description, version: previous.version + 1 });
     }, debounceMs);
     return () => clearTimeout(timer);
   }, [title, description, debounceMs]);
@@ -32,10 +36,11 @@ export function useRequesterDraftTriage({
   const hasMeaningfulText = titleLength >= 3 || descriptionLength >= 5;
 
   return useQuery({
-    queryKey: aiQueryKeys.classifyDraft(draft.title, draft.description),
+    queryKey: aiQueryKeys.classifyDraft(sessionVersion, form, debounced.version),
     queryFn: ({ signal }) => aiApi.classifyDraft(draft, signal),
     enabled: enabled && matchesContract && hasMeaningfulText,
     retry: false,
-    staleTime: 60_000,
+    staleTime: 10_000,
+    gcTime: 0,
   });
 }

@@ -1,3 +1,4 @@
+import { proof } from '../../../../tests/proof';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -23,7 +24,7 @@ const staff = [{ userId: 'u-1', fullName: 'Trần Thị Bình' }, { userId: 'u-2
 
 /** `teams` null makes the team list fail. */
 function renderPage(teams: object[] | null = [triageTeam, netTeam]) {
-  sessionStore.setToken('session');
+  sessionStore.setToken(proof('C'));
   server.use(
     http.get('http://localhost/api/auth/me', () => HttpResponse.json({ ...user, roles: ['Admin'] })),
     http.get('http://localhost/api/users', ({ request }) => (

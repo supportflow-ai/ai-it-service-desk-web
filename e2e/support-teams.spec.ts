@@ -1,3 +1,4 @@
+import { storedSession } from '../tests/proof';
 import { test, expect } from './fixtures';
 
 const netTeam = {
@@ -12,7 +13,7 @@ const netTeam = {
 test('Admin sees the support teams with their members', async ({ page, api }) => {
   api.roles = ['Admin'];
   api.supportTeams = [netTeam];
-  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.addInitScript(record => localStorage.setItem('sd.session', record), storedSession());
   await page.goto('/support-teams');
   await expect(page.getByRole('heading', { name: 'Quản lý đội hỗ trợ' })).toBeVisible();
   await expect(page.getByText('Đội Mạng', { exact: true })).toBeVisible();
@@ -23,7 +24,7 @@ test('Admin sees the support teams with their members', async ({ page, api }) =>
 test('Admin creates a team and it appears in the list', async ({ page, api }) => {
   api.roles = ['Admin'];
   api.supportTeams = [netTeam];
-  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.addInitScript(record => localStorage.setItem('sd.session', record), storedSession());
   await page.goto('/support-teams');
   await expect(page.getByText('Đội Mạng', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /Tạo đội/ }).click();
@@ -38,7 +39,7 @@ test('Admin creates a team and it appears in the list', async ({ page, api }) =>
 test('creating a team with a code already in use says so', async ({ page, api }) => {
   api.roles = ['Admin'];
   api.supportTeams = [netTeam];
-  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.addInitScript(record => localStorage.setItem('sd.session', record), storedSession());
   await page.goto('/support-teams');
   await expect(page.getByText('Đội Mạng', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /Tạo đội/ }).click();
