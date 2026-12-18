@@ -1,5 +1,5 @@
 import { proof } from '../../../../tests/proof';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
@@ -135,7 +135,7 @@ it('runs the whole agent flow on one screen: self-assign, claim, comment, resolv
   expect(await screen.findByRole('button', { name: /Giải quyết/ })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Nhận về tôi/ })).not.toBeInTheDocument();
 
-  await userEvent.type(screen.getByRole('textbox', { name: 'Nội dung bình luận' }), 'Đã kiểm tra cấu hình VPN');
+  fireEvent.change(screen.getByRole('textbox', { name: 'Nội dung bình luận' }), { target: { value: 'Đã kiểm tra cấu hình VPN' } });
   await userEvent.click(screen.getByRole('button', { name: 'Gửi bình luận' }));
   expect(await screen.findByText('Đã kiểm tra cấu hình VPN')).toBeInTheDocument();
 
@@ -178,7 +178,7 @@ it('blocks every other status or assignment action while one is in flight', asyn
   const gate = new Promise<void>((resolve) => { release = resolve; });
   let status = TicketStatus.Submitted;
   server.use(
-    http.get(`http://localhost/api/tickets/${ticketA.id}`, () => HttpResponse.json(withActions({ ...ticketA, status }, true))),
+    http.get(`http://localhost/api/tickets/${ticketA.id}`, () => HttpResponse.json(withActions({ ...ticketA, status, assignedToId: status === TicketStatus.InProgress ? user.userId : null }, true))),
     http.get(`http://localhost/api/tickets/${ticketA.id}/timeline`, () => HttpResponse.json([])),
     http.post(`http://localhost/api/tickets/${ticketA.id}/claim`, async () => {
       await gate;
@@ -191,6 +191,7 @@ it('blocks every other status or assignment action while one is in flight', asyn
   await userEvent.click(screen.getByRole('button', { name: /Nhận xử lý/ }));
   await waitFor(() => expect(selfAssign).toBeDisabled());
   release();
+  await waitFor(() => expect(sidebarField('Trạng thái')).toHaveTextContent('Đang xử lý'));
   await waitFor(() => expect(screen.queryByRole('button', { name: /Nhận về tôi/ })).not.toBeInTheDocument(), { timeout: 5000 });
 });
 

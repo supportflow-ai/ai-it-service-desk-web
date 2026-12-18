@@ -35,10 +35,12 @@ function renderCreate(aiPanel?: CreateTicketAiPanelProp) {
 }
 
 async function fillForm() {
-  await userEvent.type(await screen.findByLabelText(/Tiêu đề yêu cầu/), 'Không vào được VPN');
+  fireEvent.change(await screen.findByLabelText(/Tiêu đề yêu cầu/), { target: { value: 'Không vào được VPN' } });
   await userEvent.click(screen.getByRole('combobox', { name: 'Danh mục sự cố' }));
-  await userEvent.click(await screen.findByTitle('VPN'));
-  await userEvent.type(screen.getByLabelText('Mô tả chi tiết'), 'Mất kết nối VPN sau khi đổi mật khẩu.');
+  const option = await screen.findByTitle('VPN');
+  await waitFor(() => expect(getComputedStyle(option).pointerEvents).not.toBe('none'));
+  await userEvent.click(option);
+  fireEvent.change(screen.getByLabelText('Mô tả chi tiết'), { target: { value: 'Mất kết nối VPN sau khi đổi mật khẩu.' } });
 }
 
 function choose(...files: File[]) {
@@ -186,7 +188,9 @@ it('rejects descriptions over 10000 characters and lets the requester submit the
   renderCreate();
   fireEvent.change(await screen.findByLabelText(/Tiêu đề yêu cầu/), { target: { value: 'Không vào được VPN' } });
   await userEvent.click(screen.getByRole('combobox', { name: 'Danh mục sự cố' }));
-  await userEvent.click(await screen.findByTitle('VPN'));
+  const option = await screen.findByTitle('VPN');
+  await waitFor(() => expect(getComputedStyle(option).pointerEvents).not.toBe('none'));
+  await userEvent.click(option);
   const description = screen.getByLabelText('Mô tả chi tiết');
   fireEvent.change(description, { target: { value: 'x'.repeat(10001) } });
   await userEvent.click(screen.getByRole('button', { name: 'Gửi yêu cầu' }));
