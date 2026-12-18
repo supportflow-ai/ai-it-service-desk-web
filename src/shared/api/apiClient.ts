@@ -1,3 +1,4 @@
+import { withRefreshLease } from './refreshLease';
 import axios from 'axios';
 import type { InternalAxiosRequestConfig } from 'axios';
 import { normalizeError } from './httpError';
@@ -35,11 +36,13 @@ const REFRESH_LOCK = 'supportflow-session-refresh';
 /**
  * The backend rotates refresh tokens and revokes the whole session when a used one comes back, so
  * tabs sharing the stored token must not refresh at the same time. Web Locks queue them across tabs;
- * without that API (old browsers, jsdom) only this tab is serialized, by session version.
+ * older browsers use an IndexedDB lease. Non-browser tests only have the per-version promise.
  */
 function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
   const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
-  return locks ? locks.request(REFRESH_LOCK, task) : task();
+  if (locks) return locks.request(REFRESH_LOCK, task);
+  if (typeof indexedDB !== 'undefined') return withRefreshLease(task);
+  return Promise.reject(new Error('Cross-tab refresh unavailable'));
 }
 
 /** A token to retry with, or null when the session cannot be renewed. */

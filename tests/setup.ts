@@ -5,6 +5,14 @@ import { server } from './mocks/server';
 import { sessionStore } from '@/features/auth';
 import { configureSessionClient } from '@/app/configureSessionClient';
 
+// jsdom has no Web Locks. Cross-tab exclusion is tested in Chromium with and without Web Locks.
+if (typeof navigator !== 'undefined' && !navigator.locks) {
+  Object.defineProperty(navigator, 'locks', {
+    configurable: true,
+    value: { request: (_name: string, task: () => Promise<unknown>) => task() },
+  });
+}
+
 // Node 22+ introduces an experimental global `localStorage` getter that returns undefined without --localstorage-file.
 // Ensure a standard Storage implementation is available globally and on window.
 class MemoryStorage implements Storage {
