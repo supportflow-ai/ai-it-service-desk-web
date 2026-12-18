@@ -12,6 +12,7 @@ export interface SessionSnapshot {
   version: number;
   signedOut: boolean;
   expired: boolean;
+  coordinationFailed?: boolean;
 }
 
 let snapshot: SessionSnapshot = { token: null, refreshToken: null, version: 0, signedOut: false, expired: false };
@@ -44,8 +45,8 @@ function persist(token: string | null, refreshToken: string | null) {
   localStorage.setItem(key, JSON.stringify({ v: 1, id, token, refreshToken }));
 }
 
-function publish(token: string | null, refreshToken: string | null, signedOut = false, expired = false) {
-  snapshot = { token, refreshToken, version: snapshot.version + 1, signedOut, expired };
+function publish(token: string | null, refreshToken: string | null, signedOut = false, expired = false, coordinationFailed = false) {
+  snapshot = { token, refreshToken, version: snapshot.version + 1, signedOut, expired, ...(coordinationFailed && { coordinationFailed }) };
   listeners.forEach((listener) => listener());
 }
 
@@ -117,7 +118,9 @@ export const sessionStore = {
   setTokens: (token: string, refreshToken?: string | null) => replace(token, refreshToken ?? null),
   setToken: (token: string) => replace(token),
   clear: () => replace(null, null, true),
-  expire(token: string, version: number) {
-    if (snapshot.token === token && snapshot.version === version) replace(null, null, false, true);
+  expire(token: string, version: number, coordinationFailed = false) {
+    if (snapshot.token !== token || snapshot.version !== version) return;
+    persist(null, null);
+    publish(null, null, false, !coordinationFailed, coordinationFailed);
   },
 };

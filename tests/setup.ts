@@ -9,7 +9,7 @@ import { configureSessionClient } from '@/app/configureSessionClient';
 if (typeof navigator !== 'undefined' && !navigator.locks) {
   Object.defineProperty(navigator, 'locks', {
     configurable: true,
-    value: { request: (_name: string, task: () => Promise<unknown>) => task() },
+    value: { request: (_name: string, _options: LockOptions, task: () => Promise<unknown>) => task() },
   });
 }
 

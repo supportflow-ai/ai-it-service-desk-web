@@ -53,6 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user: session.token ? data ?? null : null,
       status,
       signedOut: !session.token && session.signedOut,
+      coordinationFailed: session.coordinationFailed,
       sessionExpired: !session.token && session.expired,
       sessionVersion: session.version,
       error: error ? normalizeError(error) : null,

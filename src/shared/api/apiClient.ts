@@ -1,7 +1,7 @@
 import { withRefreshLease } from './refreshLease';
 import axios from 'axios';
 import type { InternalAxiosRequestConfig } from 'axios';
-import { normalizeError } from './httpError';
+import { AppError, normalizeError } from './httpError';
 
 declare module 'axios' {
   interface AxiosRequestConfig {
@@ -21,7 +21,7 @@ export interface ApiConfiguration {
   getAccessToken: () => string | null;
   getRefreshToken?: () => string | null;
   getSessionVersion: () => number;
-  onUnauthorized: (token: string, version: number) => void;
+  onUnauthorized: (token: string, version: number, coordinationFailed?: boolean) => void;
   onTokenRefreshed?: (token: string, refreshToken?: string) => void;
   refreshAccessToken?: (refreshToken: string) => Promise<RefreshedTokens | null>;
   /** Reloads the stored tokens, which another tab may have renewed meanwhile. */
@@ -38,15 +38,26 @@ const REFRESH_LOCK = 'supportflow-session-refresh';
  * tabs sharing the stored token must not refresh at the same time. Web Locks queue them across tabs;
  * older browsers use an IndexedDB lease. Non-browser tests only have the per-version promise.
  */
-function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
-  const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
-  if (locks) return locks.request(REFRESH_LOCK, task);
-  if (typeof indexedDB !== 'undefined') return withRefreshLease(task);
-  return Promise.reject(new Error('Cross-tab refresh unavailable'));
+class CoordinationError extends AppError {
+  constructor() { super('Không thể đồng bộ phiên giữa các tab. Vui lòng đăng nhập lại.', 'session-lock'); }
+}
+
+async function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+  let entered = false;
+  const run = () => { entered = true; return task(); };
+  try {
+    if (navigator.locks) return await navigator.locks.request(REFRESH_LOCK, { signal: AbortSignal.timeout(22000) }, run);
+    if (typeof indexedDB !== 'undefined') return await withRefreshLease(run);
+    throw new CoordinationError();
+  } catch (error) {
+    if (entered) throw error;
+    throw new CoordinationError();
+  }
 }
 
 /** A token to retry with, or null when the session cannot be renewed. */
 function renewSession(rejectedToken: string, version: number): Promise<string | null> {
+  if (!configuration?.getRefreshToken?.()) return Promise.resolve(null);
   const pending = refreshes.get(version);
   if (pending) return pending;
   const refreshPromise = withRefreshLock(async () => {
@@ -119,6 +130,10 @@ apiClient.interceptors.response.use(
           }
           configuration.onUnauthorized(session.token, session.version);
         } catch (refreshError) {
+          if (refreshError instanceof CoordinationError) {
+            configuration.syncSession?.();
+            configuration.onUnauthorized(session.token, session.version, true);
+          }
           return Promise.reject(normalizeError(refreshError));
         }
       } else if (session) {

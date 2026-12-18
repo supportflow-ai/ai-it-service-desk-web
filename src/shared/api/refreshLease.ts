@@ -7,6 +7,7 @@ function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('supportflow-refresh', 1);
     request.onupgradeneeded = () => request.result.createObjectStore('leases');
+    request.onblocked = () => reject(new Error('Refresh database blocked'));
     request.onerror = () => reject(request.error);
     request.onsuccess = () => resolve(request.result);
   });
@@ -44,7 +45,7 @@ export async function withRefreshLease<T>(task: () => Promise<T>): Promise<T> {
     try {
       return await task();
     } finally {
-      await update(db, owner, true);
+      await update(db, owner, true).catch(() => { /* Lease expires automatically. */ });
     }
   } finally {
     db.close();

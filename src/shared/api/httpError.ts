@@ -1,7 +1,7 @@
 import { isAxiosError, isCancel } from 'axios';
 import { isRecord } from '../lib/guards';
 
-export type ErrorKind = 'http' | 'network' | 'canceled' | 'invalid-response' | 'unknown';
+export type ErrorKind = 'session-lock' | 'http' | 'network' | 'canceled' | 'invalid-response' | 'unknown';
 
 export class AppError extends Error {
   constructor(

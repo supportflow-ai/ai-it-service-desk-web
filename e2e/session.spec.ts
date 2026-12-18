@@ -72,3 +72,24 @@ test('a late refresh cannot overwrite a sign-in from another tab', async ({ cont
   await expect(other.getByRole('button', { name: 'Đăng xuất' })).toBeVisible();
   expect(await other.evaluate(() => localStorage.getItem('sd.session'))).toBe(next);
 });
+
+for (const denied of [true, false]) {
+  test('requires login without safe refresh coordination, denied=' + denied, async ({ page }) => {
+    await page.addInitScript(blocked => {
+      Object.defineProperty(navigator, 'locks', { value: undefined });
+      Object.defineProperty(window, 'indexedDB', { value: blocked ? { open() { throw new DOMException('Denied'); } } : undefined });
+    }, denied);
+    let calls = 0;
+    await page.route('**/api/**', route => {
+      calls++;
+      return route.fulfill({ status: 401 });
+    });
+    await page.goto('/login');
+    await page.evaluate(record => localStorage.setItem('sd.session', record),
+      JSON.stringify({ v: 1, id: 'a'.repeat(32), token: proof(), refreshToken: proof('B') }));
+    await page.goto('/knowledge');
+    await expect(page.getByText(/Không thể đồng bộ phiên giữa các tab/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Đăng nhập' })).toBeVisible();
+    expect(calls).toBe(1);
+  });
+}

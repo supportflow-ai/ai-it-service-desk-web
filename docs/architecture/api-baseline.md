@@ -532,3 +532,5 @@ Auth, Ticket và Knowledge xuất các trang React.lazy từ pages/lazyPages.ts 
 Gửi `X-Web-Session: 1` cho login, register, refresh và revoke. Dùng HTTPS và cùng site với API, ưu tiên `/api` cùng origin. CORS phải cho phép origin cụ thể và credentials. Cài backend hỗ trợ chế độ web trước khi cập nhật SPA. Người dùng phiên cũ đăng nhập lại.
 
 Trong chế độ này hai trường token và refreshToken là mã đối chiếu CSRF dạng `web-…`. Chúng không phải JWT hay refresh token thực. Ghi cả cặp trong sd.session (v=1, id, token, refreshToken) bằng một lần ghi. Khi nâng cấp, chuyển cặp hợp lệ từ sd.accessProof và sd.refreshProof một lần rồi bỏ khóa cũ để các tab đồng bộ. Access token và refresh token do trình duyệt quản lý trong cookie Secure, HttpOnly, SameSite=Strict. API đòi hỏi đúng cặp cookie và mã. Không ghi thông tin phiên vào log. Khi đăng xuất xóa mã ngay và yêu cầu server thu hồi, xóa cookie. Nếu mất mạng, không thể bảo đảm việc thu hồi phía server.
+
+Nếu không thể lấy khóa Web Locks hoặc lease dự phòng IndexedDB, dừng refresh và yêu cầu đăng nhập lại. Không chuyển cơ chế giữa chừng khi lỗi mạng trong callback.
