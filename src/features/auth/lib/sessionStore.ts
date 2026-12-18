@@ -124,9 +124,10 @@ export const sessionStore = {
   rotateTokens(token: string, refreshToken?: string | null) {
     syncFromStorage();
     const nextRefresh = refreshToken ?? snapshot.refreshToken;
-    if (!snapshot.token || proofId(token) !== proofId(snapshot.token)) return;
+    if (!snapshot.token || proofId(token) !== proofId(snapshot.token)) return false;
     persist(token, nextRefresh);
     snapshot = { ...snapshot, token, refreshToken: nextRefresh, signedOut: false, expired: false };
+    return true;
   },
   setTokens: (token: string, refreshToken?: string | null) => replace(token, refreshToken ?? null),
   setToken: (token: string) => replace(token),

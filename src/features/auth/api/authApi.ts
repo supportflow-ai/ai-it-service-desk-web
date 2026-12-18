@@ -53,7 +53,11 @@ export const authApi = {
   },
   async refresh(payload: RefreshAuthPayload): Promise<AuthResponse> {
     const response = await apiClient.post<unknown>('/auth/refresh', payload, { ...webSession, timeout: 15_000 });
-    return readAuth(response.data);
+    const result = readAuth(response.data);
+    if (!result.refreshToken || proofId(result.token) !== proofId(payload.refreshToken)) {
+      throw new AppError('Phản hồi không khớp phiên đang làm mới.', 'invalid-response');
+    }
+    return result;
   },
   async revoke(payload: RevokeTokenPayload): Promise<void> {
     await apiClient.post('/auth/revoke', payload, webSession);

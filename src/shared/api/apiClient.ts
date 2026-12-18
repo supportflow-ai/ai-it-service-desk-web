@@ -22,7 +22,7 @@ export interface ApiConfiguration {
   getRefreshToken?: () => string | null;
   getSessionVersion: () => number;
   onUnauthorized: (token: string, version: number, coordinationFailed?: boolean) => void;
-  onTokenRefreshed?: (token: string, refreshToken?: string) => void;
+  onTokenRefreshed?: (token: string, refreshToken?: string) => boolean;
   refreshAccessToken?: (refreshToken: string) => Promise<RefreshedTokens | null>;
   /** Reloads the stored tokens, which another tab may have renewed meanwhile. */
   syncSession?: () => void;
@@ -75,8 +75,8 @@ function renewSession(rejectedToken: string, version: number): Promise<string | 
     if (configuration.getSessionVersion() !== version) return null;
     if (configuration.getRefreshToken() !== refreshToken) return configuration.getAccessToken();
     if (!result?.token) return null;
-    configuration.onTokenRefreshed?.(result.token, result.refreshToken);
-    return result.token;
+    if (!configuration.onTokenRefreshed?.(result.token, result.refreshToken)) return null;
+    return configuration.getAccessToken() === result.token ? result.token : null;
   })
     .finally(() => {
       refreshes.delete(version);

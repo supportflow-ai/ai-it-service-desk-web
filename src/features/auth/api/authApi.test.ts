@@ -235,3 +235,21 @@ it.each(['web-', 'web-short', proof('B', 'b'), proof('Z')])('rejects invalid or 
   server.use(http.post('http://localhost/api/auth/login', () => HttpResponse.json({ token: proof(), refreshToken, user })));
   await expect(authApi.login({ email: user.email, password: 'wrong' })).rejects.toThrow('Phản hồi xác thực');
 });
+
+it.each([
+  { token: proof('A', 'b'), refreshToken: proof('B', 'b') },
+  { token: proof() },
+])('never retries after refresh returns a mismatched or incomplete pair', async pair => {
+  sessionStore.setTokens(proof('C'), proof('D'));
+  let attempts = 0;
+  server.use(
+    http.get('http://localhost/api/private', () => {
+      attempts++;
+      return new HttpResponse(null, { status: 401 });
+    }),
+    http.post('http://localhost/api/auth/refresh', () => HttpResponse.json({ ...pair, user })),
+  );
+  await expect(apiClient.get('/private')).rejects.toMatchObject({ kind: 'invalid-response' });
+  expect(attempts).toBe(1);
+  expect(sessionStore.getSnapshot().token).toBe(proof('C'));
+});
