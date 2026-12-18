@@ -93,3 +93,14 @@ for (const denied of [true, false]) {
     expect(calls).toBe(1);
   });
 }
+
+for (const operation of ['getItem', 'setItem', 'removeItem']) {
+  test('safe startup when storage denies ' + operation, async ({ page }) => {
+    await page.addInitScript(name => {
+      Object.defineProperty(Storage.prototype, name, { value() { throw new DOMException('blocked'); } });
+    }, operation);
+    await page.goto('/knowledge');
+    await expect(page.getByRole('alert')).toContainText('Không thể truy cập bộ nhớ');
+    await expect(page.getByRole('button', { name: 'Thử lại' })).toBeVisible();
+  });
+}

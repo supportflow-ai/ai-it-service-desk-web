@@ -92,20 +92,28 @@ export const sessionStore = {
     };
   },
   restore() {
-    // The old client persisted bearer credentials. Require a fresh login on upgrade.
-    localStorage.removeItem('token');
-    localStorage.removeItem('refreshToken');
-    const access = localStorage.getItem('sd.accessProof');
-    const refresh = localStorage.getItem('sd.refreshProof');
-    if (!localStorage.getItem(key) && valid(access, refresh)) persist(access, refresh);
-    localStorage.removeItem('sd.accessProof');
-    localStorage.removeItem('sd.refreshProof');
-    const current = read();
-    publish(current.token, current.refreshToken);
+    try {
+      localStorage.setItem('sd.storage-check', '1');
+      localStorage.removeItem('sd.storage-check');
+      // The old client persisted bearer credentials. Require a fresh login on upgrade.
+      localStorage.removeItem('token');
+      localStorage.removeItem('refreshToken');
+      const access = localStorage.getItem('sd.accessProof');
+      const refresh = localStorage.getItem('sd.refreshProof');
+      if (!localStorage.getItem(key) && valid(access, refresh)) persist(access, refresh);
+      localStorage.removeItem('sd.accessProof');
+      localStorage.removeItem('sd.refreshProof');
+      const current = read();
+      publish(current.token, current.refreshToken);
+    } catch {
+      publish(null, null, false, false, false, true);
+      return false;
+    }
     if (!followingOtherTabs) {
       window.addEventListener('storage', followOtherTab);
       followingOtherTabs = true;
     }
+    return true;
   },
   /**
    * Reads the stored tokens now, without waiting for the `storage` event: another tab may have just

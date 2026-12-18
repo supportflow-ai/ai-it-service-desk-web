@@ -133,3 +133,9 @@ it('preserves the newer account before its storage event arrives', () => {
   expect(localStorage.getItem('sd.session')).toBe(record);
   expect(sessionStore.getSnapshot().token).toBe(proof('A', 'b'));
 });
+
+it('falls back to a safe screen when storage is unavailable', () => {
+  vi.spyOn(localStorage, 'removeItem').mockImplementationOnce(() => { throw new Error('blocked'); });
+  expect(sessionStore.restore()).toBe(false);
+  expect(sessionStore.getSnapshot().token).toBeNull();
+});
