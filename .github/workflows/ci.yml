@@ -42,8 +42,18 @@ jobs:
       - run: npm ci
       - name: Chặn cảnh báo Critical kể cả công cụ phát triển
         run: npm audit --audit-level=critical
-      - name: Kiểm tra hợp đồng backend
-        run: npm run contract:check
+      - name: Lấy hợp đồng backend tại commit đã ghim
+        env:
+          GH_TOKEN: ${{ secrets.BACKEND_CONTRACT_READ_TOKEN || github.token }}
+        run: |
+          set -euo pipefail
+          sha=$(jq -er '.baseCommit | select(test("^[a-f0-9]{40}$"))' tests/contracts/backend-source.json)
+          mkdir -p "$RUNNER_TEMP/backend-contract"
+          for file in openapi-baseline.json synthetic.json; do
+            gh api -H 'Accept: application/vnd.github.raw+json' "repos/supportflow-ai/ai-it-service-desk/contents/contracts/backend/$file?ref=$sha" > "$RUNNER_TEMP/backend-contract/$file"
+          done
+      - name: Kiểm tra hợp đồng liên kho
+        run: npm run contract:check -- --backend-file "$RUNNER_TEMP/backend-contract/openapi-baseline.json"
       - name: Kiểm tra ESLint (0 cảnh báo)
         run: npx eslint . --max-warnings=0
       - name: Kiểm tra kiến trúc & ranh giới
