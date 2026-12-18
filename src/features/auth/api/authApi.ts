@@ -1,3 +1,4 @@
+import { proofId } from '../lib/proof';
 import { apiClient } from '@/shared/api/apiClient';
 import { AppError, normalizeError } from '@/shared/api/httpError';
 import { readMessageResult } from '@/shared/api/messageResult';
@@ -22,8 +23,8 @@ function isUser(value: unknown): value is User {
 }
 
 function readAuth(value: unknown): AuthResponse {
-  if (!isRecord(value) || typeof value.token !== 'string' || !value.token.startsWith('web-')
-    || (value.refreshToken != null && (typeof value.refreshToken !== 'string' || !value.refreshToken.startsWith('web-')))
+  if (!isRecord(value) || typeof value.token !== 'string' || !proofId(value.token)
+    || (value.refreshToken != null && proofId(value.refreshToken) !== proofId(value.token))
     || !isUser(value.user)) {
     throw new AppError('Phản hồi xác thực không hợp lệ.', 'invalid-response');
   }

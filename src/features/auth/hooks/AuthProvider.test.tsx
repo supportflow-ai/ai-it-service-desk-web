@@ -1,3 +1,4 @@
+import { proof } from '../../../../tests/proof';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, expect, it } from 'vitest';
@@ -44,14 +45,14 @@ it.each([401, 404])('ends a session rejected by /me with %i', async (status) => 
 });
 
 it('logs in through a mutation and changes the session cache partition', async () => {
-  server.use(http.post('http://localhost/api/auth/login', () => HttpResponse.json({ token: 'web-logged-in', user })));
+  server.use(http.post('http://localhost/api/auth/login', () => HttpResponse.json({ token: proof(), user })));
   const { Wrapper } = createTestWrapper();
   const auth = renderHook(useAuth, { wrapper: Wrapper });
   const previous = auth.result.current.sessionVersion;
   await act(async () => auth.result.current.login({ email: user.email, password: 'password' }));
   await waitFor(() => expect(auth.result.current.status).toBe('authenticated'));
   expect(auth.result.current.sessionVersion).toBeGreaterThan(previous);
-  expect(localStorage.getItem('sd.accessProof')).toBe('web-logged-in');
+  expect(localStorage.getItem('sd.accessProof')).toBe(proof());
 });
 
 it('does not restore or navigate a login result after the session was explicitly ended', async () => {
@@ -60,7 +61,7 @@ it('does not restore or navigate a login result after the session was explicitly
   const gate = new Promise<void>((resolve) => { release = resolve; });
   const ready = new Promise<void>((resolve) => { started = resolve; });
   server.use(http.post('http://localhost/api/auth/login', async () => {
-    started(); await gate; return HttpResponse.json({ token: 'web-late-token', user });
+    started(); await gate; return HttpResponse.json({ token: proof(), user });
   }));
   const { Wrapper } = createTestWrapper();
   const auth = renderHook(useAuth, { wrapper: Wrapper });

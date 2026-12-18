@@ -1,3 +1,4 @@
+import { proof } from '../../../../tests/proof';
 import { http, HttpResponse } from 'msw';
 import { expect, it } from 'vitest';
 import { server } from '../../../../tests/mocks/server';
@@ -12,11 +13,11 @@ it('sends anonymous email/password login and accepts nullable fullName and optio
     expect(request.headers.get('x-web-session')).toBe('1');
     expect(request.headers.get('authorization')).toBeNull();
     expect(await request.json()).toEqual({ email: user.email, password: 'password' });
-    return HttpResponse.json({ token: 'web-new-token', refreshToken: 'web-refresh-1', user });
+    return HttpResponse.json({ token: proof(), refreshToken: proof('B'), user });
   }));
   expect(await authApi.login({ email: user.email, password: 'password' })).toEqual({
-    token: 'web-new-token',
-    refreshToken: 'web-refresh-1',
+    token: proof(),
+    refreshToken: proof('B'),
     user,
   });
 });
@@ -34,13 +35,13 @@ it('register sends the pinned payload and accepts refreshToken', async () => {
     expect(await request.json()).toEqual(payload);
     expect(request.headers.get('authorization')).toBeNull();
     return HttpResponse.json(
-      { token: 'web-registered', refreshToken: 'web-reg-refresh', user: { ...user, fullName: payload.fullName } },
+      { token: proof(), refreshToken: proof('B'), user: { ...user, fullName: payload.fullName } },
       { status: 201 },
     );
   }));
   const res = await authApi.register(payload);
-  expect(res.token).toBe('web-registered');
-  expect(res.refreshToken).toBe('web-reg-refresh');
+  expect(res.token).toBe(proof());
+  expect(res.refreshToken).toBe(proof('B'));
 });
 
 it('rejects malformed successful auth responses instead of persisting undefined', async () => {
@@ -82,7 +83,7 @@ it('silent-refreshes token on 401 when refreshToken is present, and retries requ
   server.use(
     http.get('http://localhost/api/private-data', ({ request }) => {
       attempts++;
-      if (request.headers.get('authorization') === 'Bearer web-new-access-token') {
+      if (request.headers.get('authorization') === 'Bearer ' + proof()) {
         return HttpResponse.json({ ok: true, data: 'retried-success' });
       }
       return new HttpResponse(null, { status: 401 });
@@ -91,8 +92,8 @@ it('silent-refreshes token on 401 when refreshToken is present, and retries requ
       const body = await request.json() as { refreshToken: string };
       expect(body.refreshToken).toBe('valid-refresh');
       return HttpResponse.json({
-        token: 'web-new-access-token',
-        refreshToken: 'web-next-refresh',
+        token: proof(),
+        refreshToken: proof('B'),
         user,
       });
     }),
@@ -102,14 +103,14 @@ it('silent-refreshes token on 401 when refreshToken is present, and retries requ
   expect(response.data).toEqual({ ok: true, data: 'retried-success' });
   expect(attempts).toBe(2);
   expect(sessionStore.getSnapshot().version).toBe(version);
-  expect(sessionStore.getSnapshot().token).toBe('web-new-access-token');
-  expect(sessionStore.getSnapshot().refreshToken).toBe('web-next-refresh');
+  expect(sessionStore.getSnapshot().token).toBe(proof());
+  expect(sessionStore.getSnapshot().refreshToken).toBe(proof('B'));
 });
 
 it('reuses tokens another tab already renewed instead of sending the rotated refresh token again', async () => {
-  const subject = btoa(JSON.stringify({ sub: user.userId }));
-  const rotated = 'web-' + subject + '.new';
-  sessionStore.setTokens('web-' + subject + '.old', 'used-refresh');
+  const subject = 'a'.repeat(32);
+  const rotated = proof();
+  sessionStore.setTokens('web-' + subject + '.' + 'C'.repeat(64), 'used-refresh');
   let refreshes = 0;
   server.use(
     http.get('http://localhost/api/private-data', ({ request }) => (
@@ -137,13 +138,13 @@ it('refreshes once for requests rejected together, and not again for one that wa
   let refreshes = 0;
   server.use(
     http.get('http://localhost/api/private-data', ({ request }) => (
-      request.headers.get('authorization') === 'Bearer web-new-access-token'
+      request.headers.get('authorization') === 'Bearer ' + proof()
         ? HttpResponse.json({ ok: true })
         : new HttpResponse(null, { status: 401 })
     )),
     http.post('http://localhost/api/auth/refresh', () => {
       refreshes++;
-      return HttpResponse.json({ token: 'web-new-access-token', refreshToken: 'web-next-refresh', user });
+      return HttpResponse.json({ token: proof(), refreshToken: proof('B'), user });
     }),
   );
 
@@ -217,7 +218,7 @@ it.each(['logout', 'switch'])('discards a refresh arriving after %s', async (act
     http.post('http://localhost/api/auth/refresh', () => {
       if (action === 'logout') sessionStore.clear();
       else sessionStore.setTokens('other', 'other-refresh');
-      return HttpResponse.json({ token: 'web-stale', refreshToken: 'web-rotated', user });
+      return HttpResponse.json({ token: proof(), refreshToken: proof('B'), user });
     }),
   );
   await expect(apiClient.get('/private-data')).rejects.toMatchObject({ status: 401 });
@@ -229,4 +230,9 @@ it('rejects bearer credentials returned by an older server', async () => {
   server.use(http.post('http://localhost/api/auth/login', () =>
     HttpResponse.json({ token: 'header.payload.signature', refreshToken: 'secret', user })));
   await expect(authApi.login({ email: user.email, password: 'password' })).rejects.toMatchObject({ kind: 'invalid-response' });
+});
+
+it.each(['web-', 'web-short', proof('B', 'b'), proof('Z')])('rejects invalid or mismatched refresh proof %s', async refreshToken => {
+  server.use(http.post('http://localhost/api/auth/login', () => HttpResponse.json({ token: proof(), refreshToken, user })));
+  await expect(authApi.login({ email: user.email, password: 'wrong' })).rejects.toThrow('Phản hồi xác thực');
 });
