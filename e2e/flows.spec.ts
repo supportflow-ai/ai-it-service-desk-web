@@ -329,7 +329,10 @@ test('admin-panel keeps a multi-role account unchanged on conflict', async ({ pa
   await page.goto('/admin-panel');
   await page.getByRole('button', { name: 'Phân quyền', exact: true }).click();
   await expect(page.getByRole('checkbox', { name: /Requester/ })).toBeChecked();
-  await page.getByRole('checkbox', { name: /Admin/ }).check();
+  const admin = page.getByRole('checkbox', { name: /Admin/ });
+  await expect(admin).not.toBeChecked();
+  await admin.press('Space');
+  await expect(admin).toBeChecked();
   await page.getByRole('button', { name: 'Lưu vai trò' }).click();
   await expect(page.getByText(/Quyền đã thay đổi/)).toBeVisible();
   expect(writes).toEqual([{ roles: ['Requester', 'Agent', 'Admin'], expectedVersion: 'v1' }]);
