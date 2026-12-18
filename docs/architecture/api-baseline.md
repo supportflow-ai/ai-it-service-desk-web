@@ -521,3 +521,8 @@ Phân tích phiếu gắn với phiên, mã phiếu và revision. Sửa tiêu đ
 
 Hai endpoint comments và internal-notes nhận Idempotency-Key dạng UUID. Trong 10 phút, cùng người gửi, phiếu, loại thao tác và khóa sẽ nhận lại kết quả 201 nếu nội dung sau Trim trùng nhau, hoặc 409 khi nội dung khác. Quyền được kiểm tra trước khi phát lại. Thiếu khóa thì áp dụng quy tắc cũ trong 30 giây.
 Khóa chỉ tồn tại trong form cho đến khi sửa nội dung hoặc gửi thành công. Khi mất mạng hãy thử lại trên cùng form. Sau 10 phút, tải lại trang hoặc đổi phiên có thể tạo thao tác mới. Triển khai schema trước API và frontend. Khi quay lại ứng dụng cũ, giữ bảng conversation_receipts. Bản ghi hết hạn được xóa khi có thao tác dùng khóa tiếp theo trên phiếu. Hạ migration sẽ mất khả năng phát lại nhưng giữ bình luận.
+
+## Tải mã theo trang
+
+Auth, Ticket và Knowledge xuất các trang React.lazy từ pages/lazyPages.ts qua public index. Component và hook dùng chung vẫn được import trực tiếp qua public index. AppRouter dùng Suspense để hiển thị trạng thái chờ. Vite giữ nhóm React riêng và tự tách Ant Design theo đồ thị import.
+Đo bằng bản build có manifest và Chromium context mới cho từng route. So với trước, lượng JavaScript giải nén giảm 34,0% ở Landing, 34,9% ở Login, 19,2% ở danh sách phiếu và 25,6% ở chi tiết phiếu. Chi tiết phiếu tải 16 tệp JS thay vì 5. Các phép đo trên localhost không dự báo LCP của mạng triển khai.
