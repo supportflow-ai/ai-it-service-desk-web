@@ -38,6 +38,9 @@ else if (read('tests/contracts/backend.generated.ts').replaceAll('\r\n', '\n') !
 // Cross-repo CI can supply the exact backend checkout; no network or guessed branch.
 const index = process.argv.indexOf('--backend-file');
 if (index >= 0) {
+  const fixture = resolve(process.argv[index + 1], '../synthetic.json');
+  if (JSON.stringify(JSON.parse(readFileSync(fixture, 'utf8'))) !== JSON.stringify(JSON.parse(read('tests/contracts/synthetic.json'))))
+    throw new Error('Backend/frontend serializer fixture drift detected.');
   const upstream = JSON.parse(readFileSync(resolve(process.argv[index + 1]), 'utf8'));
   if (JSON.stringify(upstream) !== JSON.stringify(spec)) throw new Error('Backend/frontend OpenAPI drift detected.');
 }

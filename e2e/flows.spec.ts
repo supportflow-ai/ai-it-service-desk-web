@@ -1,3 +1,4 @@
+import { storedSession } from '../tests/proof';
 import { test, expect } from './fixtures';
 import { ownDraft, ticketA, ticketB } from '../tests/fixtures';
 
@@ -16,12 +17,13 @@ test('login → own tickets → detail → logout', async ({ page, api }) => {
   await expect(page.getByRole('heading', { name: ticketA.title })).toBeVisible();
   await page.getByRole('button', { name: 'Đăng xuất' }).click();
   await expect(page).toHaveURL(/\/login$/);
-  expect(await page.evaluate(() => localStorage.getItem('token'))).toBeNull();
+  // Logout publishes the anonymous snapshot before acquiring the cross-tab lock.
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('sd.session'))).toBeNull();
   expect(api.requests).toContain('POST /api/auth/login');
 });
 
 test('restored session creates a ticket with the existing payload and URL', async ({ page, api }) => {
-  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.addInitScript(record => localStorage.setItem('sd.session', record), storedSession());
   await page.goto('/tickets/new');
   await page.getByLabel('Tiêu đề yêu cầu').fill('Yêu cầu mạng mới');
   await page.getByLabel('Danh mục sự cố').click();
@@ -34,7 +36,7 @@ test('restored session creates a ticket with the existing payload and URL', asyn
 });
 
 test('an oversized description stays editable and sends no create request until corrected', async ({ page, api }) => {
-  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.addInitScript(record => localStorage.setItem('sd.session', record), storedSession());
   await page.goto('/tickets/new');
   await page.getByLabel('Tiêu đề yêu cầu').fill('Yêu cầu mạng mới');
   await page.getByLabel('Danh mục sự cố').click();
@@ -56,7 +58,7 @@ test('server paging uses page=2 and displays the returned page', async ({ page, 
     id: `10000000-0000-0000-0000-${String(index + 1).padStart(12, '0')}`,
     ticketNumber: `IT-2026-${index + 1}`, title: `Ticket ${index + 1}`,
   }));
-  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.addInitScript(record => localStorage.setItem('sd.session', record), storedSession());
   await page.goto('/requester-dashboard/tickets');
   await expect(page.getByRole('link', { name: 'IT-2026-1', exact: true })).toBeVisible();
   await page.locator('.ant-pagination-next').click();
@@ -66,7 +68,7 @@ test('server paging uses page=2 and displays the returned page', async ({ page, 
 
 test('an expired session explains itself on the sign-in page, then returns to the page after signing in', async ({ page, api }) => {
   api.meStatus = 401;
-  await page.addInitScript(() => localStorage.setItem('token', 'expired'));
+  await page.addInitScript(record => localStorage.setItem('sd.session', record), storedSession());
   await page.goto('/requester-dashboard/tickets');
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByText('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại để tiếp tục.')).toBeVisible();
@@ -80,21 +82,21 @@ test('an expired session explains itself on the sign-in page, then returns to th
 
 test('a session that cannot be checked can still be left: sign out from the error screen', async ({ page, api }) => {
   api.meStatus = 500;
-  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.addInitScript(record => localStorage.setItem('sd.session', record), storedSession());
   await page.goto('/requester-dashboard/tickets');
   await expect(page.getByRole('button', { name: 'Thử lại' })).toBeVisible();
   await page.getByRole('button', { name: 'Đăng xuất' }).click();
   await expect(page).toHaveURL(/\/login$/);
-  expect(await page.evaluate(() => localStorage.getItem('token'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('sd.session'))).toBeNull();
   await expect(page.getByText('Phiên đăng nhập đã hết hạn')).toHaveCount(0);
 });
 
 test('restore error preserves the session and allows retry', async ({ page, api }) => {
   api.meStatus = 500;
-  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.addInitScript(record => localStorage.setItem('sd.session', record), storedSession());
   await page.goto('/requester-dashboard/tickets');
   await expect(page.getByRole('button', { name: 'Thử lại' })).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem('token'))).toBe('restored');
+  expect(await page.evaluate(() => localStorage.getItem('sd.session'))).toBe(storedSession());
   api.meStatus = 200;
   await page.getByRole('button', { name: 'Thử lại' }).click();
   await expect(page.getByRole('link', { name: ticketA.ticketNumber })).toBeVisible();
@@ -102,11 +104,11 @@ test('restore error preserves the session and allows retry', async ({ page, api 
 
 test('resource 403 preserves the session', async ({ page, api }) => {
   api.detailStatus = 403;
-  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.addInitScript(record => localStorage.setItem('sd.session', record), storedSession());
   await page.goto(`/requester-dashboard/tickets/${ticketA.id}`);
   await expect(page.getByText('Không tìm thấy ticket')).toBeVisible();
   await expect(page.getByRole('link', { name: /Quay lại danh sách/ })).toBeVisible();
-  expect(await page.evaluate(() => localStorage.getItem('token'))).toBe('restored');
+  expect(await page.evaluate(() => localStorage.getItem('sd.session'))).toBe(storedSession());
 });
 
 for (const [role, path, allowed] of [
@@ -129,7 +131,7 @@ for (const [role, path, allowed] of [
 ] as const) {
   test(`${role} route policy: ${path}`, async ({ page, api }) => {
     api.roles = [role];
-    await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+    await page.addInitScript(record => localStorage.setItem('sd.session', record), storedSession());
     await page.goto(path);
     await expect(page).toHaveURL(allowed ? path : '/403');
     if (!allowed) await expect(page.getByText('Bạn không có quyền truy cập trang này.')).toBeVisible();
@@ -143,7 +145,7 @@ for (const [role, path, allowed] of [
 
 test('Admin workspace preserves UI with commands and live timeline', async ({ page, api }) => {
   api.roles = ['Admin'];
-  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.addInitScript(record => localStorage.setItem('sd.session', record), storedSession());
   await page.goto(`/agent-workspace/tickets/${ticketA.id}`);
   await expect(page.getByRole('heading', { name: ticketA.title })).toBeVisible();
   await expect(page.getByText('Chưa có trao đổi nào cho ticket này.')).toBeVisible();
@@ -173,7 +175,7 @@ test('a visitor sees the landing page at / and reaches sign in; other pages stil
 });
 
 test('a signed-in requester at / sees the overview, not the landing page', async ({ page, api }) => {
-  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.addInitScript(record => localStorage.setItem('sd.session', record), storedSession());
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: /Gửi yêu cầu IT một lần/ })).toHaveCount(0);
   await expect(page.getByText('Chờ tiếp nhận')).toBeVisible();
@@ -192,7 +194,7 @@ test('keeps the landing header at the top while scrolling', async ({ page }) => 
 test('an agent pauses a ticket for an outside party, then resumes it, with the revision each time', async ({ page, api }) => {
   api.roles = ['Agent'];
   api.tickets = [{ ...ticketA, status: 2, assignedToId: '00000000-0000-0000-0000-000000000001' }];
-  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.addInitScript(record => localStorage.setItem('sd.session', record), storedSession());
   await page.goto(`/agent-workspace/tickets/${ticketA.id}`);
   await page.getByRole('button', { name: /Tạm dừng/ }).click();
   await page.getByRole('radio', { name: 'Chờ đối tác bên ngoài xử lý' }).check();
@@ -209,7 +211,7 @@ test('an agent pauses a ticket for an outside party, then resumes it, with the r
 test('the agent queue shows each ticket SLA and asks the backend for the chosen SLA status', async ({ page, api }) => {
   api.roles = ['Agent'];
   api.tickets = [{ ...ticketA, sla: slaOf('AtRisk') }, { ...ticketB, sla: slaOf('Breached') }];
-  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.addInitScript(record => localStorage.setItem('sd.session', record), storedSession());
   await page.goto('/agent-workspace');
   await expect(page.getByText('Ticket A')).toBeVisible();
   await expect(page.getByText('Sắp vi phạm')).toBeVisible();
@@ -224,7 +226,7 @@ test('the agent queue shows each ticket SLA and asks the backend for the chosen 
 test('the ticket workspace shows both SLA clocks from the backend evaluation', async ({ page, api }) => {
   api.roles = ['Agent'];
   api.tickets = [{ ...ticketA, status: 2, assignedToId: '00000000-0000-0000-0000-000000000001', sla: slaOf('Breached') }];
-  await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+  await page.addInitScript(record => localStorage.setItem('sd.session', record), storedSession());
   await page.goto(`/agent-workspace/tickets/${ticketA.id}`);
   await expect(page.getByRole('region', { name: 'Phản hồi đầu tiên' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Giải quyết' })).toBeVisible();
@@ -237,7 +239,7 @@ const decisionKey = `POST /api/tickets/${ticketA.id}/triage/decision`;
 test.describe('agent AI triage panel', () => {
   test.beforeEach(async ({ page, api }) => {
     api.roles = ['Agent'];
-    await page.addInitScript(() => localStorage.setItem('token', 'restored'));
+    await page.addInitScript(record => localStorage.setItem('sd.session', record), storedSession());
     await page.goto(triagePath);
     await expect(page.getByRole('button', { name: 'Chấp nhận' })).toBeVisible();
   });
@@ -315,4 +317,24 @@ test.describe('agent AI triage panel', () => {
     await expect(page.getByRole('button', { name: 'Chấp nhận' })).toBeEnabled();
     expect(api.triageWrites).toEqual([{ key: `POST /api/tickets/${ticketA.id}/ai-analyze`, body: null }]);
   });
+});
+
+test('admin-panel keeps a multi-role account unchanged on conflict', async ({ page, api }) => {
+  api.roles = ['Admin'];
+  await page.addInitScript(record => localStorage.setItem('sd.session', record), storedSession());
+  const writes: unknown[] = [];
+  await page.route('**/api/users/*/roles', async (route) => {
+    writes.push(route.request().postDataJSON());
+    await route.fulfill({ status: 409, json: { error: 'Conflict' } });
+  });
+  await page.goto('/admin-panel');
+  await page.getByRole('button', { name: 'Phân quyền', exact: true }).click();
+  await expect(page.getByRole('checkbox', { name: /Requester/ })).toBeChecked();
+  const admin = page.getByRole('checkbox', { name: /Admin/ });
+  await expect(admin).not.toBeChecked();
+  await admin.press('Space');
+  await expect(admin).toBeChecked();
+  await page.getByRole('button', { name: 'Lưu vai trò' }).click();
+  await expect(page.getByText(/Quyền đã thay đổi/)).toBeVisible();
+  expect(writes).toEqual([{ roles: ['Requester', 'Agent', 'Admin'], expectedVersion: 'v1' }]);
 });

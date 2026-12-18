@@ -123,3 +123,20 @@ it.each([
   expect(await screen.findByText('Dịch vụ AI tạm thời không khả dụng. Hãy thử lại sau.')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: action })).toBeEnabled();
 });
+
+it('reads the analysis again when an edit advances the ticket revision', async () => {
+  const { Wrapper, queryClient } = createTestWrapper();
+  queryClient.setDefaultOptions({ queries: { staleTime: Infinity } });
+  let reads = 0;
+  server.use(http.get('http://localhost/api/tickets/:id/triage', () => {
+    reads++;
+    return HttpResponse.json({ ...wireAnalysis, isStale: reads > 1 });
+  }));
+  const panel = (revision: number) => <WorkspaceTriagePanel ticketId={TICKET} ticketRevision={revision}
+    onTicketChanged={() => {}} sessionVersion={1} enabled />;
+  const view = render(panel(5), { wrapper: Wrapper });
+  await screen.findAllByText('Mạng & Wi-Fi');
+  view.rerender(panel(6));
+  await waitFor(() => expect(reads).toBe(2));
+  expect(await screen.findByText('Gợi ý cũ')).toBeInTheDocument();
+});

@@ -31,7 +31,7 @@ export function TicketTransferDialog({ ticket, open, onClose, onReload }: Ticket
     <ActionModal
       title={
         <Space>
-          <SwapOutlined style={{ color: 'var(--primary, #1890ff)' }} />
+          <SwapOutlined style={{ color: 'var(--pr)' }} />
           <span>Điều phối & Chuyển đội xử lý</span>
         </Space>
       }
@@ -106,7 +106,7 @@ function TicketTransferForm({ ticket, onClose, onReload }: Omit<TicketTransferDi
       )}
 
       {/* Thông tin đội hiện tại & Gợi ý định tuyến theo danh mục */}
-      <div style={{ background: 'var(--sf-subtle, #f5f5f5)', padding: '10px 14px', borderRadius: 6, marginBottom: 16 }}>
+      <div style={{ background: 'var(--sf2)', padding: '10px 14px', borderRadius: 6, marginBottom: 16 }}>
         <Space direction="vertical" size={4} style={{ width: '100%' }}>
           <div>
             <Typography.Text type="secondary" style={{ fontSize: 13 }}>Đội đang phụ trách: </Typography.Text>

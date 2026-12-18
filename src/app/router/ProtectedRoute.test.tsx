@@ -1,3 +1,4 @@
+import { proof } from '../../../tests/proof';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -36,7 +37,7 @@ beforeEach(() => {
 
 it('sends someone who is not signed in to the sign-in page and remembers where they were going', async () => {
   // An expired session (not a sign-out) is the case that remembers the page, so it can be returned to after signing in.
-  sessionStore.setToken('old');
+  sessionStore.setToken(proof('C'));
   const { token, version } = sessionStore.getSnapshot();
   if (!token) throw new Error('token missing');
   sessionStore.expire(token, version);
@@ -45,18 +46,18 @@ it('sends someone who is not signed in to the sign-in page and remembers where t
 });
 
 it('sends a signed-in account without the role to the forbidden page, keeping its session', async () => {
-  sessionStore.setToken('requester');
+  sessionStore.setToken(proof('C'));
   renderGuarded(['Admin']);
   expect(await screen.findByText('forbidden page')).toBeInTheDocument();
-  expect(sessionStore.getSnapshot().token).toBe('requester');
+  expect(sessionStore.getSnapshot().token).toBe(proof('C'));
 });
 
 it('lets a session that cannot be checked be retried or left, and keeps the token meanwhile', async () => {
-  sessionStore.setToken('keep-me');
+  sessionStore.setToken(proof('C'));
   server.use(http.get('http://localhost/api/auth/me', () => new HttpResponse(null, { status: 500 })));
   renderGuarded();
   expect(await screen.findByRole('button', { name: 'Thử lại' })).toBeInTheDocument();
-  expect(sessionStore.getSnapshot().token).toBe('keep-me');
+  expect(sessionStore.getSnapshot().token).toBe(proof('C'));
   await userEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }));
   await waitFor(() => expect(sessionStore.getSnapshot().token).toBeNull());
   expect(await screen.findByTestId('login')).toHaveTextContent('login from nowhere');

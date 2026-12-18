@@ -38,7 +38,7 @@ function isAllowedActions(value: unknown): value is TicketAllowedActions {
 function isTicket(value: unknown): value is TicketDto {
   return isRecord(value) && typeof value.id === 'string' && typeof value.ticketNumber === 'string'
     && typeof value.title === 'string' && typeof value.description === 'string'
-    && typeof value.createdAt === 'string'
+    && typeof value.createdAt === 'string' && Number.isFinite(Date.parse(value.createdAt))
     && Object.values(TicketCategory).some((category) => category === value.categoryId)
     && Object.values(TicketStatus).some((status) => typeof status === 'number' && status === value.status)
     && (value.requesterDepartmentId === undefined || value.requesterDepartmentId === null || typeof value.requesterDepartmentId === 'string')

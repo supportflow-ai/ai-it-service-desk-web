@@ -7,7 +7,15 @@ export interface DepartmentDto {
   description: string | null;
 }
 
+export interface AdminUserRow {
+  userId: string;
+  fullName: string | null;
+  roles: Role[];
+  version: string;
+}
+
 export interface AssignRolesPayload {
+  expectedVersion: string;
   roles: Role[];
 }
 

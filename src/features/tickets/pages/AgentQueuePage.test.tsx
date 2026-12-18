@@ -1,3 +1,4 @@
+import { proof } from '../../../../tests/proof';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -35,7 +36,7 @@ function renderQueue(entry = '/agent-workspace', workspace = <p>Workspace opened
 beforeEach(() => {
   requests = [];
   queueStatus = 200;
-  sessionStore.setToken('agent');
+  sessionStore.setToken(proof('C'));
   server.use(
     http.get('http://localhost/api/auth/me', () => HttpResponse.json({ ...user, roles: ['Agent'] })),
     http.get('http://localhost/api/tickets/queue', ({ request }) => {

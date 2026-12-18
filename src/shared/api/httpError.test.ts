@@ -7,7 +7,7 @@ function httpError(status: number, data: unknown = {}) {
   return new AxiosError('private database details', 'E_TEST', config, undefined, { status, statusText: '', headers: {}, config, data });
 }
 describe('HTTP normalization', () => {
-  it.each([400, 401, 403, 404, 409, 500])('preserves status %i without leaking internal messages', (status) => {
+  it.each([400, 401, 403, 404, 409, 422, 429, 500, 503])('preserves status %i without leaking internal messages', (status) => {
     const normalized = normalizeError(httpError(status));
     expect(normalized.status).toBe(status);
     expect(normalized.message).not.toContain('database');
@@ -16,6 +16,20 @@ describe('HTTP normalization', () => {
     const limited = httpError(429);
     expect(normalizeError(limited).message).toBe('Bạn thao tác quá nhanh. Vui lòng đợi một lúc rồi thử lại.');
     expect(shouldRetryQuery(0, limited)).toBe(false);
+  });
+  it.each([429, 503])('reads safe metadata for %i without replaying the request', (status) => {
+    const error = httpError(status, { status, code: 'busy', traceId: 'abc', title: 'database' });
+    error.response!.headers['retry-after'] = '30';
+    expect(normalizeError(error)).toMatchObject({ code: 'busy', traceId: 'abc', retryAfterSeconds: 30 });
+    expect(normalizeError(error).message).not.toContain('database');
+    expect(shouldRetryQuery(0, error)).toBe(false);
+  });
+  it('supports HTTP dates and empty bodies', () => {
+    const error = httpError(503, '');
+    error.response!.headers['retry-after'] = new Date(Date.now() + 60000).toUTCString();
+    expect(normalizeError(error).retryAfterSeconds).toBeGreaterThan(55);
+    error.response!.headers['retry-after'] = '-1';
+    expect(normalizeError(error).retryAfterSeconds).toBeUndefined();
   });
   it('preserves validated field errors', () => {
     expect(normalizeError(httpError(400, { errors: { title: ['Required'], unsafe: 42 } })).fieldErrors).toEqual({ title: ['Required'] });

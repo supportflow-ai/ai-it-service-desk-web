@@ -23,13 +23,37 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Kiểm tra khoảng trắng trong dòng mã thay đổi
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            BASE=$(git merge-base origin/dev HEAD 2>/dev/null || git rev-parse HEAD^)
+          fi
+          git -c core.whitespace=trailing-space,tab-in-indent diff --check "$BASE" HEAD -- src tests scripts tools e2e .github
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+      - name: Kiểm tra định dạng toàn bộ mã nguồn
+        run: python3 tools/check_format.py
       - run: npm ci
-      - name: Kiểm tra hợp đồng backend
-        run: npm run contract:check
+      - name: Chặn cảnh báo Critical kể cả công cụ phát triển
+        run: npm audit --audit-level=critical
+      - name: Lấy hợp đồng backend tại commit đã ghim
+        env:
+          GH_TOKEN: ${{ secrets.BACKEND_CONTRACT_READ_TOKEN || github.token }}
+        run: |
+          set -euo pipefail
+          sha=$(jq -er '.baseCommit | select(test("^[a-f0-9]{40}$"))' tests/contracts/backend-source.json)
+          mkdir -p "$RUNNER_TEMP/backend-contract"
+          for file in openapi-baseline.json synthetic.json; do
+            gh api -H 'Accept: application/vnd.github.raw+json' "repos/supportflow-ai/ai-it-service-desk/contents/contracts/backend/$file?ref=$sha" > "$RUNNER_TEMP/backend-contract/$file"
+          done
+      - name: Kiểm tra hợp đồng liên kho
+        run: npm run contract:check -- --backend-file "$RUNNER_TEMP/backend-contract/openapi-baseline.json"
       - name: Kiểm tra ESLint (0 cảnh báo)
         run: npx eslint . --max-warnings=0
       - name: Kiểm tra kiến trúc & ranh giới
@@ -39,7 +63,9 @@ jobs:
       - name: Build production
         run: npm run build
       - name: Kiểm thử đơn vị & kiến trúc
-        run: npm test
+        run: |
+          npm test -- --reporter=default --reporter=json --outputFile.json=vitest-results.json
+          node tools/check-test-results.mjs vitest-results.json
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4

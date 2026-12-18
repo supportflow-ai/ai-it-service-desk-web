@@ -1,3 +1,4 @@
+import { proof } from '../../../../tests/proof';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, expect, it } from 'vitest';
@@ -10,7 +11,7 @@ import { useCreateTicket } from './useCreateTicket';
 import { apiClient } from '@/shared/api/apiClient';
 
 beforeEach(() => {
-  sessionStore.setToken('first-account');
+  sessionStore.setToken(proof('C'));
   server.use(http.get('http://localhost/api/auth/me', () => HttpResponse.json(user)));
 });
 
@@ -43,12 +44,12 @@ it('cancels an old detail request and never exposes ticket A under ticket B', as
 
 it('does not show cached data from a different account', async () => {
   server.use(http.get('http://localhost/api/tickets/me', ({ request }) => HttpResponse.json({
-    items: [request.headers.get('authorization') === 'Bearer first-account' ? ticketA : ticketB], page: 1, pageSize: 10, totalCount: 1,
+    items: [request.headers.get('authorization') === 'Bearer ' + proof('C') ? ticketA : ticketB], page: 1, pageSize: 10, totalCount: 1,
   })));
   const { Wrapper, queryClient } = createTestWrapper();
   const list = renderHook(() => useTickets(1, 10), { wrapper: Wrapper });
   await waitFor(() => expect(list.result.current.data?.items[0]?.id).toBe(ticketA.id));
-  act(() => sessionStore.setToken('second-account'));
+  act(() => sessionStore.setToken(proof('C', 'b')));
   expect(list.result.current.data).toBeUndefined();
   await waitFor(() => expect(list.result.current.data?.items[0]?.id).toBe(ticketB.id));
   expect(JSON.stringify(queryClient.getQueryCache().getAll().map((query) => query.queryKey))).not.toContain('account');
