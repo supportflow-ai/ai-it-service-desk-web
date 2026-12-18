@@ -42,7 +42,7 @@ class CoordinationError extends AppError {
   constructor() { super('Không thể đồng bộ phiên giữa các tab. Vui lòng đăng nhập lại.', 'session-lock'); }
 }
 
-async function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+export async function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
   let entered = false;
   const run = () => { entered = true; return task(); };
   try {
@@ -128,16 +128,16 @@ apiClient.interceptors.response.use(
             config.requestSession = { token: newToken, version: configuration.getSessionVersion() };
             return apiClient(config);
           }
-          configuration.onUnauthorized(session.token, session.version);
+          await configuration.onUnauthorized(session.token, session.version);
         } catch (refreshError) {
           if (refreshError instanceof CoordinationError) {
             configuration.syncSession?.();
-            configuration.onUnauthorized(session.token, session.version, true);
+            await configuration.onUnauthorized(session.token, session.version, true);
           }
           return Promise.reject(normalizeError(refreshError));
         }
       } else if (session) {
-        configuration?.onUnauthorized(session.token, session.version);
+        await configuration?.onUnauthorized(session.token, session.version);
       }
     }
 

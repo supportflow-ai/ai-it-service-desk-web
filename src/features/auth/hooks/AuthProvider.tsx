@@ -4,7 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppError, normalizeError } from '@/shared/api/httpError';
 import { authApi } from '../api/authApi';
 import { authKeys } from '../api/authQueries';
-import { sessionStore } from '../lib/sessionStore';
+import { withRefreshLock } from '@/shared/api/apiClient';
+import { expireCurrent, logoutCurrent, sessionStore } from '../lib/sessionStore';
 import { AuthContext, type AuthContextValue } from './authContext';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -21,7 +22,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryFn: async ({ signal }) => {
       try { return await authApi.getCurrentUser(signal); }
       catch (error) {
-        if (normalizeError(error).status === 404 && session.token) sessionStore.expire(session.token, session.version);
+        if (normalizeError(error).status === 404 && session.token) await expireCurrent(session.token, session.version);
         throw error;
       }
     },
@@ -33,9 +34,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const login = async (credentials: Parameters<typeof authApi.login>[0]) => {
       const version = sessionStore.getSnapshot().version;
       const result = await mutateAsync(credentials);
-      if (sessionStore.getSnapshot().version !== version) throw new AppError('Đã hủy đăng nhập của phiên cũ.', 'canceled');
-      sessionStore.setTokens(result.token, result.refreshToken);
-      queryClient.setQueryData(authKeys.session(sessionStore.getSnapshot().version), result.user);
+      const accept = async () => {
+        sessionStore.syncFromStorage();
+        if (sessionStore.getSnapshot().version !== version) throw new AppError('Đã hủy đăng nhập của phiên cũ.', 'canceled');
+        sessionStore.setTokens(result.token, result.refreshToken);
+        queryClient.setQueryData(authKeys.session(sessionStore.getSnapshot().version), result.user);
+      };
+      try { await withRefreshLock(accept); }
+      catch (error) {
+        // A new login writes one complete record. Never fall back for refresh or stale deletion.
+        if (!(error instanceof AppError && error.kind === 'session-lock')) throw error;
+        await accept();
+      }
     };
 
     const logout = () => {
@@ -43,7 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (refreshToken) {
         void authApi.revoke({ refreshToken }).catch(() => {});
       }
-      sessionStore.clear();
+      logoutCurrent();
     };
 
     const status = !session.token ? 'anonymous' : data ? 'authenticated'

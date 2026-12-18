@@ -123,3 +123,13 @@ it('keeps a different account that signed in during rotation', () => {
   sessionStore.rotateTokens(proof('C'), proof('D'));
   expect(sessionStore.getSnapshot()).toMatchObject({ token: proof('A', 'b'), refreshToken: null });
 });
+
+it('preserves the newer account before its storage event arrives', () => {
+  sessionStore.setToken(proof());
+  const { version } = sessionStore.getSnapshot();
+  const record = JSON.stringify({ v: 1, id: 'b'.repeat(32), token: proof('A', 'b'), refreshToken: null });
+  localStorage.setItem('sd.session', record);
+  sessionStore.expire(proof(), version);
+  expect(localStorage.getItem('sd.session')).toBe(record);
+  expect(sessionStore.getSnapshot().token).toBe(proof('A', 'b'));
+});

@@ -17,3 +17,4 @@ export type {
 } from './model/auth.types';
 export { isStaff } from './model/permissions';
 export { refreshAccessToken } from './api/authApi';
+export { expireCurrent } from './lib/sessionStore';

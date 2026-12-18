@@ -1,4 +1,4 @@
-import { refreshAccessToken, sessionStore } from '@/features/auth';
+import { expireCurrent, refreshAccessToken, sessionStore } from '@/features/auth';
 import { configureApiClient } from '@/shared/api/apiClient';
 
 export function configureSessionClient(baseURL: string) {
@@ -8,7 +8,7 @@ export function configureSessionClient(baseURL: string) {
     getAccessToken: () => sessionStore.getSnapshot().token,
     getRefreshToken: () => sessionStore.getSnapshot().refreshToken,
     getSessionVersion: () => sessionStore.getSnapshot().version,
-    onUnauthorized: sessionStore.expire,
+    onUnauthorized: expireCurrent,
     onTokenRefreshed: (token, refreshToken) => sessionStore.rotateTokens(token, refreshToken),
     syncSession: sessionStore.syncFromStorage,
   });

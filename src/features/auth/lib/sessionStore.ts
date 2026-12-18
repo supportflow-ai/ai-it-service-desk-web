@@ -1,3 +1,4 @@
+import { withRefreshLock } from '@/shared/api/apiClient';
 import { proofId } from './proof';
 
 /**
@@ -17,6 +18,7 @@ export interface SessionSnapshot {
 }
 
 let snapshot: SessionSnapshot = { token: null, refreshToken: null, version: 0, signedOut: false, expired: false };
+let closingId: string | null = null;
 let followingOtherTabs = false;
 const listeners = new Set<() => void>();
 
@@ -61,8 +63,9 @@ function replace(token: string | null, refreshToken: string | null = null, signe
  * is followed here too; otherwise this tab would keep showing the previous account until reload.
  */
 function syncFromStorage() {
-  if (snapshot.storageFailed) return;
+  if (snapshot.storageFailed || snapshot.coordinationFailed) return;
   const { token, refreshToken } = read();
+  if (closingId && proofId(token) === closingId) return;
   if (token !== snapshot.token || refreshToken !== snapshot.refreshToken) {
     const previousSub = proofId(snapshot.token);
     const nextSub = proofId(token);
@@ -126,7 +129,36 @@ export const sessionStore = {
   },
   expire(token: string, version: number, coordinationFailed = false) {
     if (snapshot.token !== token || snapshot.version !== version) return;
-    persist(null, null);
+    if (!coordinationFailed) {
+      syncFromStorage();
+      if (snapshot.token !== token || snapshot.version !== version) return;
+      persist(null, null);
+    }
     publish(null, null, false, !coordinationFailed, coordinationFailed);
   },
 };
+
+export async function expireCurrent(token: string, version: number, failed = false) {
+  if (!failed) {
+    try {
+      await withRefreshLock(async () => sessionStore.expire(token, version));
+      return;
+    } catch { /* No shared deletion without coordination. */ }
+  }
+  sessionStore.expire(token, version, true);
+}
+
+export function logoutCurrent() {
+  const id = proofId(snapshot.token);
+  closingId = id;
+  publish(null, null, true);
+  void withRefreshLock(async () => {
+    const current = read();
+    if (id && proofId(current.token) === id) sessionStore.clear();
+    else if (current.token) syncFromStorage();
+  }).catch(() => {
+    if (snapshot.signedOut) publish(null, null, true, false, false, true);
+  }).finally(() => {
+    if (closingId === id) closingId = null;
+  });
+}
