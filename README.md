@@ -13,7 +13,7 @@ pwsh -File local.ps1 test
 
 Frontend React 19, TypeScript 5.7, Vite 6 và Ant Design 5 của AI IT Service Desk.
 
-Web cung cấp giao diện Identity và Ticketing. Theo `AI-02`, nghiệm thu phân loại AI có người duyệt cùng hai luồng nền tảng trên một cấu hình ứng viên. Giao diện duyệt AI hiện mới có khung, còn chờ nối với Backend. Bộ checkout liên kho có phạm vi và tiêu chí nghiệm thu trong `supportflow-ai-infra/docs/project/mvp.md`.
+Web cung cấp giao diện Identity và Ticketing. Theo `AI-02`, nghiệm thu phân loại AI có người duyệt cùng hai luồng nền tảng trên một cấu hình ứng viên. Giao diện duyệt AI (`src/features/ai-assistance`) đã nối đủ ba route `GET /tickets/{id}/triage`, `POST /tickets/{id}/ai-analyze` và `POST /tickets/{id}/triage/decision`; nút "Phân tích lại" chỉ hiện khi có kết quả cũ bị đánh dấu `isStale`. Ticket chưa từng phân tích chưa có nút kích hoạt lần đầu — backend hiện trả `null` giống nhau cho cả "chưa phân tích" lẫn "AI tạm ngưng" (501/503), nên chưa thể phân biệt để bổ sung an toàn (AGENTS.md §13). Bộ checkout liên kho có phạm vi và tiêu chí nghiệm thu trong `supportflow-ai-infra/docs/project/mvp.md`.
 
 ## Tài liệu tích hợp
 
@@ -89,3 +89,23 @@ Các nhánh `archive/*` chỉ dùng tra cứu lịch sử. Phát triển fronten
 tạo từ `dev` và mở PR vào `dev`; `dev` được đưa vào `main` bằng PR tổng hợp.
 Không merge các nhánh lưu trữ vào frontend.
 Repo nguồn không bị thay đổi trong lần chuyển này.
+
+## Web P0 · chuyển giao artifact
+
+Push nội bộ lên staging tạo hai gói Web từ cùng SHA. Đặt STAGING_CDN và PRODUCTION_CDN thành hai origin HTTPS khác nhau, không có dấu / cuối. Không đặt secret trong biến VITE_. Mỗi gói có output/config.json, output/static, manifest.json và provenance.json. CSP được tạo từ vercel.json, giới hạn CDN và API theo đích. Sau khi CI thành công, workflow release-handoff trên nhánh mặc định gửi web_source bằng INFRA_DISPATCH_TOKEN giới hạn quyền Actions write trên repo Infra. Nếu chạy lại, chạy toàn bộ CI để attempt khớp.
+
+Dùng output nguyên bản làm .vercel/output trên máy phát hành, phân phối output/static theo base trong provenance.json. Tắt Git auto-deploy và thu hồi deploy hook cũ trước chuyển đổi. Không cấp quyền đổi alias cho workflow Web. Cần xác minh MIME, CORS, hash, thời gian giữ tài nguyên và diễn tập khôi phục ở Infra trước khi đổi alias.
+
+### Diễn tập trên mạng thử
+
+Chỉ chạy trong máy cô lập đã chặn mọi đường tới hạ tầng thật, dùng CA thử được tin cậy và tài khoản tổng hợp. Chạy npx playwright test --config playwright.live.config.ts. Không đưa secret vào log hoặc trace.
+
+- RELEASE_ORIGINS gồm hai origin HTTPS .test phân cách bằng dấu phẩy. RELEASE_EMAIL_0, RELEASE_PASSWORD_0, RELEASE_CATEGORY_0 và nhóm tương tự cho 1 ứng với hai requester. RELEASE_TRACE_ID là mã duy nhất của lượt. RELEASE_EXPIRY_WAIT_MS lớn hơn TTL access token thử, dưới 120000. Đối chiếu ticket.json với DB và audit của cả hai đích từ runner.
+- Ca đổi alias chạy trên origin thứ nhất với RELEASE_TEST_API trỏ HTTPS .test. Cần bộ proxy thử tương thích. Tài khoản 2 là Admin, 3 là requester. RELEASE_TICKET là mã phiếu có gợi ý AI chờ xử lý. Đặt RELEASE_A_ADMIN_URL, RELEASE_A_ADMIN_SHA256 và ba cặp tương ứng A_AI, B_ADMIN, B_AI theo manifest fixture hai bản khác chunk. Dùng thư mục trống RELEASE_SYNC_DIR riêng từng lượt. Sau A.ready, runner chuyển alias sang B rồi tạo A.switched. Sau B.ready, quay về A rồi tạo B.switched.
+- Kiểm thử dùng draft ở tab độc lập vì trang tạo phiếu tự tải module AI. Kết quả này chưa chứng minh A/B qua từng replica, DB, audit, lỗi revision 409 hoặc tương thích CDN thật. Cần biên bản độc lập từ Infra cho các tiêu chí đó.
+
+### Kiểm tra phân phối tài nguyên A/B trên loopback
+
+Dùng node tools/check-release-ab.mjs ./A- ./B- key.pem cert.pem với bốn thư mục A-staging, A-production, B-staging và B-production. Chỉ dùng các gói thử tin cậy có origin assets.staging.test và assets.production.test, hai build có hash chunk khác nhau. Cấp khóa thử riêng và chứng thư cho staging.test, production.test và hai origin tài nguyên. Chromium ghim khóa thử, chỉ phân giải các host thử về loopback. Không dùng khóa vận hành.
+
+Bài kiểm tải module KnowledgeAdminPage và WorkspaceTriagePanel của tab trước khi chuyển, giữ nội dung trường email và xác minh tiếp tục nhập được. Nó không thực hiện đăng nhập, không ghi phiếu và không thay bài live với tài khoản thử.

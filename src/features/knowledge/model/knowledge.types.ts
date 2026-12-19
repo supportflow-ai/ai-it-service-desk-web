@@ -13,7 +13,7 @@ export interface ArticleDto {
   content: string;
   status: ArticleStatus;
   authorId: string;
-  /** Stays 1: published articles are not versioned yet (Spec §8.3 allows Draft → Published only). */
+  /** Starts at 1 on first publish; increments when republished (V2+). */
   version: number;
   /** Sent back as expectedRevision; an outdated one is refused with 409. */
   revision: number;
@@ -22,6 +22,17 @@ export interface ArticleDto {
   updatedAt: string;
   publishedAt: string | null;
   archivedAt: string | null;
+}
+
+/** ArticleVersionDto returned by GET /knowledge/articles/{id}/versions. */
+export interface ArticleVersionDto {
+  id: string;
+  articleId: string;
+  versionNumber: number;
+  title: string;
+  content: string;
+  publishedById: string;
+  publishedAt: string;
 }
 
 export interface PagedArticleResult {

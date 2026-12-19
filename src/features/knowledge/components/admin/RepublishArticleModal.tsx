@@ -1,0 +1,109 @@
+import { useEffect } from 'react';
+import { Alert, Button, Form, Input, Modal, Select } from 'antd';
+import type { ArticleDraftPayload, ArticleDto } from '../../model/knowledge.types';
+import { useRepublishArticle } from '../../hooks/useArticleWrite';
+import { describeArticleError } from '../../lib/articleErrorMessage';
+import { ARTICLE_TITLE_MAX, articleRules, normalizeTags } from '../../validation/articleRules';
+
+interface RepublishArticleModalProps {
+  open: boolean;
+  article: ArticleDto;
+  onClose: () => void;
+  onReload: () => void;
+  onRepublished?: (article: ArticleDto) => void;
+}
+
+const republishMessages = {
+  403: 'Chỉ tác giả hoặc Admin được xuất bản phiên bản mới cho bài viết này.',
+  409: 'Bài viết đã bị thay đổi bởi người khác (xung đột phiên bản). Hãy tải lại để lấy nội dung mới nhất trước khi xuất bản phiên bản mới.',
+};
+
+/** Modal để sửa tiêu đề/nội dung/tags và xuất bản phiên bản mới (V2+) cho bài viết đã Published. */
+export function RepublishArticleModal({
+  open,
+  article,
+  onClose,
+  onReload,
+  onRepublished,
+}: RepublishArticleModalProps) {
+  const [form] = Form.useForm<ArticleDraftPayload>();
+  const republish = useRepublishArticle(article.id);
+  const failure = republish.isError ? describeArticleError(republish.error, republishMessages) : null;
+
+  useEffect(() => {
+    if (open) {
+      republish.reset();
+      form.setFieldsValue({
+        title: article.title,
+        content: article.content,
+        tags: article.tags,
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, article.id, article.revision]);
+
+  const handleSubmit = async () => {
+    let values: ArticleDraftPayload;
+    try {
+      values = await form.validateFields();
+    } catch {
+      return;
+    }
+    const payload: ArticleDraftPayload = {
+      title: values.title.trim(),
+      content: values.content,
+      tags: normalizeTags(values.tags ?? []),
+    };
+    republish
+      .mutateAsync({ payload, expectedRevision: article.revision })
+      .then((saved) => {
+        onRepublished?.(saved);
+        onClose();
+      }, () => {
+        /* Lỗi được hiển thị từ trạng thái mutation bên dưới. */
+      });
+  };
+
+  const handleReload = () => {
+    republish.reset();
+    onReload();
+  };
+
+  return (
+    <Modal
+      open={open}
+      title={`Xuất bản phiên bản mới (v${article.version + 1})`}
+      okText="Xuất bản phiên bản mới"
+      cancelText="Hủy"
+      confirmLoading={republish.isPending}
+      onOk={() => { void handleSubmit(); }}
+      onCancel={onClose}
+      width={720}
+      destroyOnHidden
+    >
+      {failure && (
+        <Alert
+          type="error"
+          showIcon
+          role="alert"
+          style={{ marginBottom: 16 }}
+          message={failure.message}
+          action={failure.reloadable ? (
+            <Button size="small" onClick={handleReload}>Tải lại</Button>
+          ) : undefined}
+        />
+      )}
+      <Form form={form} layout="vertical" disabled={republish.isPending}>
+        <Form.Item name="title" label="Tiêu đề" rules={articleRules.title}>
+          <Input maxLength={ARTICLE_TITLE_MAX} showCount placeholder="Nhập tiêu đề bài viết" />
+        </Form.Item>
+        <Form.Item name="content" label="Nội dung (Markdown)" rules={articleRules.content}>
+          <Input.TextArea rows={10} placeholder="Nhập nội dung bài viết bằng Markdown..." />
+        </Form.Item>
+        <Form.Item name="tags" label="Tags" rules={articleRules.tags}>
+          <Select mode="tags" tokenSeparators={[',']} placeholder="Nhập tag và nhấn Enter" />
+        </Form.Item>
+      </Form>
+    </Modal>
+  );
+}

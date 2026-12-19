@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import { fileURLToPath, URL } from 'url';
 
 export default defineConfig({
+  base: process.env.RELEASE_ASSET_BASE || '/',
   plugins: [react()],
   resolve: {
     alias: {

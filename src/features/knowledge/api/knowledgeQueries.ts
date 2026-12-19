@@ -9,6 +9,7 @@ export const knowledgeKeys = {
   /** Under `lists`, so a publish or archive refreshes the reader search too. */
   published: (version: number, filters: PublishedSearchFilters) => [...all(version), 'list', 'published', { ...filters }] as const,
   detail: (version: number, id: string) => [...all(version), 'detail', id] as const,
+  versions: (version: number, id: string) => [...all(version), 'detail', id, 'versions'] as const,
   /** Prefix of every write, so a pending one can be found per article. */
   writes: (version: number, id: string) => [...all(version), 'write', id] as const,
 };

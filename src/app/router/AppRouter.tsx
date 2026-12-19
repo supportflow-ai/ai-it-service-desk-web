@@ -15,7 +15,9 @@ import { CreateTicketAiPanel } from '../compositions/CreateTicketAiPanel';
 import { routeConfig as routes } from './routeConfig';
 
 const AdminUsersPage = lazy(() => import('@/features/users').then((feature) => ({ default: feature.AdminUsersPage })));
+const DepartmentsPage = lazy(() => import('@/features/users').then((feature) => ({ default: feature.DepartmentsPage })));
 const TeamManagementPage = lazy(() => import('@/features/support-teams').then((feature) => ({ default: feature.TeamManagementPage })));
+const ReportsPage = lazy(() => import('@/features/reports').then((feature) => ({ default: feature.ReportsPage })));
 
 export function AppRouter() {
   const { user } = useAuth();
@@ -49,6 +51,8 @@ export function AppRouter() {
     { ...routes.knowledgeEdit, element: <EditArticlePage /> },
     { ...routes.admin, element: <AdminUsersPage /> },
     { ...routes.supportTeams, element: <TeamManagementPage /> },
+    { ...routes.departments, element: <DepartmentsPage /> },
+    { ...routes.reports, element: <ReportsPage /> },
   ];
   return (
     <BrowserRouter>

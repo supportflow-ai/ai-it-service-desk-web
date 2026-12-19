@@ -1,7 +1,7 @@
 import { apiClient } from '@/shared/api/apiClient';
 import { ArticleStatus } from '../model/knowledge.types';
 import type { ArticleDraftPayload, ArticleListFilters, PublishedSearchFilters } from '../model/knowledge.types';
-import { readArticle, readArticlePage } from './knowledgeContract';
+import { readArticle, readArticlePage, readArticleVersions } from './knowledgeContract';
 
 function listParams({ status, tag, query, page, pageSize }: ArticleListFilters) {
   const trimmedTag = tag.trim();
@@ -56,5 +56,15 @@ export const knowledgeApi = {
   async archiveArticle(id: string, expectedRevision: number) {
     const response = await apiClient.post<unknown>(`/knowledge/articles/${encodeURIComponent(id)}/archive`, { expectedRevision });
     return readArticle(response.data);
+  },
+  /** Published → new published version (V2+); author or Admin (else 403); stale revision → 409. */
+  async republishArticle(id: string, payload: ArticleDraftPayload, expectedRevision: number) {
+    const response = await apiClient.post<unknown>(`/knowledge/articles/${encodeURIComponent(id)}/republish`, { ...payload, expectedRevision });
+    return readArticle(response.data);
+  },
+  /** Published version history (V1, V2, ...) for an article. */
+  async getArticleVersions(id: string, signal?: AbortSignal) {
+    const response = await apiClient.get<unknown>(`/knowledge/articles/${encodeURIComponent(id)}/versions`, { signal });
+    return readArticleVersions(response.data);
   },
 };
