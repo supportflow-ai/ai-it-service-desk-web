@@ -82,3 +82,49 @@ it('publishes and archives with the revision in the body', async () => {
     { path: `/api/knowledge/articles/${othersPublished.id}/archive`, body: { expectedRevision: 30 } },
   ]);
 });
+
+it('republishes a published article with payload and expectedRevision', async () => {
+  let seen: { path: string; body: unknown } | null = null;
+  server.use(http.post(`${listUrl}/${othersPublished.id}/republish`, async ({ request }) => {
+    seen = { path: new URL(request.url).pathname, body: await request.json() };
+    return HttpResponse.json({ ...othersPublished, version: 2, revision: 31 });
+  }));
+  const payload = { title: 'Kết nối VPN v2', content: 'Hướng dẫn cập nhật mới nhất.', tags: ['vpn'] };
+  const result = await knowledgeApi.republishArticle(othersPublished.id, payload, 30);
+  expect(result.version).toBe(2);
+  expect(result.revision).toBe(31);
+  expect(seen).toEqual({
+    path: `/api/knowledge/articles/${othersPublished.id}/republish`,
+    body: { ...payload, expectedRevision: 30 },
+  });
+});
+
+it('reads and validates article version history', async () => {
+  const versions = [
+    {
+      id: '11111111-1111-1111-1111-111111111111',
+      articleId: othersPublished.id,
+      versionNumber: 1,
+      title: 'Kết nối VPN',
+      content: 'Phiên bản đầu tiên.',
+      publishedById: '22222222-2222-2222-2222-222222222222',
+      publishedAt: '2026-11-03T10:00:00Z',
+    },
+    {
+      id: '33333333-3333-3333-3333-333333333333',
+      articleId: othersPublished.id,
+      versionNumber: 2,
+      title: 'Kết nối VPN v2',
+      content: 'Phiên bản cập nhật.',
+      publishedById: '22222222-2222-2222-2222-222222222222',
+      publishedAt: '2026-11-05T10:00:00Z',
+    },
+  ];
+  server.use(http.get(`${listUrl}/${othersPublished.id}/versions`, () => HttpResponse.json(versions)));
+  const result = await knowledgeApi.getArticleVersions(othersPublished.id);
+  expect(result).toHaveLength(2);
+  expect(result[1]?.versionNumber).toBe(2);
+
+  server.use(http.get(`${listUrl}/${othersPublished.id}/versions`, () => HttpResponse.json({ bad: true })));
+  await expect(knowledgeApi.getArticleVersions(othersPublished.id)).rejects.toMatchObject({ kind: 'invalid-response' });
+});

@@ -1,5 +1,7 @@
+import '@ant-design/v5-patch-for-react-19';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App as AntApp, ConfigProvider, theme } from 'antd';
+import viVN from 'antd/locale/vi_VN';
 import type { ThemeConfig } from 'antd';
 import type { ReactNode } from 'react';
 import { AuthProvider } from '@/features/auth';
@@ -128,7 +130,7 @@ interface AppProvidersProps {
 
 function ThemedConfigProvider({ children }: AppProvidersProps) {
   const { resolved } = useThemeMode();
-  return <ConfigProvider theme={resolved === 'dark' ? darkTheme : lightTheme}>{children}</ConfigProvider>;
+  return <ConfigProvider locale={viVN} theme={resolved === 'dark' ? darkTheme : lightTheme}>{children}</ConfigProvider>;
 }
 
 /**

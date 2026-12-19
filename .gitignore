@@ -76,7 +76,9 @@ docker-compose.override.local.yml
 TestResults/
 coverage/
 playwright-report/
+playwright-report-live/
 test-results/
+test-results-live/
 *.trx
 
 # ==========================================

@@ -1,4 +1,4 @@
-import type { Impact, TriageDecision } from './ai.types';
+import type { Impact, TriageDecision, Urgency } from './ai.types';
 import { impactLabels } from './triageDisplay';
 
 export const OVERRIDE_REASON_MAX_LENGTH = 500;
@@ -33,4 +33,19 @@ export function validateOverride(reason: string, hasChange: boolean) {
   if (!trimmed) return 'Nhập lý do điều chỉnh.';
   if (trimmed.length > OVERRIDE_REASON_MAX_LENGTH) return `Lý do tối đa ${OVERRIDE_REASON_MAX_LENGTH} ký tự.`;
   return null;
+}
+
+/**
+ * Returns a user-facing reason when Accept cannot be used because AI did not suggest
+ * both Impact and Urgency, or null when the suggestion is complete enough to accept.
+ */
+export function acceptBlockReason(
+  suggestedImpact: Impact | null,
+  suggestedUrgency: Urgency | null,
+): string | null {
+  const missing: string[] = [];
+  if (suggestedImpact === null) missing.push('Mức ảnh hưởng');
+  if (suggestedUrgency === null) missing.push('Mức khẩn cấp');
+  if (missing.length === 0) return null;
+  return `AI chưa có gợi ý ${missing.join(' và ')} nên không thể chấp nhận trực tiếp. Hãy chọn giá trị khác hoặc từ chối.`;
 }

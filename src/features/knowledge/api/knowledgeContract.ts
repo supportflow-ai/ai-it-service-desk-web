@@ -1,7 +1,7 @@
 import { AppError } from '@/shared/api/httpError';
 import { isRecord } from '@/shared/lib/guards';
 import { ArticleStatus } from '../model/knowledge.types';
-import type { ArticleDto, PagedArticleResult } from '../model/knowledge.types';
+import type { ArticleDto, ArticleVersionDto, PagedArticleResult } from '../model/knowledge.types';
 
 function isCount(value: unknown, min: number): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= min;
@@ -34,4 +34,22 @@ export function readArticlePage(value: unknown): PagedArticleResult {
     throw new AppError('Phản hồi danh sách bài viết không hợp lệ.', 'invalid-response');
   }
   return { items: value.items, page: value.page, pageSize: value.pageSize, totalCount: value.totalCount, totalPages: value.totalPages };
+}
+
+function isArticleVersion(value: unknown): value is ArticleVersionDto {
+  return isRecord(value)
+    && typeof value.id === 'string'
+    && typeof value.articleId === 'string'
+    && isCount(value.versionNumber, 1)
+    && typeof value.title === 'string'
+    && typeof value.content === 'string'
+    && typeof value.publishedById === 'string'
+    && typeof value.publishedAt === 'string';
+}
+
+export function readArticleVersions(value: unknown): ArticleVersionDto[] {
+  if (!Array.isArray(value) || !value.every(isArticleVersion)) {
+    throw new AppError('Phản hồi lịch sử phiên bản bài viết không hợp lệ.', 'invalid-response');
+  }
+  return value;
 }

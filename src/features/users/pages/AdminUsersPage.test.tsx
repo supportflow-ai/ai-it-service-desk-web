@@ -82,3 +82,58 @@ it.each([false, true])('preserves roles and version when changing membership: %s
   expect(writes).toHaveLength(change ? 1 : 0);
   if (change) expect(writes[0]).toEqual({ expectedVersion: 'v1', roles: ['Requester', 'Agent', 'Admin'] });
 });
+
+it('shows email, Vietnamese role badges, status tags, lock modal and unlock action', async () => {
+  const statusWrites: unknown[] = [];
+  let unlocked = false;
+  server.use(
+    http.get(endpoint, () => HttpResponse.json({
+      items: [
+        {
+          userId: '33333333-3333-3333-3333-333333333333',
+          email: 'locked@test.com',
+          fullName: 'Trần Bị Khóa',
+          roles: ['Requester'],
+          isActive: true,
+          isLockedOut: true,
+          version: 'v1',
+        },
+        {
+          userId: '44444444-4444-4444-4444-444444444444',
+          email: 'disabled@test.com',
+          fullName: 'Lê Vô Hiệu',
+          roles: ['Agent'],
+          isActive: false,
+          isLockedOut: false,
+          version: 'v2',
+        },
+      ],
+      page: 1,
+      pageSize: 20,
+      totalCount: 2,
+    })),
+    http.put('http://localhost/api/users/:id/status', async ({ request }) => {
+      statusWrites.push(await request.json());
+      return HttpResponse.json({ message: 'Đã cập nhật trạng thái.' });
+    }),
+    http.post('http://localhost/api/users/:id/unlock', () => {
+      unlocked = true;
+      return HttpResponse.json({ message: 'Đã mở khóa.' });
+    }),
+  );
+
+  renderAdminUsersPage();
+  expect(await screen.findByText('locked@test.com')).toBeInTheDocument();
+  expect(screen.getByText('Tạm khóa đăng nhập')).toBeInTheDocument();
+  expect(screen.getByText('Đã khóa')).toBeInTheDocument();
+  expect(screen.getAllByText('Người yêu cầu').length).toBeGreaterThan(0);
+  expect(screen.getAllByText('Kỹ thuật viên').length).toBeGreaterThan(0);
+
+  await userEvent.click(screen.getByRole('button', { name: 'Mở khóa' }));
+  await waitFor(() => expect(unlocked).toBe(true));
+
+  await userEvent.click(screen.getByRole('button', { name: 'Khóa' }));
+  await screen.findByText('Xác nhận khóa');
+  await userEvent.click(screen.getByRole('button', { name: 'Xác nhận khóa' }));
+  await waitFor(() => expect(statusWrites).toEqual([{ isActive: false }]));
+});

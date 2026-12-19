@@ -138,7 +138,7 @@ for (const [role, path, allowed] of [
     else if (path === '/agent-workspace') await expect(page.getByRole('heading', { name: 'Hàng đợi xử lý' })).toBeVisible();
     else if (path === '/tickets/new') await expect(page.getByRole('heading', { name: 'Tạo yêu cầu' })).toBeVisible();
     else if (path === '/knowledge/manage' || path === '/knowledge') await expect(page.getByRole('heading', { name: 'Kho tri thức' })).toBeVisible();
-    else if (path === '/admin-panel') await expect(page.getByRole('heading', { name: 'Quản trị phân quyền người dùng' })).toBeVisible();
+    else if (path === '/admin-panel') await expect(page.getByRole('heading', { name: 'Quản trị người dùng & phân quyền' })).toBeVisible();
     else await expect(page.getByText(/chưa được hỗ trợ/)).toBeVisible();
   });
 }

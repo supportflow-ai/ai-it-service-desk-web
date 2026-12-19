@@ -9,6 +9,7 @@ export const featureDependencies = {
   tickets: ['auth', 'users', 'support-teams'],
   'ai-assistance': ['tickets'],
   knowledge: ['auth'],
+  reports: ['auth', 'support-teams'],
 };
 const slash = (value) => value.replaceAll('\\', '/');
 const isTest = (file) => /(?:^|\/)(?:tests|e2e)\//.test(file) || /\.test\.[cm]?[jt]sx?$/.test(file);

@@ -155,3 +155,42 @@ it('warns about manual-only and stale results, and offers a new analysis', async
   await userEvent.click(screen.getByRole('button', { name: 'Phân tích lại' }));
   expect(onReanalyze).toHaveBeenCalledOnce();
 });
+
+it.each([
+  { suggestedImpact: null, suggestedUrgency: 'High' as const, missingText: /AI chưa có gợi ý Mức ảnh hưởng nên/ },
+  { suggestedImpact: 'Low' as const, suggestedUrgency: null, missingText: /AI chưa có gợi ý Mức khẩn cấp nên/ },
+  { suggestedImpact: null, suggestedUrgency: null, missingText: /AI chưa có gợi ý Mức ảnh hưởng và Mức khẩn cấp nên/ },
+])('disables Accept when Impact or Urgency is missing while keeping Override and Reject usable: %j', async ({ suggestedImpact, suggestedUrgency, missingText }) => {
+  const onDecision = vi.fn(async () => {});
+  renderPanel({
+    result: { ...analysis, suggestedImpact, suggestedUrgency, impactConfidence: null, impactScore: null },
+    ticketRevision: 9,
+    onDecision,
+  });
+  expect(screen.getByText(missingText)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Chấp nhận' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Chọn giá trị khác' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Từ chối' })).toBeEnabled();
+  await userEvent.click(screen.getByRole('button', { name: 'Chấp nhận' }));
+  expect(onDecision).not.toHaveBeenCalled();
+
+  await userEvent.click(screen.getByRole('button', { name: 'Chọn giá trị khác' }));
+  await userEvent.click(screen.getByRole('combobox', { name: 'Mức ảnh hưởng thay thế' }));
+  await userEvent.click(await screen.findByTitle('Trung bình'));
+  await userEvent.click(screen.getByRole('textbox', { name: 'Lý do điều chỉnh' }));
+  await userEvent.paste('Bổ sung mức ảnh hưởng');
+  await userEvent.click(screen.getByRole('button', { name: 'Áp dụng' }));
+  await waitFor(() => expect(onDecision).toHaveBeenCalledExactlyOnceWith({
+    decision: 'Override', expectedRevision: 9, analysisId: 'analysis-1', impact: 'Medium', reason: 'Bổ sung mức ảnh hưởng',
+  }));
+});
+
+it('hides the missing Impact/Urgency notice when the whole card is already blocked or decided', () => {
+  const incomplete = { ...analysis, suggestedImpact: null, suggestedUrgency: null };
+  const { unmount } = renderPanel({ result: { ...incomplete, isStale: true }, ticketRevision: 5, onDecision: vi.fn(async () => {}) });
+  expect(screen.queryByText(/không thể chấp nhận trực tiếp/)).not.toBeInTheDocument();
+  unmount();
+
+  renderPanel({ result: { ...incomplete, decisionStatus: 'Rejected' }, ticketRevision: 5, onDecision: vi.fn(async () => {}) });
+  expect(screen.queryByText(/không thể chấp nhận trực tiếp/)).not.toBeInTheDocument();
+});

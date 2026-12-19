@@ -47,6 +47,11 @@ export function canArchiveArticle(user: User | null, article: ArticleFacts) {
   return article.status === ArticleStatus.Published && mayChangeLifecycle(user, article);
 }
 
+/** RepublishArticleUseCase: the author (an Agent) or an Admin, from Published only. */
+export function canRepublishArticle(user: User | null, article: ArticleFacts) {
+  return article.status === ArticleStatus.Published && mayChangeLifecycle(user, article);
+}
+
 /**
  * GetArticleDetail: an Admin reads every article; an Agent reads Published ones and their own;
  * anyone else Published ones only. The staff list returned more than this before ced117c (gap G1), so the list

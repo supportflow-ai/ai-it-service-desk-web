@@ -32,7 +32,10 @@ export function useArticleWrite<TVariables>({ articleId, action, write }: Articl
     retry: false,
     onSuccess: (article) => {
       queryClient.setQueryData(knowledgeKeys.detail(sessionVersion, article.id), article);
-      return queryClient.invalidateQueries({ queryKey: knowledgeKeys.lists(sessionVersion) });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: knowledgeKeys.lists(sessionVersion) }),
+        queryClient.invalidateQueries({ queryKey: knowledgeKeys.versions(sessionVersion, article.id) }),
+      ]);
     },
     onError: (error) => {
       if (normalizeError(error).status !== 404) return;
@@ -63,5 +66,13 @@ export function useUpdateDraft(articleId: string) {
     articleId,
     action: 'update-draft',
     write: ({ payload, expectedRevision }: UpdateDraftVariables) => knowledgeApi.updateDraft(articleId, payload, expectedRevision),
+  });
+}
+
+export function useRepublishArticle(articleId: string) {
+  return useArticleWrite({
+    articleId,
+    action: 'republish',
+    write: ({ payload, expectedRevision }: UpdateDraftVariables) => knowledgeApi.republishArticle(articleId, payload, expectedRevision),
   });
 }

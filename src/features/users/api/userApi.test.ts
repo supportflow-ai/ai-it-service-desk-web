@@ -49,3 +49,66 @@ it('assigns user roles', async () => {
   );
   expect(await userApi.assignRoles('user-1', { expectedVersion: 'v1', roles: ['Agent', 'Admin'] })).toEqual({ message: 'Cập nhật vai trò thành công.' });
 });
+
+it('fetches admin users with optional email/status fields and query param', async () => {
+  const seen: string[] = [];
+  server.use(
+    http.get('http://localhost/api/admin/users', ({ request }) => {
+      seen.push(new URL(request.url).search);
+      return HttpResponse.json({
+        items: [{
+          userId: 'u-1',
+          email: 'an@test.com',
+          fullName: 'Nguyễn An',
+          roles: ['Agent'],
+          isActive: true,
+          isLockedOut: false,
+          version: 'v1',
+        }],
+        page: 1,
+        pageSize: 20,
+        totalCount: 1,
+      });
+    }),
+  );
+
+  const result = await userApi.getAdminUsers(1, 'Agent', new AbortController().signal, '  an@test  ');
+  expect(seen).toEqual(['?page=1&pageSize=20&role=Agent&query=an%40test']);
+  expect(result.items[0]).toMatchObject({ email: 'an@test.com', isActive: true, isLockedOut: false });
+});
+
+it('updates user status and unlocks user', async () => {
+  const bodies: unknown[] = [];
+  server.use(
+    http.put('http://localhost/api/users/user-1/status', async ({ request }) => {
+      bodies.push(await request.json());
+      return HttpResponse.json({ message: 'Vô hiệu hóa tài khoản thành công.' });
+    }),
+    http.post('http://localhost/api/users/user-1/unlock', () =>
+      HttpResponse.json({ message: 'Mở khóa tài khoản thành công.' }),
+    ),
+  );
+
+  expect(await userApi.updateUserStatus('user-1', { isActive: false, reason: 'Nghỉ việc' }))
+    .toEqual({ message: 'Vô hiệu hóa tài khoản thành công.' });
+  expect(bodies).toEqual([{ isActive: false, reason: 'Nghỉ việc' }]);
+  expect(await userApi.unlockUser('user-1')).toEqual({ message: 'Mở khóa tài khoản thành công.' });
+});
+
+it('creates and updates departments', async () => {
+  server.use(
+    http.post('http://localhost/api/departments', async ({ request }) => {
+      const body = await request.json() as { code: string; name: string; description?: string | null };
+      return HttpResponse.json({ id: 'dept-new', ...body, description: body.description ?? null }, { status: 201 });
+    }),
+    http.put('http://localhost/api/departments/dept-new', async ({ request }) => {
+      const body = await request.json() as { name: string; description?: string | null };
+      return HttpResponse.json({ id: 'dept-new', code: 'OPS', name: body.name, description: body.description ?? null });
+    }),
+  );
+
+  expect(await userApi.createDepartment({ code: 'OPS', name: 'Vận hành', description: 'Đội ops' }))
+    .toEqual({ id: 'dept-new', code: 'OPS', name: 'Vận hành', description: 'Đội ops' });
+  expect(await userApi.updateDepartment('dept-new', { name: 'Vận hành IT', description: null }))
+    .toEqual({ id: 'dept-new', code: 'OPS', name: 'Vận hành IT', description: null });
+});

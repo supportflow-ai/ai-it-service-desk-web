@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Button, Card, Input, Popconfirm, Select, Space, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Input, Popconfirm, Select, Space, Tag, Typography } from 'antd';
 import { TicketCategory, ticketCategoryLabels } from '@/features/tickets';
 import type { AgentTriageView, Impact, TriageDecision, TriageDecisionRequest, Urgency } from '../../model/ai.types';
-import { OVERRIDE_REASON_MAX_LENGTH, decisionStatusMeta, levelOptions, validateOverride } from '../../model/suggestionDecision';
+import { OVERRIDE_REASON_MAX_LENGTH, acceptBlockReason, decisionStatusMeta, levelOptions, validateOverride } from '../../model/suggestionDecision';
 
 const categoryOptions = Object.values(TicketCategory).map((value) => ({ value, label: ticketCategoryLabels[value] }));
 
@@ -28,12 +28,15 @@ export function AnalysisDecisionCard({ analysis, ticketRevision, blockReason, pe
   const status = decisionStatusMeta(analysis.decisionStatus);
   const decided = analysis.decisionStatus !== null && analysis.decisionStatus !== 'Pending';
   const disabled = blockReason !== null || pending || decided || analysis.analysisId === null || ticketRevision === null;
+  const acceptBlocked = acceptBlockReason(analysis.suggestedImpact, analysis.suggestedUrgency);
+  const acceptDisabled = disabled || acceptBlocked !== null;
   const overrideError = validateOverride(reason, !!(category || impact || urgency));
 
   const reset = () => { setOverriding(false); setCategory(undefined); setImpact(undefined); setUrgency(undefined); setReason(''); setTouched(false); };
 
   const decide = async (decision: TriageDecision) => {
     if (disabled || analysis.analysisId === null || ticketRevision === null) return;
+    if (decision === 'Accept' && acceptBlocked !== null) return;
     if (decision === 'Override' && overrideError) { setTouched(true); return; }
     try {
       await onDecision({
@@ -52,8 +55,11 @@ export function AnalysisDecisionCard({ analysis, ticketRevision, blockReason, pe
         <Typography.Text strong>Quyết định của kỹ thuật viên</Typography.Text>
         <Tag color={status.color}>{status.label}</Tag>
       </Space>
+      {!decided && !disabled && acceptBlocked && (
+        <Alert type="info" showIcon message={acceptBlocked} />
+      )}
       {!decided && <Space wrap>
-        <Button type="primary" disabled={disabled} loading={pending} onClick={() => { void decide('Accept'); }}>Chấp nhận</Button>
+        <Button type="primary" disabled={acceptDisabled} loading={pending} onClick={() => { void decide('Accept'); }}>Chấp nhận</Button>
         <Button disabled={disabled} onClick={() => { setOverriding(true); setTouched(false); }}>Chọn giá trị khác</Button>
         <Popconfirm title="Từ chối gợi ý AI?" description="Không giá trị nào từ AI được áp dụng." okText="Xác nhận từ chối"
           cancelText="Không" disabled={disabled} onConfirm={() => { void decide('Reject'); }}>
