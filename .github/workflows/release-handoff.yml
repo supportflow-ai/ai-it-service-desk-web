@@ -1,0 +1,39 @@
+name: Chuyển giao Web đã kiểm định
+on:
+  workflow_run:
+    workflows: [Frontend CI]
+    types: [completed]
+    branches: [staging]
+permissions:
+  actions: read
+jobs:
+  handoff:
+    if: >-
+      github.repository == 'supportflow-ai/ai-it-service-desk-web' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.path == '.github/workflows/ci.yml' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        env:
+          DISPATCH: ${{ secrets.INFRA_DISPATCH_TOKEN }}
+        with:
+          script: |
+            const r = context.payload.workflow_run;
+            const source = {repo: r.repository.full_name, run_id:r.id, attempt:r.run_attempt,
+                            ref:'refs/heads/staging', sha:r.head_sha};
+            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts,
+              {...context.repo, run_id:r.id, per_page:100});
+            for (const target of ['staging','production']) {
+              const found = artifacts.filter(a => a.name === 'web-'+target+'-'+r.id+'-'+r.run_attempt);
+              if (found.length !== 1 || found[0].expired || !/^sha256:[a-f0-9]{64}$/.test(found[0].digest))
+                throw Error('Thiếu artifact hợp lệ cho '+target);
+              source[target] = {id:found[0].id, hash:found[0].digest.slice(7)};
+            }
+            const response = await fetch('https://api.github.com/repos/supportflow-ai/supportflow-ai-infra/actions/workflows/staging-release.yml/dispatches', {
+              method:'POST', headers:{Authorization:'Bearer '+process.env.DISPATCH,'Content-Type':'application/json'},
+              body:JSON.stringify({ref:'staging',inputs:{web_source:JSON.stringify(source),skip_ec2_deploy:'true'}})
+            });
+            if (!response.ok) throw Error('Infra dispatch HTTP '+response.status);

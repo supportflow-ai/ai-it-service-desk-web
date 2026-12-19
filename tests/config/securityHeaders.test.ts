@@ -30,11 +30,20 @@ describe('security headers', () => {
     }
   });
 
+  it('keeps the entry page independent of remote font stylesheets', () => {
+    const html = readFileSync(join(root, 'index.html'), 'utf8');
+    expect(html).not.toMatch(/fonts[.](googleapis|gstatic)[.]com/);
+    const entry = readFileSync(join(root, 'src/main.tsx'), 'utf8');
+    expect(entry).toContain('@fontsource/be-vietnam-pro/');
+    expect(entry).toContain('@fontsource/ibm-plex-mono/');
+  });
+
   it('enforces CSP allowing only what the app needs (API, R2 storage, fonts)', () => {
     for (const content of [nginx, vercel.headers?.[0]?.headers.find((header) => header.key === cspName)?.value ?? '']) {
       for (const directive of cspDirectives) expect(content).toContain(directive);
-      expect(content).toContain('https://fonts.googleapis.com');
-      expect(content).toContain('https://fonts.gstatic.com');
+      expect(content).toContain("font-src 'self';");
+      expect(content).not.toContain('https://fonts.googleapis.com');
+      expect(content).not.toContain('https://fonts.gstatic.com');
       expect(content).toContain('https://*.r2.cloudflarestorage.com');
       expect(content).not.toContain('Content-Security-Policy-Report-Only');
     }
