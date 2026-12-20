@@ -42,3 +42,10 @@ it('shows already selected tag when selectedCategory matches suggested category'
   expect(screen.getByText('Đã chọn danh mục này')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Áp dụng danh mục này' })).not.toBeInTheDocument();
 });
+
+it('shows a real error distinctly from "chưa được bật" and still allows sending', () => {
+  render(<RequesterAIPanel result={null} isError />);
+  expect(screen.getByText(/lỗi hệ thống/)).toBeInTheDocument();
+  expect(screen.getByText(/Bạn vẫn có thể gửi yêu cầu bình thường/)).toBeInTheDocument();
+  expect(screen.queryByText(/chưa được bật/)).not.toBeInTheDocument();
+});

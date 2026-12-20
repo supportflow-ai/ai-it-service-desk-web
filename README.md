@@ -13,7 +13,7 @@ pwsh -File local.ps1 test
 
 Frontend React 19, TypeScript 5.7, Vite 6 và Ant Design 5 của AI IT Service Desk.
 
-Web cung cấp giao diện Identity và Ticketing. Theo `AI-02`, nghiệm thu phân loại AI có người duyệt cùng hai luồng nền tảng trên một cấu hình ứng viên. Giao diện duyệt AI (`src/features/ai-assistance`) đã nối đủ ba route `GET /tickets/{id}/triage`, `POST /tickets/{id}/ai-analyze` và `POST /tickets/{id}/triage/decision`; nút "Phân tích lại" chỉ hiện khi có kết quả cũ bị đánh dấu `isStale`. Ticket chưa từng phân tích chưa có nút kích hoạt lần đầu — backend hiện trả `null` giống nhau cho cả "chưa phân tích" lẫn "AI tạm ngưng" (501/503), nên chưa thể phân biệt để bổ sung an toàn (AGENTS.md §13). Bộ checkout liên kho có phạm vi và tiêu chí nghiệm thu trong `supportflow-ai-infra/docs/project/mvp.md`.
+Web cung cấp giao diện Identity và Ticketing. Theo `AI-02`, nghiệm thu phân loại AI có người duyệt cùng hai luồng nền tảng trên một cấu hình ứng viên. Giao diện duyệt AI (`src/features/ai-assistance`) đã nối đủ ba route `GET /tickets/{id}/triage`, `POST /tickets/{id}/ai-analyze` và `POST /tickets/{id}/triage/decision`. Ticket chưa có kết quả phân tích hiện nút "Phân tích bằng AI" (gọi `POST /ai-analyze`, có trạng thái loading và cho thử lại khi lỗi); ticket đã có kết quả cũ bị đánh dấu `isStale` hiện nút "Phân tích lại" như trước. Cả hai đều chỉ gợi ý — không tự áp dụng phân loại hay đổi trạng thái ticket, kỹ thuật viên luôn phải xác nhận qua `triage/decision`. Bộ checkout liên kho có phạm vi và tiêu chí nghiệm thu trong `supportflow-ai-infra/docs/project/mvp.md`.
 
 ## Tài liệu tích hợp
 

@@ -14,7 +14,11 @@ import { ReviewHintTag } from './ReviewHintTag';
 export type DecisionHandler = (request: TriageDecisionRequest) => Promise<unknown>;
 
 interface Props {
-  /** null means no triage result is available for this ticket (AI not enabled). */
+  /**
+   * null means no triage result is available. With `onReanalyze` set, this means the AI feature is
+   * enabled but the ticket has not been analyzed yet, so a "Phân tích bằng AI" action is offered.
+   * Without it, the AI feature itself is off for this ticket and no action is offered.
+   */
   result: AgentTriageView | null;
   /** The ticket's current revision, sent with the decision. */
   ticketRevision: number | null;
@@ -62,14 +66,19 @@ export function AgentReviewPanel({ result, ticketRevision, loading, error, onRet
   }
   if (!result) {
     return <Card title={title}>
-      <Alert type="info" showIcon message="Gợi ý AI chưa được bật cho ticket này."
-        description="Bạn vẫn phân loại và xử lý thủ công như bình thường." />
+      <Alert type="info" showIcon
+        message={onReanalyze ? 'Chưa có gợi ý AI cho ticket này.' : 'Gợi ý AI chưa được bật cho ticket này.'}
+        description="Bạn vẫn phân loại và xử lý thủ công như bình thường."
+        action={onReanalyze && <Button size="small" loading={reanalyzing} onClick={onReanalyze}>Phân tích bằng AI</Button>} />
+      {Boolean(reanalyzeError) && <TriageActionError error={reanalyzeError} action="reanalyze" />}
     </Card>;
   }
   if (result.outcome !== 'Success') {
     return <Card title={title}>
       <Alert type="warning" showIcon message={triageOutcomeMessages[result.outcome]}
-        description="Không có gợi ý cho ticket này; xử lý thủ công vẫn hoạt động bình thường." />
+        description="Không có gợi ý cho ticket này; xử lý thủ công vẫn hoạt động bình thường."
+        action={onReanalyze && <Button size="small" loading={reanalyzing} onClick={onReanalyze}>Phân tích bằng AI</Button>} />
+      {Boolean(reanalyzeError) && <TriageActionError error={reanalyzeError} action="reanalyze" />}
     </Card>;
   }
   const stale = result.isStale;

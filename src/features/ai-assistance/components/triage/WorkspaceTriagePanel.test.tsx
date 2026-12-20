@@ -80,11 +80,51 @@ it('shows the stale warning and lets the agent run a new analysis', async () => 
   await waitFor(() => expect(screen.queryByText('Gợi ý cũ')).not.toBeInTheDocument());
 });
 
-it('shows the not-enabled state when the AI service answers 503', async () => {
+it('offers a first analysis instead of the not-enabled state when the AI service answers 503', async () => {
   server.use(http.get('http://localhost/api/tickets/:id/triage', () => new HttpResponse(null, { status: 503 })));
   const { Wrapper } = createTestWrapper();
   render(<WorkspaceTriagePanel ticketId={TICKET} onTicketChanged={() => {}} enabled />, { wrapper: Wrapper });
-  expect(await screen.findByText('Gợi ý AI chưa được bật cho ticket này.')).toBeInTheDocument();
+  expect(await screen.findByText('Chưa có gợi ý AI cho ticket này.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Phân tích bằng AI' })).toBeEnabled();
+});
+
+it('shows a first-analysis prompt when the ticket has never been analyzed, and runs one on request', async () => {
+  let analyzed = false;
+  server.use(
+    http.get('http://localhost/api/tickets/:id/triage', () => HttpResponse.json({
+      outcome: 1, suggestedCategory: null, suggestedImpact: null, suggestedUrgency: null,
+      categoryScore: null, impactScore: null, urgencyScore: null,
+      categoryConfidence: null, impactConfidence: null, urgencyConfidence: null,
+      requiresManualTriage: false, failureReason: null, validationErrors: [],
+      analysisId: null, analyzedTicketRevision: null, isStale: false, decisionStatus: 'Pending',
+    })),
+    http.post('http://localhost/api/tickets/:id/ai-analyze', () => {
+      analyzed = true;
+      return HttpResponse.json(wireAnalysis);
+    }),
+  );
+  const { Wrapper } = createTestWrapper();
+  render(<WorkspaceTriagePanel ticketId={TICKET} ticketRevision={5} onTicketChanged={() => {}} enabled />, { wrapper: Wrapper });
+  const analyzeBtn = await screen.findByRole('button', { name: 'Phân tích bằng AI' });
+  expect(screen.getByText('Dịch vụ AI tạm thời không khả dụng.')).toBeInTheDocument();
+  await userEvent.click(analyzeBtn);
+  await waitFor(() => expect(analyzed).toBe(true));
+  const matches = await screen.findAllByText('Mạng & Wi-Fi');
+  expect(matches.length).toBeGreaterThan(0);
+  expect(screen.getByRole('button', { name: 'Chấp nhận' })).toBeEnabled();
+});
+
+it('disables the first-analysis button while running, and keeps it usable to retry after a failure', async () => {
+  server.use(
+    http.get('http://localhost/api/tickets/:id/triage', () => new HttpResponse(null, { status: 503 })),
+    http.post('http://localhost/api/tickets/:id/ai-analyze', () => new HttpResponse(null, { status: 503 })),
+  );
+  const { Wrapper } = createTestWrapper();
+  render(<WorkspaceTriagePanel ticketId={TICKET} ticketRevision={5} onTicketChanged={() => {}} enabled />, { wrapper: Wrapper });
+  const analyzeBtn = await screen.findByRole('button', { name: 'Phân tích bằng AI' });
+  await userEvent.click(analyzeBtn);
+  expect(await screen.findByText('Dịch vụ AI tạm thời không khả dụng. Hãy thử lại sau.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Phân tích bằng AI' })).toBeEnabled();
 });
 
 it('reloads the analysis and the ticket when a decision is refused with 409, and says why', async () => {
