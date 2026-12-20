@@ -12,6 +12,9 @@ const { Text } = Typography;
 interface Props {
   result: RequesterTriageView | null;
   loading?: boolean;
+  /** A real failure (not AI-off) — must show as an error, never silently folded into
+   * the "AI chưa được bật" empty state (AGENTS §13: only 501/503 mean AI is off). */
+  isError?: boolean;
   selectedCategory?: string;
   onApplyCategory?: (category: TicketCategory) => void;
 }
@@ -25,9 +28,23 @@ const title = <Space size={6}><RobotOutlined style={{ color: 'var(--pr)' }} />G�
  *
  * Submit is NEVER disabled by AI unavailability (PRD UX-06).
  */
-export function RequesterAIPanel({ result, loading, selectedCategory, onApplyCategory }: Props) {
+export function RequesterAIPanel({ result, loading, isError, selectedCategory, onApplyCategory }: Props) {
   if (loading) {
     return <Card size="small" title={title} loading />;
+  }
+
+  // A real error (e.g. backend rejected the request) is not "AI is off": show it as an error
+  // so a genuine bug can never masquerade as the intentional disabled state.
+  if (isError) {
+    return (
+      <Card size="small" title={title}>
+        <Alert
+          type="error"
+          showIcon
+          message="Không lấy được gợi ý AI do lỗi hệ thống. Bạn vẫn có thể gửi yêu cầu bình thường."
+        />
+      </Card>
+    );
   }
 
   if (!result) {

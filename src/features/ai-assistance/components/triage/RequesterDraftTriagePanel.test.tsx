@@ -47,6 +47,24 @@ it('sends both trimmed draft fields and renders the suggested category', async (
   expect(screen.getByText('Độ tin cậy: Cao')).toBeInTheDocument();
 });
 
+it('shows a real error instead of "chưa được bật" when classify-draft fails for a real reason', async () => {
+  server.use(
+    http.post('http://localhost/api/ai/classify-draft', () => new HttpResponse(null, { status: 400 })),
+  );
+
+  const { Wrapper } = createTestWrapper();
+  render(
+    <RequesterDraftTriagePanel
+      title="Không thể kết nối VPN"
+      description="Lỗi authentication timeout khi kết nối từ xa"
+    />,
+    { wrapper: Wrapper },
+  );
+
+  expect(await screen.findByText(/lỗi hệ thống/)).toBeInTheDocument();
+  expect(screen.queryByText(/chưa được bật/)).not.toBeInTheDocument();
+});
+
 it('calls onApplyCategory when apply button is clicked', async () => {
   server.use(
     http.post('http://localhost/api/ai/classify-draft', () => HttpResponse.json(mockDraftView)),
