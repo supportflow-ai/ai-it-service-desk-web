@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { createTestWrapper } from '../../../../../tests/render';
+import { AppError } from '@/shared/api/httpError';
 import type { AgentTriageView } from '../../model/ai.types';
 import { AgentReviewPanel } from './AgentReviewPanel';
 
@@ -116,6 +117,39 @@ it('says when AI is not enabled for the ticket, and that manual work continues',
   renderPanel({ result: null, ticketRevision: null });
   expect(screen.getByText('Gợi ý AI chưa được bật cho ticket này.')).toBeInTheDocument();
   expect(screen.getByText(/xử lý thủ công như bình thường/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Phân tích bằng AI' })).not.toBeInTheDocument();
+});
+
+it('offers to run the first analysis when AI is enabled but the ticket has no result yet', async () => {
+  const onReanalyze = vi.fn();
+  renderPanel({ result: null, ticketRevision: null, onReanalyze });
+  expect(screen.getByText('Chưa có gợi ý AI cho ticket này.')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Phân tích bằng AI' }));
+  expect(onReanalyze).toHaveBeenCalledOnce();
+});
+
+it('ignores a click on the first-analysis button while it is running', async () => {
+  const onReanalyze = vi.fn();
+  renderPanel({ result: null, ticketRevision: null, onReanalyze, reanalyzing: true });
+  await userEvent.click(screen.getByRole('button', { name: /Phân tích bằng AI/ }));
+  expect(onReanalyze).not.toHaveBeenCalled();
+});
+
+it('shows a fixed error and keeps the first-analysis button usable to retry after a failure', () => {
+  renderPanel({
+    result: null, ticketRevision: null, onReanalyze: vi.fn(),
+    reanalyzeError: new AppError('Dịch vụ tạm thời chưa sẵn sàng.', 'http', 503),
+  });
+  expect(screen.getByText('Dịch vụ AI tạm thời không khả dụng. Hãy thử lại sau.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Phân tích bằng AI' })).toBeEnabled();
+});
+
+it('also offers the first-analysis action on a non-Success outcome once AI is enabled', async () => {
+  const onReanalyze = vi.fn();
+  renderPanel({ result: { ...analysis, outcome: 'Unavailable' }, ticketRevision: 1, onReanalyze });
+  expect(screen.getByText('Dịch vụ AI tạm thời không khả dụng.')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Phân tích bằng AI' }));
+  expect(onReanalyze).toHaveBeenCalledOnce();
 });
 
 it.each([
