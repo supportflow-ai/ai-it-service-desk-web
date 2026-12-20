@@ -19,12 +19,13 @@ export function RequesterDraftTriagePanel({
   enabled = true,
   sessionVersion,
 }: RequesterDraftTriagePanelProps) {
-  const { data, isLoading } = useRequesterDraftTriage({ title, description, enabled, sessionVersion });
+  const { data, isLoading, isError } = useRequesterDraftTriage({ title, description, enabled, sessionVersion });
 
   return (
     <RequesterAIPanel
       result={data ?? null}
       loading={isLoading}
+      isError={isError}
       selectedCategory={selectedCategory}
       onApplyCategory={onApplyCategory}
     />
