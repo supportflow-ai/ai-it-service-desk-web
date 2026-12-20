@@ -1,28 +1,204 @@
-/* Public landing page. Colours come from the theme variables in styles.css, so dark mode follows. */
+/* Public landing page — Komorebi v4.2 scoped strictly to .lp (keeps Trust Blue inside the app). */
 .lp {
-  min-height: 100vh;
-  background: var(--bg);
+  /* === 1. Sắc tố khoáng lõi (Wairo 70% Canvas & Surface) === */
+  --pigment-shironeri: #FCFAF2;
+  --pigment-gofun: #FFFFFB;
+  --pigment-washi-tint: #F4F1E8;
+  --pigment-washi-deep: #EAE5D9;
+
+  /* === 2. Ngũ sắc mặc Sumi-e (5 bậc mực ấm, không trộn xám lạnh) === */
+  --ink-1: #1C1C1C;
+  --ink-2: #363835;
+  --ink-3: #525450;
+  --ink-4: #686B65;
+  --ink-5: #BDC0BA;
+
+  --pigment-sumi: var(--ink-1);
+  --pigment-keshizumi: var(--ink-3);
+  --pigment-haizakura: var(--ink-4);
+  --pigment-shironezumi: var(--ink-5);
+
+  /* === 3. Sắc tố hành động & ngữ nghĩa (Wairo 5% Accent - ADR-0016) === */
+  --pigment-matsuba: #2F5D50;
+  --pigment-matsuba-hover: #24493F;
+  --pigment-matsuba-active: #1C3A32;
+  --pigment-matsuba-text: #2F5D50;
+
+  --pigment-bengara: #9A5034;
+  --pigment-bengara-hover: #7F4028;
+  --pigment-wakatake: #2A634A;
+  --pigment-odo: #855814;
+  --pigment-ainezumi: #355464;
+
+  /* === 4. Kasane-no-irome: Phân tầng bề mặt === */
+  --surface-canvas: var(--pigment-shironeri);
+  --surface-bokashi-glow:
+    radial-gradient(60% 50% at 8% 4%, rgba(214, 224, 212, 0.40), transparent 70%),
+    radial-gradient(50% 45% at 92% 6%, rgba(242, 232, 212, 0.46), transparent 68%),
+    radial-gradient(55% 40% at 50% 100%, rgba(216, 226, 230, 0.32), transparent 72%);
+
+  --surface-shell-glass: rgba(252, 250, 242, 0.78);
+  --surface-shell-blur: blur(14px) saturate(114%);
+  --surface-paper: rgba(255, 255, 251, 0.96);
+  --surface-paper-solid: var(--pigment-gofun);
+  --surface-elevated: var(--pigment-gofun);
+  --surface-table-header: var(--pigment-washi-tint);
+  --surface-subtle-hover: rgba(47, 93, 80, 0.05);
+  --surface-active-tint: rgba(47, 93, 80, 0.10);
+
+  /* === 5. Viền & Bóng === */
+  --border-hairline: 1px solid rgba(189, 192, 186, 0.58);
+  --border-strong: 1px solid rgba(132, 136, 130, 0.72);
+  --border-specular: 1px solid rgba(255, 255, 251, 0.85);
+  --shadow-paper: 0 2px 10px rgba(28, 28, 28, 0.035);
+  --shadow-float: 0 12px 32px rgba(28, 28, 28, 0.08);
+  --focus-ring: 0 0 0 2px var(--pigment-gofun), 0 0 0 4px var(--pigment-matsuba);
+
+  /* === 6. Trạng thái ngữ nghĩa === */
+  --status-success-fg: var(--pigment-wakatake);
+  --status-success-bg: rgba(42, 99, 74, 0.10);
+  --status-success-border: rgba(42, 99, 74, 0.28);
+
+  --status-warning-fg: var(--pigment-odo);
+  --status-warning-bg: rgba(133, 88, 20, 0.12);
+  --status-warning-border: rgba(133, 88, 20, 0.30);
+
+  --status-danger-fg: var(--pigment-bengara);
+  --status-danger-bg: rgba(154, 80, 52, 0.11);
+  --status-danger-border: rgba(154, 80, 52, 0.32);
+
+  --status-info-fg: var(--pigment-ainezumi);
+  --status-info-bg: rgba(53, 84, 100, 0.10);
+  --status-info-border: rgba(53, 84, 100, 0.28);
+
+  /* === 7. Motion & Viewport === */
+  --viewport-min-h: 100svh;
+  --ease-komorebi: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* === 8. Alias tương thích cho các rule bên dưới .lp === */
+  --bg: var(--surface-canvas);
+  --sf: var(--surface-paper-solid);
+  --sf2: var(--pigment-washi-tint);
+  --sel: var(--surface-active-tint);
+  --tx: var(--ink-1);
+  --tx2: var(--ink-3);
+  --tx3: var(--ink-4);
+  --bd: rgba(189, 192, 186, 0.58);
+  --bd2: rgba(189, 192, 186, 0.42);
+  --pr: var(--pigment-matsuba);
+  --prh: var(--pigment-matsuba-hover);
+  --prs: var(--surface-active-tint);
+  --ok: var(--status-success-fg);
+  --oks: var(--status-success-bg);
+  --wn: var(--status-warning-fg);
+  --wns: var(--status-warning-bg);
+  --er: var(--status-danger-fg);
+  --ers: var(--status-danger-bg);
+  --in: var(--status-info-fg);
+  --onpr: var(--pigment-gofun);
+  --sh: var(--shadow-paper);
+
+  --bg-canvas: var(--surface-canvas);
+  --bg-canvas-subtle: var(--pigment-washi-tint);
+  --ink: var(--ink-1);
+  --ink-secondary: var(--ink-3);
+  --ink-tertiary: var(--ink-4);
+  --accent: var(--pigment-matsuba);
+  --accent-hover: var(--pigment-matsuba-hover);
+  --accent-soft: var(--surface-active-tint);
+  --cta-bg: var(--pigment-matsuba);
+  --cta-hover: var(--pigment-matsuba-hover);
+  --cta-text: var(--pigment-gofun);
+
+  --lp-canvas: var(--bg-canvas);
+  --lp-canvas-subtle: var(--bg-canvas-subtle);
+  --lp-glass-bg: var(--surface-shell-glass);
+  --lp-glass-bg-subtle: rgba(252, 250, 242, 0.88);
+  --lp-glass-border: rgba(189, 192, 186, 0.58);
+  --lp-glass-specular: rgba(255, 255, 251, 0.85);
+  --lp-glass-shadow: var(--shadow-paper);
+  --lp-glass-shadow-hover: var(--shadow-float);
+  --lp-blur: 14px;
+  --lp-ease: var(--ease-komorebi);
+
+  min-height: var(--viewport-min-h);
+  background-color: var(--bg);
+  background-image: var(--surface-bokashi-glow);
+  background-attachment: fixed;
   color: var(--tx);
+  overflow-x: clip;
 }
 /* :where() keeps the resets weaker than the component classes below, so their margins apply. */
 :where(.lp) :is(h1, h2, h3, p, ul, ol) { margin: 0; }
 :where(.lp) :is(ul, ol) { padding: 0; list-style: none; }
 :where(.lp) a { color: inherit; }
 
-.lp {
-  min-height: 100vh;
-  background-color: var(--bg);
-  background-image:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(37, 99, 235, 0.07), transparent 70%),
-    radial-gradient(ellipse 60% 40% at 85% 15%, rgba(147, 197, 253, 0.05), transparent 60%);
-  background-attachment: fixed;
-  color: var(--tx);
-  overflow-x: clip;
-}
-
 :root[data-theme="dark"] .lp {
+  --pigment-shironeri: #161817;
+  --pigment-gofun: #1E211F;
+  --pigment-washi-tint: #252926;
+  --pigment-washi-deep: #2C312E;
+
+  --ink-1: #F2EFE6;
+  --ink-2: #D4D6CE;
+  --ink-3: #B4B8B0;
+  --ink-4: #8E938B;
+  --ink-5: #3C423E;
+
+  --pigment-matsuba: #316657;
+  --pigment-matsuba-hover: #3B7A68;
+  --pigment-matsuba-active: #275346;
+  --pigment-matsuba-text: #6CC4A9;
+
+  --pigment-bengara: #EE9777;
+  --pigment-bengara-hover: #F5AA8E;
+  --pigment-wakatake: #6EC49C;
+  --pigment-odo: #E3B664;
+  --pigment-ainezumi: #8CB7CD;
+
+  --surface-canvas: var(--pigment-shironeri);
+  --surface-bokashi-glow:
+    radial-gradient(60% 50% at 8% 4%, rgba(49, 102, 87, 0.16), transparent 70%),
+    radial-gradient(50% 45% at 92% 6%, rgba(238, 151, 119, 0.08), transparent 68%),
+    radial-gradient(55% 40% at 50% 100%, rgba(140, 183, 205, 0.09), transparent 72%);
+
+  --surface-shell-glass: rgba(22, 24, 23, 0.84);
+  --surface-paper: rgba(30, 33, 31, 0.96);
+  --surface-paper-solid: var(--pigment-gofun);
+  --surface-elevated: #242825;
+  --surface-table-header: var(--pigment-washi-tint);
+  --surface-subtle-hover: rgba(108, 196, 169, 0.09);
+  --surface-active-tint: rgba(108, 196, 169, 0.16);
+
+  --border-hairline: 1px solid rgba(180, 184, 176, 0.18);
+  --border-strong: 1px solid rgba(180, 184, 176, 0.32);
+  --border-specular: 1px solid rgba(242, 239, 230, 0.08);
+  --shadow-paper: 0 2px 10px rgba(0, 0, 0, 0.28);
+  --shadow-float: 0 14px 36px rgba(0, 0, 0, 0.46);
+  --focus-ring: 0 0 0 2px var(--pigment-gofun), 0 0 0 4px var(--pigment-matsuba-text);
+
+  --status-success-bg: rgba(110, 196, 156, 0.14);
+  --status-success-border: rgba(110, 196, 156, 0.32);
+  --status-warning-bg: rgba(227, 182, 100, 0.14);
+  --status-warning-border: rgba(227, 182, 100, 0.32);
+  --status-danger-bg: rgba(238, 151, 119, 0.14);
+  --status-danger-border: rgba(238, 151, 119, 0.34);
+  --status-info-bg: rgba(140, 183, 205, 0.14);
+  --status-info-border: rgba(140, 183, 205, 0.32);
+
+  --bd: rgba(180, 184, 176, 0.20);
+  --bd2: rgba(180, 184, 176, 0.14);
+  --pr: var(--pigment-matsuba-text);
+  --prh: #84D4BC;
+  --onpr: #FCFAF2;
+
+  --lp-glass-bg: var(--surface-shell-glass);
+  --lp-glass-bg-subtle: rgba(30, 33, 31, 0.88);
+  --lp-glass-border: rgba(180, 184, 176, 0.18);
+  --lp-glass-specular: rgba(242, 239, 230, 0.08);
+
   background-image:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(37, 99, 235, 0.15), transparent 70%),
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(47, 93, 80, 0.15), transparent 70%),
     radial-gradient(ellipse 60% 40% at 85% 15%, rgba(59, 130, 246, 0.08), transparent 60%);
 }
 
@@ -132,8 +308,7 @@
 }
 .lp .lp-btn-secondary {
   background: var(--lp-glass-bg);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  /* Layer 2 Gofun surface: no nested backdrop-filter (ADR-0016) */
   color: var(--ink);
   border-color: var(--lp-glass-border);
 }
@@ -164,8 +339,7 @@
   padding: 4px 14px;
   border-radius: 9999px;
   background: var(--lp-glass-bg);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  /* Layer 2 Gofun surface: no nested backdrop-filter (ADR-0016) */
   border: 1px solid var(--lp-glass-border);
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04), inset 0 1px 0 0 var(--lp-glass-specular);
   font-size: 13px;
@@ -211,8 +385,7 @@
 /* Frosted Glass Queue & AI Preview Window */
 .lp-preview {
   background: var(--lp-glass-bg);
-  backdrop-filter: blur(20px) saturate(1.4);
-  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  /* Layer 2 Gofun surface: no nested backdrop-filter (ADR-0016) */
   border: 1px solid var(--lp-glass-border);
   border-radius: 16px;
   box-shadow: var(--lp-glass-shadow-hover), inset 0 1px 0 0 var(--lp-glass-specular);
@@ -311,11 +484,11 @@
 .lp-preview-ai-card {
   padding: 14px;
   border-radius: 10px;
-  background: linear-gradient(135deg, rgba(37, 99, 235, 0.06) 0%, rgba(147, 197, 253, 0.08) 100%);
-  border: 1px solid rgba(37, 99, 235, 0.22);
+  background: linear-gradient(135deg, rgba(47, 93, 80, 0.06) 0%, rgba(147, 197, 253, 0.08) 100%);
+  border: 1px solid rgba(47, 93, 80, 0.22);
 }
 :root[data-theme="dark"] .lp-preview-ai-card {
-  background: linear-gradient(135deg, rgba(37, 99, 235, 0.12) 0%, rgba(30, 58, 138, 0.15) 100%);
+  background: linear-gradient(135deg, rgba(47, 93, 80, 0.12) 0%, rgba(30, 58, 138, 0.15) 100%);
   border-color: rgba(96, 165, 250, 0.25);
 }
 .lp-preview-ai-header {
@@ -380,8 +553,7 @@
 .lp-section { padding: 64px 0; }
 .lp-section-alt {
   background: var(--lp-glass-bg-subtle);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  /* Layer 2 Gofun surface: no nested backdrop-filter (ADR-0016) */
   border-top: 1px solid var(--lp-glass-border);
   border-bottom: 1px solid var(--lp-glass-border);
 }
@@ -482,8 +654,7 @@
   position: relative;
   padding: 26px;
   background: var(--lp-glass-bg);
-  backdrop-filter: blur(var(--lp-blur)) saturate(1.3);
-  -webkit-backdrop-filter: blur(var(--lp-blur)) saturate(1.3);
+  /* Layer 2 Gofun surface: no nested backdrop-filter (ADR-0016) */
   border: 1px solid var(--lp-glass-border);
   border-radius: 14px;
   box-shadow: var(--lp-glass-shadow), inset 0 1px 0 0 var(--lp-glass-specular);
@@ -492,7 +663,7 @@
 .lp-card:hover {
   transform: translateY(-2px);
   box-shadow: var(--lp-glass-shadow-hover), inset 0 1px 0 0 var(--lp-glass-specular);
-  border-color: rgba(37, 99, 235, 0.35);
+  border-color: rgba(47, 93, 80, 0.35);
 }
 .lp-card-top {
   display: flex;
@@ -575,7 +746,7 @@
   color: var(--onpr);
   font-weight: 700;
   font-size: 16px;
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
+  box-shadow: 0 2px 6px rgba(47, 93, 80, 0.3);
 }
 .lp-step-pill {
   font-size: 12px;
@@ -641,8 +812,7 @@
 }
 .lp-faq-item {
   background: var(--lp-glass-bg);
-  backdrop-filter: blur(var(--lp-blur)) saturate(1.3);
-  -webkit-backdrop-filter: blur(var(--lp-blur)) saturate(1.3);
+  /* Layer 2 Gofun surface: no nested backdrop-filter (ADR-0016) */
   border: 1px solid var(--lp-glass-border);
   border-radius: 12px;
   box-shadow: var(--lp-glass-shadow), inset 0 1px 0 0 var(--lp-glass-specular);
@@ -650,7 +820,7 @@
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .lp-faq-item[open] {
-  border-color: rgba(37, 99, 235, 0.4);
+  border-color: rgba(47, 93, 80, 0.4);
   box-shadow: var(--lp-glass-shadow-hover), inset 0 1px 0 0 var(--lp-glass-specular);
 }
 .lp-faq-summary {
@@ -688,7 +858,7 @@
 /* Closing call to action */
 .lp-final {
   padding: 72px 0;
-  background: linear-gradient(180deg, transparent 0%, rgba(37, 99, 235, 0.08) 100%);
+  background: linear-gradient(180deg, transparent 0%, rgba(47, 93, 80, 0.08) 100%);
   border-top: 1px solid var(--lp-glass-border);
   text-align: center;
 }
@@ -758,16 +928,16 @@
 
 /* Responsive Breakpoints */
 @media (max-width: 767px) {
-  :root {
-    --glass-bg-mobile: rgba(255, 255, 255, 0.94);
+  .lp {
+    --glass-bg-mobile: rgba(252, 250, 242, 0.96);
     --lp-glass-bg: var(--glass-bg-mobile);
-    --lp-glass-bg-subtle: rgba(248, 250, 252, 0.94);
+    --lp-glass-bg-subtle: rgba(244, 241, 232, 0.96);
     --lp-blur: 0px;
   }
-  :root[data-theme="dark"] {
-    --glass-bg-mobile: rgba(30, 41, 59, 0.94);
+  :root[data-theme="dark"] .lp {
+    --glass-bg-mobile: rgba(30, 33, 31, 0.96);
     --lp-glass-bg: var(--glass-bg-mobile);
-    --lp-glass-bg-subtle: rgba(15, 23, 42, 0.94);
+    --lp-glass-bg-subtle: rgba(22, 24, 23, 0.96);
     --lp-blur: 0px;
   }
   .lp-card, .lp-header, .lp-preview, .lp-faq-item, .lp-section-alt, .lp-section-subtle, .lp-footer {
@@ -808,3 +978,22 @@
 }
 
 .lp [id] { scroll-margin-top: 80px; }
+
+@media (prefers-contrast: more) {
+  .lp {
+    --border-hairline: 1px solid var(--ink-1);
+    --surface-shell-glass: var(--pigment-gofun);
+    --surface-paper: var(--pigment-gofun);
+    --lp-glass-bg: var(--pigment-gofun);
+    --lp-glass-border: var(--ink-1);
+  }
+}
+
+@supports not (backdrop-filter: blur(8px)) {
+  .lp-header,
+  .lp-footer,
+  .lp-nav,
+  .lp-cta-banner {
+    background: var(--surface-paper-solid);
+  }
+}
