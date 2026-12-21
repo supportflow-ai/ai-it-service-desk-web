@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Form, Input, Modal, Select } from 'antd';
 import type { ArticleDraftPayload, ArticleDto } from '../../model/knowledge.types';
 import { useRepublishArticle } from '../../hooks/useArticleWrite';
@@ -27,17 +27,29 @@ export function RepublishArticleModal({
   onRepublished,
 }: RepublishArticleModalProps) {
   const [form] = Form.useForm<ArticleDraftPayload>();
+  const [baseRevision, setBaseRevision] = useState(article.revision);
+  const wasOpenRef = useRef(false);
+  const acceptNextRevisionRef = useRef(false);
   const republish = useRepublishArticle(article.id);
   const failure = republish.isError ? describeArticleError(republish.error, republishMessages) : null;
 
   useEffect(() => {
-    if (open) {
+    const justOpened = open && !wasOpenRef.current;
+    wasOpenRef.current = open;
+    if (justOpened) {
+      acceptNextRevisionRef.current = false;
       republish.reset();
+      setBaseRevision(article.revision);
       form.setFieldsValue({
         title: article.title,
         content: article.content,
         tags: article.tags,
       });
+      return;
+    }
+    if (open && acceptNextRevisionRef.current && article.revision !== baseRevision) {
+      acceptNextRevisionRef.current = false;
+      setBaseRevision(article.revision);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, article.id, article.revision]);
@@ -55,7 +67,7 @@ export function RepublishArticleModal({
       tags: normalizeTags(values.tags ?? []),
     };
     republish
-      .mutateAsync({ payload, expectedRevision: article.revision })
+      .mutateAsync({ payload, expectedRevision: baseRevision })
       .then((saved) => {
         onRepublished?.(saved);
         onClose();
@@ -65,6 +77,7 @@ export function RepublishArticleModal({
   };
 
   const handleReload = () => {
+    acceptNextRevisionRef.current = true;
     republish.reset();
     onReload();
   };

@@ -21,11 +21,19 @@ interface ArticleEditorFormProps {
 /** Title, tags and Markdown content of a draft, checked like the backend Article domain. */
 type EditorTab = 'write' | 'preview';
 
-export function ArticleEditorForm({ form, initialValues, pending, onSubmit, onCancel, status, actions }: ArticleEditorFormProps) {
-  const [tab, setTab] = useState<EditorTab>('write');
+function ArticlePreviewPane({ form }: { form: FormInstance<ArticleDraftPayload> }) {
   const title = Form.useWatch('title', form) ?? '';
   const tags = Form.useWatch('tags', form) ?? [];
   const content = Form.useWatch('content', form) ?? '';
+  return (
+    <div style={{ marginBottom: 24 }}>
+      <ArticlePreview title={title} tags={tags} content={content} />
+    </div>
+  );
+}
+
+export function ArticleEditorForm({ form, initialValues, pending, onSubmit, onCancel, status, actions }: ArticleEditorFormProps) {
+  const [tab, setTab] = useState<EditorTab>('write');
 
   return (
     <Form<ArticleDraftPayload>
@@ -79,11 +87,7 @@ export function ArticleEditorForm({ form, initialValues, pending, onSubmit, onCa
           {
             key: 'preview',
             label: 'Xem trước',
-            children: (
-              <div style={{ marginBottom: 24 }}>
-                <ArticlePreview title={title} tags={tags} content={content} />
-              </div>
-            ),
+            children: tab === 'preview' ? <ArticlePreviewPane form={form} /> : null,
           },
         ]}
       />

@@ -183,7 +183,9 @@ export const test = base.extend<{ api: ApiFixture }>({
         api.triageWrites.push({ key, body });
         if (api.triageDecisionStatus !== 200) return route.fulfill({ status: api.triageDecisionStatus, json: { error: 'triage decision refused' } });
         api.triage.decisionStatus = ({ 1: 'Accepted', 2: 'Overridden', 3: 'Rejected' } as Record<number, string>)[body.decision] ?? 'Pending';
-        return route.fulfill({ json: { ticketId: decisionTicket.id, decision: body.decision, appliedToTicket: body.decision !== 3, message: null } });
+        const appliedToTicket = body.decision !== 3;
+        if (appliedToTicket) decisionTicket.revision += 1;
+        return route.fulfill({ json: { ticketId: decisionTicket.id, decision: body.decision, appliedToTicket, message: null } });
       }
       if (key === 'POST /api/tickets') {
         api.createdPayload = request.postDataJSON();

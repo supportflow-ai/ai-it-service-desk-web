@@ -28,6 +28,7 @@ interface AttachmentProps {
   };
   download: {
     downloadingKey: string | null;
+    downloadingKeys?: ReadonlySet<string>;
     download: (file: { storageKey: string; fileName: string }) => void;
     clearError: () => void;
   };
@@ -166,7 +167,7 @@ export function TicketAttachmentView({
                 size="small"
                 type="link"
                 icon={<DownloadOutlined />}
-                loading={download.downloadingKey === att.storageKey}
+                loading={download.downloadingKeys ? download.downloadingKeys.has(att.storageKey) : download.downloadingKey === att.storageKey}
                 onClick={() => download.download({ storageKey: att.storageKey, fileName: att.fileName })}
               >
                 Tải xuống

@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useAuth } from '@/features/auth';
+import { sessionStore, useAuth } from '@/features/auth';
+import { AppError } from '@/shared/api/httpError';
 import { reportsApi } from '../api/reportsApi';
 import type { ReportExportType, ReportFilters } from '../model/report.types';
 
@@ -10,33 +11,45 @@ const reportKeys = {
 };
 
 export function useSlaPerformanceReport(filters: ReportFilters) {
-  const { sessionVersion } = useAuth();
+  const { sessionVersion, status } = useAuth();
   return useQuery({
     queryKey: reportKeys.sla(sessionVersion, filters),
     queryFn: ({ signal }) => reportsApi.getSlaPerformance(filters, signal),
+    enabled: status === 'authenticated',
   });
 }
 
 export function useTicketDistributionReport(filters: ReportFilters) {
-  const { sessionVersion } = useAuth();
+  const { sessionVersion, status } = useAuth();
   return useQuery({
     queryKey: reportKeys.distribution(sessionVersion, filters),
     queryFn: ({ signal }) => reportsApi.getTicketDistribution(filters, signal),
+    enabled: status === 'authenticated',
   });
 }
 
 export function useAiPerformanceReport(filters: ReportFilters) {
-  const { sessionVersion } = useAuth();
+  const { sessionVersion, status } = useAuth();
   return useQuery({
     queryKey: reportKeys.ai(sessionVersion, filters),
     queryFn: ({ signal }) => reportsApi.getAiPerformance(filters, signal),
+    enabled: status === 'authenticated',
   });
 }
 
 export function useExportReport() {
+  const { sessionVersion } = useAuth();
   return useMutation({
-    mutationFn: ({ type, filters }: { type: ReportExportType; filters: ReportFilters }) =>
-      reportsApi.exportReport(type, filters),
+    mutationFn: async ({ type, filters }: { type: ReportExportType; filters: ReportFilters }) => {
+      if (sessionStore.getSnapshot().version !== sessionVersion) {
+        throw new AppError('Đã hủy yêu cầu của phiên cũ.', 'canceled');
+      }
+      const result = await reportsApi.exportReport(type, filters);
+      if (sessionStore.getSnapshot().version !== sessionVersion) {
+        throw new AppError('Đã hủy yêu cầu của phiên cũ.', 'canceled');
+      }
+      return result;
+    },
     retry: false,
   });
 }

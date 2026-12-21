@@ -64,7 +64,7 @@ export function AgentReviewPanel({ result, ticketRevision, loading, error, onRet
       <ErrorState error={error} onRetry={onRetry} />
     </Card>;
   }
-  if (!result) {
+  if (!result || (result.outcome === 'Unavailable' && result.analysisId === null)) {
     return <Card title={title}>
       <Alert type="info" showIcon
         message={onReanalyze ? 'Chưa có gợi ý AI cho ticket này.' : 'Gợi ý AI chưa được bật cho ticket này.'}

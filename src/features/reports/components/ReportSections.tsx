@@ -23,8 +23,7 @@ function toBreakdownRows(record: Record<string, number> | undefined): BreakdownR
 
 function formatPercent(value: number | undefined): string {
   if (value === undefined || !Number.isFinite(value)) return '—';
-  const pct = value <= 1 && value > 0 ? value * 100 : value;
-  return `${pct.toFixed(1)}%`;
+  return `${value.toFixed(1)}%`;
 }
 
 function formatMinutes(value: number | undefined): string {
@@ -140,9 +139,23 @@ export function TicketDistributionCard({ data: dist, loading, error, onRetry }: 
   );
 }
 
-export function AiPerformanceCard({ data: ai, loading, error, onRetry }: SectionProps<AiPerformanceReportDto>) {
+export function AiPerformanceCard({
+  data: ai,
+  loading,
+  error,
+  onRetry,
+  teamFilterActive = false,
+}: SectionProps<AiPerformanceReportDto> & { teamFilterActive?: boolean }) {
   return (
     <Card title="Hiệu quả AI (HITL)" loading={loading} style={{ borderRadius: 8, borderColor: 'var(--bd)' }}>
+      <Typography.Text
+        type={teamFilterActive ? 'warning' : 'secondary'}
+        style={{ display: 'block', marginBottom: 12 }}
+      >
+        {teamFilterActive
+          ? 'Lưu ý: Số liệu AI tính toàn hệ thống (không lọc theo đội hỗ trợ đang chọn) và mặc định 90 ngày gần nhất khi không chọn khoảng ngày.'
+          : 'Phạm vi: Số liệu tính toàn hệ thống (không lọc theo đội hỗ trợ) và mặc định 90 ngày gần nhất khi không chọn khoảng ngày.'}
+      </Typography.Text>
       {error ? (
         <ErrorState error={error} onRetry={onRetry} />
       ) : (

@@ -106,6 +106,7 @@ it('says "Bạn" when the signed-in agent holds the ticket', async () => {
 });
 
 it('runs the whole agent flow on one screen: self-assign, claim, comment, resolve', async () => {
+  const actor = userEvent.setup({ delay: null });
   let status = TicketStatus.Submitted;
   let assignedToId: string | null = null;
   const timeline: (typeof timelineItemA)[] = [];
@@ -128,19 +129,19 @@ it('runs the whole agent flow on one screen: self-assign, claim, comment, resolv
   );
   renderAt(ticketA.id);
 
-  await userEvent.click(await screen.findByRole('button', { name: /Nhận về tôi/ }));
+  await actor.click(await screen.findByRole('button', { name: /Nhận về tôi/ }));
   await waitFor(() => expect(sidebarField('Phụ trách')).toHaveTextContent('Bạn'));
 
-  await userEvent.click(screen.getByRole('button', { name: /Nhận xử lý/ }));
+  await actor.click(screen.getByRole('button', { name: /Nhận xử lý/ }));
   expect(await screen.findByRole('button', { name: /Giải quyết/ })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Nhận về tôi/ })).not.toBeInTheDocument();
 
   fireEvent.change(screen.getByRole('textbox', { name: 'Nội dung bình luận' }), { target: { value: 'Đã kiểm tra cấu hình VPN' } });
-  await userEvent.click(screen.getByRole('button', { name: 'Gửi bình luận' }));
+  await actor.click(screen.getByRole('button', { name: 'Gửi bình luận' }));
   expect(await screen.findByText('Đã kiểm tra cấu hình VPN')).toBeInTheDocument();
 
-  await userEvent.click(screen.getByRole('button', { name: /Giải quyết/ }));
-  await userEvent.click(await screen.findByRole('button', { name: 'Xác nhận giải quyết' }));
+  await actor.click(screen.getByRole('button', { name: /Giải quyết/ }));
+  await actor.click(await screen.findByRole('button', { name: 'Xác nhận giải quyết' }));
   await waitFor(() => expect(sidebarField('Trạng thái')).toHaveTextContent('Đã giải quyết'));
   expect(screen.getByText(/Không có thao tác nào khả dụng/)).toBeInTheDocument();
   // Four writes, each re-rendering the whole workspace in jsdom: 15–20 s, above the 15 s default.
@@ -231,6 +232,7 @@ it('hosts the injected AI panel for the loaded ticket and shows no invented AI d
 });
 
 it('preserves the operation key on network failure and renews it on edits and success', async () => {
+  const user = userEvent.setup({ delay: null });
   const keys: (string | null)[] = [];
   server.use(http.post('http://localhost/api/tickets/:id/comments', ({ request }) => {
     keys.push(request.headers.get('Idempotency-Key'));
@@ -239,19 +241,19 @@ it('preserves the operation key on network failure and renews it on edits and su
   renderWorkspace();
   const input = await screen.findByRole('textbox', { name: 'Nội dung bình luận' });
   const send = screen.getByRole('button', { name: 'Gửi bình luận' });
-  await userEvent.type(input, 'abc');
+  fireEvent.change(input, { target: { value: 'abc' } });
   for (let i = 1; i <= 2; i++) {
-    await userEvent.click(send);
+    await user.click(send);
     await waitFor(() => expect(keys).toHaveLength(i));
     await waitFor(() => expect(input).toBeEnabled());
   }
   expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
   expect(keys[1]).toBe(keys[0]);
-  await userEvent.type(input, 'd');
-  await userEvent.click(send);
+  fireEvent.change(input, { target: { value: 'abcd' } });
+  await user.click(send);
   await waitFor(() => expect(input).toHaveValue(''));
-  await userEvent.type(input, 'abcd');
-  await userEvent.click(send);
+  fireEvent.change(input, { target: { value: 'abcd' } });
+  await user.click(send);
   await waitFor(() => expect(input).toHaveValue(''));
   expect(keys).toHaveLength(4);
   expect(new Set(keys).size).toBe(3);

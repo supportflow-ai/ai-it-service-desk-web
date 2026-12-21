@@ -3,6 +3,7 @@ import { Alert, Button, Card, Form, Input, Typography } from 'antd';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForgotPassword, useResetPassword } from '../hooks/useAuthMutations';
 import { normalizeError } from '@/shared/api/httpError';
+import { PASSWORD_POLICY_MESSAGE } from '../lib/registerErrorMessage';
 
 export function ForgotPasswordPage() {
   const [step, setStep] = useState<'request' | 'reset' | 'success'>('request');
@@ -81,7 +82,7 @@ export function ForgotPasswordPage() {
             label="Mật khẩu mới"
             rules={[
               { required: true, message: 'Vui lòng nhập mật khẩu mới.' },
-              { min: 8, message: 'Mật khẩu phải có ít nhất 8 ký tự.' },
+              { pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/, message: PASSWORD_POLICY_MESSAGE },
             ]}
           >
             <Input.Password placeholder="Tối thiểu 8 ký tự" autoComplete="new-password" />

@@ -95,3 +95,18 @@ it('clears memory and private cache even when storage refuses removal', async ()
   expect(auth.result.current.storageFailed).toBe(true);
   expect(queryClient.getQueryData(['private'])).toBeUndefined();
 });
+
+it('exposes loginError when session persistence fails after login API succeeds', async () => {
+  server.use(http.post('http://localhost/api/auth/login', () => HttpResponse.json({ token: proof(), user })));
+  const setTokensSpy = vi.spyOn(sessionStore, 'setTokens').mockImplementation(() => {
+    throw new Error('blocked');
+  });
+  const { Wrapper } = createTestWrapper();
+  const auth = renderHook(useAuth, { wrapper: Wrapper });
+  await act(async () => {
+    await auth.result.current.login({ email: user.email, password: 'password' }).catch(() => {});
+  });
+  await waitFor(() => expect(auth.result.current.loginError).not.toBeNull());
+  expect(auth.result.current.loginError?.message).toBe('Có lỗi xảy ra. Vui lòng thử lại.');
+  setTokensSpy.mockRestore();
+});

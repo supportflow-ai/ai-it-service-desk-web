@@ -28,12 +28,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     retry: false,
   });
-  const { mutateAsync, isPending, error: loginError } = useMutation({ mutationFn: authApi.login, retry: false });
-  const { data, isError, error, refetch } = currentUser;
-  const value = useMemo<AuthContextValue>(() => {
-    const login = async (credentials: Parameters<typeof authApi.login>[0]) => {
+  const { mutateAsync, isPending, error: loginError } = useMutation({
+    mutationFn: async (credentials: Parameters<typeof authApi.login>[0]) => {
       const version = sessionStore.getSnapshot().version;
-      const result = await mutateAsync(credentials);
+      const result = await authApi.login(credentials);
       const accept = async () => {
         sessionStore.syncFromStorage();
         if (sessionStore.getSnapshot().version !== version) throw new AppError('Đã hủy đăng nhập của phiên cũ.', 'canceled');
@@ -46,9 +44,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!(error instanceof AppError && error.kind === 'session-lock')) throw error;
         await accept();
       }
+      return result;
+    },
+    retry: false,
+  });
+  const { data, isError, error, refetch } = currentUser;
+  const value = useMemo<AuthContextValue>(() => {
+    const login = async (credentials: Parameters<typeof authApi.login>[0]) => {
+      await mutateAsync(credentials);
     };
 
     const logout = () => {
+      sessionStore.syncFromStorage();
       const refreshToken = sessionStore.getSnapshot().refreshToken;
       if (refreshToken) {
         void authApi.revoke({ refreshToken }).catch(() => {});
@@ -74,6 +81,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout,
       retrySession: () => { void refetch(); },
     };
-  }, [session, data, isError, error, refetch, mutateAsync, isPending, loginError, queryClient]);
+  }, [session, data, isError, error, refetch, mutateAsync, isPending, loginError]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

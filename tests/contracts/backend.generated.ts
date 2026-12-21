@@ -25,6 +25,9 @@ export type AdminUserRow = {
   "fullName"?: string | null;
   "roles"?: Array<string> | null;
   "version"?: string | null;
+  "email"?: string | null;
+  "isActive"?: boolean;
+  "isLockedOut"?: boolean;
 };
 
 export type AgentTriageView = {
