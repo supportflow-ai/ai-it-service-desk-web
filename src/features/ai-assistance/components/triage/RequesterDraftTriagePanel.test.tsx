@@ -15,9 +15,15 @@ const mockDraftView: RequesterTriageView = {
   failureReason: null,
 };
 
-it('shows empty tip when title and description are too short', () => {
+it('shows awaiting-input tip when title and description are too short', () => {
   const { Wrapper } = createTestWrapper();
   render(<RequesterDraftTriagePanel title="" description="" />, { wrapper: Wrapper });
+  expect(screen.getByText('Nhập tiêu đề và mô tả để AI gợi ý danh mục.')).toBeInTheDocument();
+});
+
+it('shows not-enabled message when panel is disabled', () => {
+  const { Wrapper } = createTestWrapper();
+  render(<RequesterDraftTriagePanel title="" description="" enabled={false} />, { wrapper: Wrapper });
   expect(screen.getByText('Gợi ý AI chưa được bật. Bạn vẫn có thể gửi yêu cầu bình thường.')).toBeInTheDocument();
 });
 

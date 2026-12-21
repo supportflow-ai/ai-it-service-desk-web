@@ -1,5 +1,5 @@
 import { proof } from '../../../../tests/proof';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
@@ -60,69 +60,75 @@ beforeEach(() => {
 });
 
 it('opens the draft prefilled and saves it with its revision, then with the one the save returned', async () => {
+  const actor = userEvent.setup({ delay: null });
   renderEdit(['Agent'], ownDraft.id, { createdAt: ownDraft.createdAt });
   const title = await screen.findByLabelText('Tiêu đề');
   expect(title).toHaveValue(ownDraft.title);
   expect(screen.getByLabelText('Nội dung')).toHaveValue(ownDraft.content);
   expect(screen.getByText(/Đã tạo bản nháp lúc/)).toBeInTheDocument();
 
-  await userEvent.type(title, ' (bổ sung)');
-  await userEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }));
+  fireEvent.change(title, { target: { value: `${ownDraft.title} (bổ sung)` } });
+  await actor.click(screen.getByRole('button', { name: 'Lưu nháp' }));
   expect(await screen.findByText(/Đã lưu bản nháp lúc/)).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }));
+  await actor.click(screen.getByRole('button', { name: 'Lưu nháp' }));
   await waitFor(() => expect(revisions).toEqual([ownDraft.revision, ownDraft.revision + 1]));
 });
 
 it('goes back to the article, and from there to the list it came from', async () => {
+  const actor = userEvent.setup({ delay: null });
   renderEdit(['Agent'], ownDraft.id, { listSearch: '?tag=vpn', createdAt: ownDraft.createdAt });
   await screen.findByLabelText('Tiêu đề');
   expect(screen.getByRole('link', { name: /Quay lại bài viết/ })).toHaveAttribute('href', `/knowledge/manage/${ownDraft.id}`);
-  await userEvent.click(screen.getByRole('button', { name: 'Hủy' }));
+  await actor.click(screen.getByRole('button', { name: 'Hủy' }));
   expect(await screen.findByTestId('location')).toHaveTextContent(`/knowledge/manage/${ownDraft.id} {"listSearch":"?tag=vpn"}`);
 });
 
 it('asks before the tab closes only while there are unsaved changes', async () => {
+  const actor = userEvent.setup({ delay: null });
   renderEdit();
   const title = await screen.findByLabelText('Tiêu đề');
   expect(unloadPrevented()).toBe(false);
-  await userEvent.type(title, ' (bổ sung)');
+  fireEvent.change(title, { target: { value: `${ownDraft.title} (bổ sung)` } });
   await waitFor(() => expect(unloadPrevented()).toBe(true));
-  await userEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }));
+  await actor.click(screen.getByRole('button', { name: 'Lưu nháp' }));
   expect(await screen.findByText(/Đã lưu bản nháp lúc/)).toBeInTheDocument();
   await waitFor(() => expect(unloadPrevented()).toBe(false));
 });
 
 it('keeps the revision it opened on when a background refetch brings a newer one', async () => {
+  const actor = userEvent.setup({ delay: null });
   const queryClient = renderEdit();
   await screen.findByLabelText('Tiêu đề');
   const key = knowledgeKeys.detail(sessionStore.getSnapshot().version, ownDraft.id);
   expect(queryClient.getQueryData(key)).toMatchObject({ revision: ownDraft.revision });
   act(() => { queryClient.setQueryData(key, { ...ownDraft, revision: 99 }); });
-  await userEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }));
+  await actor.click(screen.getByRole('button', { name: 'Lưu nháp' }));
   await waitFor(() => expect(revisions).toEqual([ownDraft.revision]));
 });
 
 it('takes the newer revision only after a reload asked for after a conflict, keeping the typed text', async () => {
+  const actor = userEvent.setup({ delay: null });
   updateStatus = 409;
   renderEdit();
   const title = await screen.findByLabelText('Tiêu đề');
-  await userEvent.type(title, ' (bổ sung)');
-  await userEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }));
+  fireEvent.change(title, { target: { value: `${ownDraft.title} (bổ sung)` } });
+  await actor.click(screen.getByRole('button', { name: 'Lưu nháp' }));
   expect(await screen.findByText(/vừa được người khác cập nhật/)).toBeInTheDocument();
 
   served = { ...ownDraft, revision: 30 };
   updateStatus = 200;
-  await userEvent.click(screen.getByRole('button', { name: 'Tải lại' }));
+  await actor.click(screen.getByRole('button', { name: 'Tải lại' }));
   await waitFor(() => expect(screen.queryByText(/vừa được người khác cập nhật/)).not.toBeInTheDocument());
-  await userEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }));
+  await actor.click(screen.getByRole('button', { name: 'Lưu nháp' }));
   await waitFor(() => expect(revisions).toEqual([ownDraft.revision, 30]));
   expect(screen.getByLabelText('Tiêu đề')).toHaveValue(`${ownDraft.title} (bổ sung)`);
 });
 
 it('explains a draft that stopped being one (422) and offers a reload', async () => {
+  const actor = userEvent.setup({ delay: null });
   updateStatus = 422;
   renderEdit();
-  await userEvent.click(await screen.findByRole('button', { name: 'Lưu nháp' }));
+  await actor.click(await screen.findByRole('button', { name: 'Lưu nháp' }));
   expect(await screen.findByText(/không còn là bản nháp/)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Tải lại' })).toBeInTheDocument();
 });
@@ -159,6 +165,7 @@ it('shows not found for an address that names no article', async () => {
 });
 
 it('publishes only saved content, then shows the published article', async () => {
+  const actor = userEvent.setup({ delay: null });
   const published: unknown[] = [];
   server.use(http.post(`${articleUrl(':id')}/publish`, async ({ request }) => {
     published.push(await request.json());
@@ -170,14 +177,14 @@ it('publishes only saved content, then shows the published article', async () =>
   const publish = () => screen.getByRole('button', { name: /Xuất bản/ });
   await waitFor(() => expect(publish()).toBeEnabled());
 
-  await userEvent.type(title, ' (bổ sung)');
+  fireEvent.change(title, { target: { value: `${ownDraft.title} (bổ sung)` } });
   await waitFor(() => expect(publish()).toBeDisabled());
-  await userEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }));
+  await actor.click(screen.getByRole('button', { name: 'Lưu nháp' }));
   expect(await screen.findByText(/Đã lưu bản nháp lúc/)).toBeInTheDocument();
   await waitFor(() => expect(publish()).toBeEnabled());
 
-  await userEvent.click(publish());
-  await userEvent.click(await screen.findByRole('button', { name: 'Xác nhận xuất bản' }));
+  await actor.click(publish());
+  await actor.click(await screen.findByRole('button', { name: 'Xác nhận xuất bản' }));
   // The save returned revision + 1, so publishing carries that one.
   await waitFor(() => expect(published).toEqual([{ expectedRevision: ownDraft.revision + 1 }]));
   expect(await screen.findByTestId('location')).toHaveTextContent(`/knowledge/manage/${ownDraft.id} {"listSearch":"?status=draft"}`);

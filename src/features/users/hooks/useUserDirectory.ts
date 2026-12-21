@@ -2,7 +2,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { userApi } from '../api/userApi';
 import { userKeys } from '../api/userQueries';
 import type { Role } from '@/features/auth';
-import { useAuth, isStaff } from '@/features/auth';
+import { useAuth, isStaff, sessionStore } from '@/features/auth';
+import { AppError } from '@/shared/api/httpError';
 import type {
   AssignRolesPayload,
   CreateDepartmentPayload,
@@ -42,63 +43,115 @@ export function useAdminUsers(page: number, role?: Role, query?: string) {
 
 export function useAssignRoles() {
   const queryClient = useQueryClient();
+  const { sessionVersion } = useAuth();
 
   return useMutation({
-    mutationFn: ({ userId, payload }: { userId: string; payload: AssignRolesPayload }) =>
-      userApi.assignRoles(userId, payload),
+    mutationFn: async ({ userId, payload }: { userId: string; payload: AssignRolesPayload }) => {
+      if (sessionStore.getSnapshot().version !== sessionVersion) {
+        throw new AppError('Đã hủy yêu cầu của phiên cũ.', 'canceled');
+      }
+      const result = await userApi.assignRoles(userId, payload);
+      if (sessionStore.getSnapshot().version !== sessionVersion) {
+        throw new AppError('Đã hủy yêu cầu của phiên cũ.', 'canceled');
+      }
+      return result;
+    },
     retry: false,
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['auth', 'users'] });
+      if (sessionStore.getSnapshot().version !== sessionVersion) return;
+      await queryClient.invalidateQueries({ queryKey: ['auth', 'users', sessionVersion] });
     },
   });
 }
 
 export function useUpdateUserStatus() {
   const queryClient = useQueryClient();
+  const { sessionVersion } = useAuth();
 
   return useMutation({
-    mutationFn: ({ userId, payload }: { userId: string; payload: UpdateUserStatusPayload }) =>
-      userApi.updateUserStatus(userId, payload),
+    mutationFn: async ({ userId, payload }: { userId: string; payload: UpdateUserStatusPayload }) => {
+      if (sessionStore.getSnapshot().version !== sessionVersion) {
+        throw new AppError('Đã hủy yêu cầu của phiên cũ.', 'canceled');
+      }
+      const result = await userApi.updateUserStatus(userId, payload);
+      if (sessionStore.getSnapshot().version !== sessionVersion) {
+        throw new AppError('Đã hủy yêu cầu của phiên cũ.', 'canceled');
+      }
+      return result;
+    },
     retry: false,
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['auth', 'users'] });
+      if (sessionStore.getSnapshot().version !== sessionVersion) return;
+      await queryClient.invalidateQueries({ queryKey: ['auth', 'users', sessionVersion] });
     },
   });
 }
 
 export function useUnlockUser() {
   const queryClient = useQueryClient();
+  const { sessionVersion } = useAuth();
 
   return useMutation({
-    mutationFn: (userId: string) => userApi.unlockUser(userId),
+    mutationFn: async (userId: string) => {
+      if (sessionStore.getSnapshot().version !== sessionVersion) {
+        throw new AppError('Đã hủy yêu cầu của phiên cũ.', 'canceled');
+      }
+      const result = await userApi.unlockUser(userId);
+      if (sessionStore.getSnapshot().version !== sessionVersion) {
+        throw new AppError('Đã hủy yêu cầu của phiên cũ.', 'canceled');
+      }
+      return result;
+    },
     retry: false,
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['auth', 'users'] });
+      if (sessionStore.getSnapshot().version !== sessionVersion) return;
+      await queryClient.invalidateQueries({ queryKey: ['auth', 'users', sessionVersion] });
     },
   });
 }
 
 export function useCreateDepartment() {
   const queryClient = useQueryClient();
+  const { sessionVersion } = useAuth();
 
   return useMutation({
-    mutationFn: (payload: CreateDepartmentPayload) => userApi.createDepartment(payload),
+    mutationFn: async (payload: CreateDepartmentPayload) => {
+      if (sessionStore.getSnapshot().version !== sessionVersion) {
+        throw new AppError('Đã hủy yêu cầu của phiên cũ.', 'canceled');
+      }
+      const result = await userApi.createDepartment(payload);
+      if (sessionStore.getSnapshot().version !== sessionVersion) {
+        throw new AppError('Đã hủy yêu cầu của phiên cũ.', 'canceled');
+      }
+      return result;
+    },
     retry: false,
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['auth', 'departments'] });
+      if (sessionStore.getSnapshot().version !== sessionVersion) return;
+      await queryClient.invalidateQueries({ queryKey: ['auth', 'departments', sessionVersion] });
     },
   });
 }
 
 export function useUpdateDepartment() {
   const queryClient = useQueryClient();
+  const { sessionVersion } = useAuth();
 
   return useMutation({
-    mutationFn: ({ id, payload }: { id: string; payload: UpdateDepartmentPayload }) =>
-      userApi.updateDepartment(id, payload),
+    mutationFn: async ({ id, payload }: { id: string; payload: UpdateDepartmentPayload }) => {
+      if (sessionStore.getSnapshot().version !== sessionVersion) {
+        throw new AppError('Đã hủy yêu cầu của phiên cũ.', 'canceled');
+      }
+      const result = await userApi.updateDepartment(id, payload);
+      if (sessionStore.getSnapshot().version !== sessionVersion) {
+        throw new AppError('Đã hủy yêu cầu của phiên cũ.', 'canceled');
+      }
+      return result;
+    },
     retry: false,
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['auth', 'departments'] });
+      if (sessionStore.getSnapshot().version !== sessionVersion) return;
+      await queryClient.invalidateQueries({ queryKey: ['auth', 'departments', sessionVersion] });
     },
   });
 }

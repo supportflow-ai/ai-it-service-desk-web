@@ -12,6 +12,8 @@ const { Text } = Typography;
 interface Props {
   result: RequesterTriageView | null;
   loading?: boolean;
+  /** True when the feature is enabled but title/description are not yet sufficient to classify. */
+  awaitingInput?: boolean;
   /** A real failure (not AI-off) — must show as an error, never silently folded into
    * the "AI chưa được bật" empty state (AGENTS §13: only 501/503 mean AI is off). */
   isError?: boolean;
@@ -28,7 +30,7 @@ const title = <Space size={6}><RobotOutlined style={{ color: 'var(--pr)' }} />G�
  *
  * Submit is NEVER disabled by AI unavailability (PRD UX-06).
  */
-export function RequesterAIPanel({ result, loading, isError, selectedCategory, onApplyCategory }: Props) {
+export function RequesterAIPanel({ result, loading, awaitingInput, isError, selectedCategory, onApplyCategory }: Props) {
   if (loading) {
     return <Card size="small" title={title} loading />;
   }
@@ -51,7 +53,9 @@ export function RequesterAIPanel({ result, loading, isError, selectedCategory, o
     return (
       <Card size="small" title={title}>
         <Empty
-          description="Gợi ý AI chưa được bật. Bạn vẫn có thể gửi yêu cầu bình thường."
+          description={awaitingInput
+            ? 'Nhập tiêu đề và mô tả để AI gợi ý danh mục.'
+            : 'Gợi ý AI chưa được bật. Bạn vẫn có thể gửi yêu cầu bình thường.'}
           image={Empty.PRESENTED_IMAGE_SIMPLE}
         />
       </Card>

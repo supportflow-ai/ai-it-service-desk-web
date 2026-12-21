@@ -39,7 +39,7 @@ export function TicketCommentComposer({ ticketId, status, view }: TicketCommentC
   const allowInternal = canSeeInternalNotes(user, view);
   const allowPublic = canAddPublicComment({ status });
   const [selectedTab, setSelectedTab] = useState<ComposerTab>('public');
-  const [content, setContent] = useState('');
+  const [drafts, setDrafts] = useState<Record<ComposerTab, string>>({ public: '', internal: '' });
 
   const addCommentMutation = useAddComment(ticketId);
   const addInternalNoteMutation = useAddInternalNote(ticketId);
@@ -47,6 +47,7 @@ export function TicketCommentComposer({ ticketId, status, view }: TicketCommentC
   // A requester can never end up on the internal tab, even if the role changes mid-session; an
   // ended ticket only takes internal notes.
   const activeTab: ComposerTab = !allowInternal ? 'public' : !allowPublic ? 'internal' : selectedTab;
+  const content = drafts[activeTab];
   const activeMutation = activeTab === 'public' ? addCommentMutation : addInternalNoteMutation;
   const isPending = addCommentMutation.isPending || addInternalNoteMutation.isPending;
   const failure = activeMutation.isError ? describeTicketError(activeMutation.error, composerMessages) : null;
@@ -61,16 +62,17 @@ export function TicketCommentComposer({ ticketId, status, view }: TicketCommentC
 
   const handleSubmit = () => {
     if (!canSendComment(content) || isPending) return;
+    const submittedTab = activeTab;
     // Input is kept on failure so the user can retry without retyping.
-    let attempt = attempts.current[activeTab];
+    let attempt = attempts.current[submittedTab];
     if (!attempt || attempt.ticketId !== ticketId || attempt.sessionVersion !== sessionVersion) {
       attempt = { ticketId, sessionVersion, key: newIdempotencyKey() };
-      attempts.current[activeTab] = attempt;
+      attempts.current[submittedTab] = attempt;
     }
     activeMutation.mutate({ content: content.trim(), idempotencyKey: attempt.key }, {
       onSuccess: () => {
-        attempts.current = {};
-        setContent('');
+        delete attempts.current[submittedTab];
+        setDrafts((prev) => ({ ...prev, [submittedTab]: '' }));
       },
     });
   };
@@ -127,7 +129,11 @@ export function TicketCommentComposer({ ticketId, status, view }: TicketCommentC
       <Input.TextArea
         rows={4}
         value={content}
-        onChange={(e) => { attempts.current = {}; setContent(e.target.value); }}
+        onChange={(e) => {
+          const nextValue = e.target.value;
+          delete attempts.current[activeTab];
+          setDrafts((prev) => ({ ...prev, [activeTab]: nextValue }));
+        }}
         disabled={isPending}
         maxLength={COMMENT_MAX_LENGTH}
         showCount

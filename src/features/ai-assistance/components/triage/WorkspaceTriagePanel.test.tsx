@@ -106,7 +106,8 @@ it('shows a first-analysis prompt when the ticket has never been analyzed, and r
   const { Wrapper } = createTestWrapper();
   render(<WorkspaceTriagePanel ticketId={TICKET} ticketRevision={5} onTicketChanged={() => {}} enabled />, { wrapper: Wrapper });
   const analyzeBtn = await screen.findByRole('button', { name: 'Phân tích bằng AI' });
-  expect(screen.getByText('Dịch vụ AI tạm thời không khả dụng.')).toBeInTheDocument();
+  expect(screen.getByText('Chưa có gợi ý AI cho ticket này.')).toBeInTheDocument();
+  expect(screen.queryByText('Dịch vụ AI tạm thời không khả dụng.')).not.toBeInTheDocument();
   await userEvent.click(analyzeBtn);
   await waitFor(() => expect(analyzed).toBe(true));
   const matches = await screen.findAllByText('Mạng & Wi-Fi');

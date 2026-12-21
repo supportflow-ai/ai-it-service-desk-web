@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Button, Card, DatePicker, Dropdown, Select, Space, Typography, message } from 'antd';
+import { App, Button, Card, DatePicker, Dropdown, Select, Space, Typography } from 'antd';
 import type { MenuProps } from 'antd';
 import { DownloadOutlined, ReloadOutlined } from '@ant-design/icons';
 import type { Dayjs } from 'dayjs';
@@ -22,11 +22,12 @@ function downloadBlob(blob: Blob, fileName: string) {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 /** Bảng điều khiển báo cáo SLA, phân bổ phiếu và hiệu quả AI HITL. */
 export function ReportsPage() {
+  const { message } = App.useApp();
   const [dateRange, setDateRange] = useState<[Dayjs | null, Dayjs | null] | null>(null);
   const [teamId, setTeamId] = useState<string | undefined>(undefined);
 
@@ -129,6 +130,7 @@ export function ReportsPage() {
         loading={aiQuery.isPending}
         error={aiQuery.error}
         onRetry={() => { void aiQuery.refetch(); }}
+        teamFilterActive={Boolean(teamId)}
       />
     </div>
   );

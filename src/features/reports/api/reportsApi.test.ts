@@ -13,9 +13,9 @@ it('calls sla-performance with date and teamId filters', async () => {
       totalTickets: 10,
       resolvedTickets: 8,
       firstResponseBreachedCount: 1,
-      firstResponseComplianceRate: 0.9,
+      firstResponseComplianceRate: 90,
       resolutionBreachedCount: 2,
-      resolutionComplianceRate: 0.8,
+      resolutionComplianceRate: 80,
       averageMttaMinutes: 12.5,
       averageMttrMinutes: 95.2,
     });
@@ -44,7 +44,7 @@ it('calls ticket-distribution and ai-performance endpoints', async () => {
         overriddenCount: 2,
         rejectedCount: 1,
         pendingCount: 1,
-        acceptanceRate: 0.7,
+        acceptanceRate: 70,
         byConfidenceBand: [{ band: 'High', total: 6, accepted: 5, overridden: 1, rejected: 0, pending: 0 }],
       });
     }),

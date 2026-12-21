@@ -34,8 +34,9 @@ export function useRequesterDraftTriage({
   const descriptionLength = draft.description.length;
   const matchesContract = titleLength > 0 && titleLength <= 200 && descriptionLength > 0 && descriptionLength <= 10_000;
   const hasMeaningfulText = titleLength >= 3 || descriptionLength >= 5;
+  const awaitingInput = enabled && !(matchesContract && hasMeaningfulText);
 
-  return useQuery({
+  const query = useQuery({
     queryKey: aiQueryKeys.classifyDraft(sessionVersion, form, debounced.version),
     queryFn: ({ signal }) => aiApi.classifyDraft(draft, signal),
     enabled: enabled && matchesContract && hasMeaningfulText,
@@ -43,4 +44,6 @@ export function useRequesterDraftTriage({
     staleTime: 10_000,
     gcTime: 0,
   });
+
+  return { ...query, awaitingInput };
 }
