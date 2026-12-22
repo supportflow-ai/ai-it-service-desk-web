@@ -7,12 +7,13 @@ import { createTestWrapper } from '../../../../tests/render';
 import { server } from '../../../../tests/mocks/server';
 import { ForgotPasswordPage } from './ForgotPasswordPage';
 
-function renderForgotPassword() {
+function renderForgotPassword(initialEntry = '/forgot-password') {
   const { Wrapper } = createTestWrapper();
   render(
-    <MemoryRouter initialEntries={['/forgot-password']}>
+    <MemoryRouter initialEntries={[initialEntry]}>
       <Routes>
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ForgotPasswordPage />} />
         <Route path="/login" element={<p>login page</p>} />
       </Routes>
     </MemoryRouter>,
@@ -66,4 +67,24 @@ it('shows an error when confirmation password does not match', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Đặt lại mật khẩu' }));
 
   expect(await screen.findByText('Mật khẩu xác nhận không khớp.')).toBeInTheDocument();
+});
+
+it('opens straight to the reset step when email and otpCode arrive via URL', async () => {
+  server.use(
+    http.post('http://localhost/api/auth/reset-password', () =>
+      HttpResponse.json({ message: 'Đặt lại mật khẩu thành công.' }),
+    ),
+  );
+
+  renderForgotPassword('/reset-password?email=test%40example.com&otpCode=654321');
+
+  expect(await screen.findByLabelText('Mã OTP')).toBeInTheDocument();
+  expect(screen.getByLabelText('Mã OTP')).toHaveValue('654321');
+  expect(screen.getByText('test@example.com')).toBeInTheDocument();
+
+  await userEvent.type(screen.getByLabelText('Mật khẩu mới'), 'NewPassword123');
+  await userEvent.type(screen.getByLabelText('Xác nhận mật khẩu mới'), 'NewPassword123');
+  await userEvent.click(screen.getByRole('button', { name: 'Đặt lại mật khẩu' }));
+
+  expect(await screen.findByText('Đặt lại mật khẩu thành công')).toBeInTheDocument();
 });

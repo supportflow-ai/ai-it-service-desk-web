@@ -1,13 +1,17 @@
 import { useState } from 'react';
 import { Alert, Button, Card, Form, Input, Typography } from 'antd';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForgotPassword, useResetPassword } from '../hooks/useAuthMutations';
 import { normalizeError } from '@/shared/api/httpError';
 import { PASSWORD_POLICY_MESSAGE } from '../lib/registerErrorMessage';
 
 export function ForgotPasswordPage() {
-  const [step, setStep] = useState<'request' | 'reset' | 'success'>('request');
-  const [email, setEmail] = useState('');
+  // Opened from the reset link in the OTP email: email and otpCode arrive as search parameters.
+  const [searchParams] = useSearchParams();
+  const linkEmail = searchParams.get('email')?.trim() ?? '';
+  const linkOtpCode = searchParams.get('otpCode')?.trim() ?? '';
+  const [step, setStep] = useState<'request' | 'reset' | 'success'>(linkEmail ? 'reset' : 'request');
+  const [email, setEmail] = useState(linkEmail);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const navigate = useNavigate();
 
@@ -66,7 +70,12 @@ export function ForgotPasswordPage() {
       )}
 
       {step === 'reset' && (
-        <Form onFinish={handleResetPassword} layout="vertical" scrollToFirstError={{ focus: true }}>
+        <Form
+          onFinish={handleResetPassword}
+          layout="vertical"
+          scrollToFirstError={{ focus: true }}
+          initialValues={{ otpCode: linkOtpCode }}
+        >
           <Typography.Paragraph type="secondary">
             Mã OTP đã được gửi đến <b>{email}</b>. Vui lòng nhập mã OTP và mật khẩu mới.
           </Typography.Paragraph>

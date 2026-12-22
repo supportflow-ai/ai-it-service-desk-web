@@ -25,4 +25,6 @@ export const routeConfig = {
   departments: { path: '/departments', roles: ['Admin'], label: 'Quản lý phòng ban' },
   reports: { path: '/reports', roles: ['Admin'], label: 'Báo cáo' },
   forgotPassword: { path: '/forgot-password', roles: [] },
+  // Reached from the reset link in the OTP email: email and otpCode arrive as search parameters.
+  resetPassword: { path: '/reset-password', roles: [] },
 } as const satisfies Record<string, RouteDefinition>;
