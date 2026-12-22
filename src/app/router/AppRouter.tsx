@@ -61,6 +61,7 @@ export function AppRouter() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path={routes.forgotPassword.path} element={<ForgotPasswordPage />} />
+          <Route path={routes.resetPassword.path} element={<ForgotPasswordPage />} />
           <Route path="/403" element={<ForbiddenPage />} />
           {/* `/` is public: the landing page for visitors, the overview once signed in. */}
           <Route path={routes.home.path} element={<RootRoute />}>
