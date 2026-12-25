@@ -1,7 +1,14 @@
 import { TicketStatus } from '../ticket.types';
-import type { AgentQueueFilters, AgentQueueScope } from '../ticket.types';
+import type { AgentQueueFilters, AgentQueueScope, MyTicketFilters } from '../ticket.types';
 
 export const AGENT_QUEUE_PAGE_SIZES = [10, 20, 50] as const;
+
+export const defaultMyTicketFilters: MyTicketFilters = {
+  query: '',
+  status: null,
+  page: 1,
+  pageSize: 10,
+};
 
 export const defaultAgentQueueFilters: AgentQueueFilters = {
   scope: 'unassigned',
@@ -10,6 +17,9 @@ export const defaultAgentQueueFilters: AgentQueueFilters = {
   priority: null,
   slaStatus: null,
   sortByPriority: false,
+  query: '',
+  teamId: null,
+  assigneeId: null,
   page: 1,
   pageSize: 10,
 };
@@ -44,7 +54,11 @@ export const agentQueueStatusOptions: readonly TicketStatus[] = [
   TicketStatus.Submitted,
   TicketStatus.Assigned,
   TicketStatus.InProgress,
+  TicketStatus.PendingUser,
+  TicketStatus.PendingExternal,
   TicketStatus.Resolved,
   TicketStatus.Closed,
   TicketStatus.Cancelled,
 ];
+
+export const myTicketStatusOptions: readonly TicketStatus[] = agentQueueStatusOptions;

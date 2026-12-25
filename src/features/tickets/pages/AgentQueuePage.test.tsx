@@ -252,3 +252,45 @@ it('warns that the list is not filtered when the backend ignores the SLA filter'
   renderQueue('/agent-workspace?sla=AtRisk');
   expect(await screen.findByText('Backend chưa hỗ trợ lọc theo SLA')).toBeInTheDocument();
 });
+
+it('makes the queue table scroll region reachable by keyboard with an accessible name', async () => {
+  renderQueue();
+  await screen.findByText(ticketA.ticketNumber);
+
+  const scroller = screen.getByRole('region', { name: 'Bảng hàng đợi xử lý' });
+  expect(scroller).toHaveClass('ant-table-content');
+  expect(scroller).toHaveAttribute('tabindex', '0');
+  expect(within(scroller).getByRole('columnheader', { name: 'Ngày tạo' })).toBeInTheDocument();
+
+  const sortSelect = screen.getByRole('combobox', { name: 'Sắp xếp' });
+  sortSelect.focus();
+  await userEvent.tab();
+  expect(scroller).toHaveFocus();
+
+  await userEvent.tab();
+  expect(screen.getByRole('link', { name: `Mở ticket ${ticketA.ticketNumber}` })).toHaveFocus();
+});
+
+it('filters the queue by query, teamId and assigneeId and keeps them in the URL', async () => {
+  const teamId = '00000000-0000-0000-0000-0000000000a1';
+  server.use(
+    http.get('http://localhost/api/support-teams', () => HttpResponse.json([{ id: teamId, code: 'NET', name: 'Đội Mạng', isTriageQueue: false, isActive: true, members: [] }])),
+    http.get('http://localhost/api/users', () => HttpResponse.json(agentDirectory)),
+  );
+  renderQueue('/agent-workspace?scope=all&page=2');
+  await screen.findByText(ticketA.ticketNumber);
+
+  await userEvent.type(screen.getByRole('searchbox', { name: 'Tìm trong hàng đợi' }), 'VPN{Enter}');
+  await waitFor(() => expect(requests.at(-1)).toEqual({ page: '1', pageSize: '10', query: 'VPN' }));
+
+  await userEvent.click(screen.getByRole('combobox', { name: 'Đội hỗ trợ' }));
+  await userEvent.click(await screen.findByTitle('Đội Mạng'));
+  await waitFor(() => expect(requests.at(-1)).toEqual({ page: '1', pageSize: '10', query: 'VPN', teamId }));
+
+  await userEvent.click(screen.getByRole('combobox', { name: 'Người phụ trách' }));
+  await userEvent.click(await screen.findByTitle(namedAgent.fullName));
+  await waitFor(() => expect(requests.at(-1)).toEqual({ page: '1', pageSize: '10', query: 'VPN', teamId, assigneeId: namedAgent.userId }));
+  expect(screen.getByTestId('location')).toHaveTextContent(
+    `/agent-workspace?scope=all&q=VPN&teamId=${teamId}&assigneeId=${namedAgent.userId}`,
+  );
+});

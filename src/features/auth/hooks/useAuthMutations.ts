@@ -1,9 +1,29 @@
 import { useMutation } from '@tanstack/react-query';
 import { authApi } from '../api/authApi';
-import type { ForgotPasswordPayload, ResetPasswordPayload, ChangePasswordPayload } from '../model/auth.types';
+import type {
+  ChangePasswordPayload,
+  ForgotPasswordPayload,
+  ResendVerificationPayload,
+  ResetPasswordPayload,
+  VerifyEmailPayload,
+} from '../model/auth.types';
 
 export function useRegister() {
-  return useMutation({ mutationFn: authApi.register, retry: false });
+  return useMutation({ mutationFn: authApi.registerStep, retry: false });
+}
+
+export function useVerifyEmail() {
+  return useMutation({
+    mutationFn: (payload: VerifyEmailPayload) => authApi.verifyEmail(payload),
+    retry: false,
+  });
+}
+
+export function useResendVerification() {
+  return useMutation({
+    mutationFn: (payload: ResendVerificationPayload) => authApi.resendVerification(payload),
+    retry: false,
+  });
 }
 
 export function useForgotPassword() {

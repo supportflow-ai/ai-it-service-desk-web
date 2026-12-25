@@ -27,8 +27,8 @@ export function ThemeSwitch() {
     >
       <Button
         type="text"
+        className="app-header-icon-btn"
         icon={themeOptions[preference].icon}
-        style={{ color: 'var(--tx2)' }}
         title={`Giao diện: ${themeOptions[preference].label}`}
         aria-label={`Giao diện: ${themeOptions[preference].label}`}
       />

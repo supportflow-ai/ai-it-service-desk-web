@@ -1,6 +1,18 @@
 import { apiClient } from '@/shared/api/apiClient';
-import type { AddTeamMemberPayload, CreateSupportTeamPayload, UpdateSupportTeamPayload } from '../model/team.types';
-import { readSupportTeam, readSupportTeamMember, readSupportTeams } from './supportTeamContract';
+import type {
+  AddTeamMemberPayload,
+  CreateSupportTeamPayload,
+  UpdateSupportTeamPayload,
+  UpsertCategoryRoutingRulePayload,
+} from '../model/team.types';
+import {
+  readCategoryRoutingRule,
+  readCategoryRoutingRules,
+  readSupportTeam,
+  readSupportTeamMember,
+  readSupportTeams,
+  readTicketCategories,
+} from './supportTeamContract';
 
 export const supportTeamApi = {
   /** Staff only (403 otherwise): the active support teams a ticket can be transferred to. */
@@ -30,5 +42,20 @@ export const supportTeamApi = {
   },
   async removeTeamMember(teamId: string, userId: string) {
     await apiClient.delete(`/support-teams/${encodeURIComponent(teamId)}/members/${encodeURIComponent(userId)}`);
+  },
+  async getRoutingRules(signal?: AbortSignal) {
+    const response = await apiClient.get<unknown>('/support-teams/routing-rules', { signal });
+    return readCategoryRoutingRules(response.data);
+  },
+  async upsertRoutingRule(categoryId: string, payload: UpsertCategoryRoutingRulePayload) {
+    const response = await apiClient.put<unknown>(`/support-teams/routing-rules/${encodeURIComponent(categoryId)}`, payload);
+    return readCategoryRoutingRule(response.data);
+  },
+  async deleteRoutingRule(categoryId: string) {
+    await apiClient.delete(`/support-teams/routing-rules/${encodeURIComponent(categoryId)}`);
+  },
+  async getTicketCategories(signal?: AbortSignal) {
+    const response = await apiClient.get<unknown>('/categories', { signal });
+    return readTicketCategories(response.data);
   },
 };

@@ -15,12 +15,12 @@ function formatCreatedAt(iso: string) {
   });
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+function Field({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) {
   return (
-    <>
-      <dt style={{ color: 'var(--tx3)', fontSize: 12, marginTop: 10 }}>{label}</dt>
-      <dd style={{ margin: 0, color: 'var(--tx)' }}>{children}</dd>
-    </>
+    <div className={wide ? 'tk-ws-meta-item tk-ws-meta-item--wide' : 'tk-ws-meta-item'}>
+      <dt className="tk-ws-meta-label">{label}</dt>
+      <dd className="tk-ws-meta-value">{children}</dd>
+    </div>
   );
 }
 
@@ -36,16 +36,21 @@ export function TicketWorkspaceSidebar({ ticket }: { ticket: TicketDto }) {
     : null;
 
   return (
-    <Card title="Thông tin ticket" size="small" style={{ borderRadius: 8, borderColor: 'var(--bd)', background: 'var(--sf)', fontSize: 13 }}>
-      <dl style={{ margin: 0 }}>
+    <Card
+      variant="outlined"
+      title="Thông tin ticket"
+      size="small"
+      className="tk-ws-meta-card"
+    >
+      <dl className="tk-ws-meta-grid">
         <Field label="Mã ticket"><span className="mono">{ticket.ticketNumber}</span></Field>
+        <Field label="Danh mục">{ticketCategoryLabels[ticket.categoryId]}</Field>
         <Field label="Trạng thái"><TicketStatusTag status={ticket.status} /></Field>
         <Field label="Ưu tiên"><TicketPriorityTag priority={ticket.priority} /></Field>
-        <Field label="Danh mục">{ticketCategoryLabels[ticket.categoryId]}</Field>
         <Field label="Phòng ban">{departmentName ? departmentName : unavailable}</Field>
         <Field label="Người yêu cầu">{unavailable}</Field>
-        <Field label="Phụ trách">{assignmentLabel(ticket, user?.userId, staff.data)}</Field>
-        <Field label="Tạo lúc">{formatCreatedAt(ticket.createdAt)}</Field>
+        <Field label="Phụ trách" wide>{assignmentLabel(ticket, user?.userId, staff.data)}</Field>
+        <Field label="Tạo lúc" wide><span className="tk-ws-tabular">{formatCreatedAt(ticket.createdAt)}</span></Field>
       </dl>
     </Card>
   );

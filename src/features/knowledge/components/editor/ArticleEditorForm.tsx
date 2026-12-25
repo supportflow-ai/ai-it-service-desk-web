@@ -2,9 +2,16 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button, Form, Input, Select, Space, Tabs, Typography } from 'antd';
 import type { FormInstance } from 'antd';
+import { ArticleVisibility } from '../../model/knowledge.types';
 import type { ArticleDraftPayload } from '../../model/knowledge.types';
+import { articleVisibilityOptions } from '../../model/articleList';
 import { ARTICLE_TAGS_MAX, ARTICLE_TITLE_MAX, articleRules, normalizeTags } from '../../validation/articleRules';
 import { ArticlePreview } from './ArticlePreview';
+
+const visibilityOptions = articleVisibilityOptions.map(({ value, label, description }) => ({
+  value,
+  label: `${label} — ${description}`,
+}));
 
 interface ArticleEditorFormProps {
   form: FormInstance<ArticleDraftPayload>;
@@ -18,7 +25,7 @@ interface ArticleEditorFormProps {
   actions?: ReactNode;
 }
 
-/** Title, tags and Markdown content of a draft, checked like the backend Article domain. */
+/** Title, visibility, tags and Markdown content of a draft, checked like the backend Article domain. */
 type EditorTab = 'write' | 'preview';
 
 function ArticlePreviewPane({ form }: { form: FormInstance<ArticleDraftPayload> }) {
@@ -42,12 +49,25 @@ export function ArticleEditorForm({ form, initialValues, pending, onSubmit, onCa
       scrollToFirstError={{ focus: true }}
       initialValues={initialValues}
       disabled={pending}
-      onFinish={(values) => onSubmit({ title: values.title.trim(), content: values.content.trim(), tags: normalizeTags(values.tags) })}
+      onFinish={(values) => onSubmit({
+        title: values.title.trim(),
+        content: values.content.trim(),
+        tags: normalizeTags(values.tags),
+        visibility: values.visibility ?? ArticleVisibility.Public,
+      })}
       // The content's errors are on the write tab, so a failed save shows that tab.
       onFinishFailed={() => setTab('write')}
     >
       <Form.Item name="title" label={<span style={{ fontWeight: 600 }}>Tiêu đề</span>} rules={articleRules.title}>
         <Input placeholder="Ví dụ: Cách kết nối VPN khi làm việc từ xa" maxLength={ARTICLE_TITLE_MAX} showCount />
+      </Form.Item>
+
+      <Form.Item
+        name="visibility"
+        label={<span style={{ fontWeight: 600 }}>Phạm vi hiển thị</span>}
+        extra="Chọn “Nội bộ” cho runbook/SOP chỉ dành cho Agent và Admin."
+      >
+        <Select<ArticleVisibility> aria-label="Phạm vi hiển thị" virtual={false} options={visibilityOptions} />
       </Form.Item>
 
       {/* Shown as the backend will store them: lower case, without duplicates. */}
@@ -79,7 +99,7 @@ export function ArticleEditorForm({ form, initialValues, pending, onSubmit, onCa
                   aria-label="Nội dung"
                   autoSize={{ minRows: 12, maxRows: 30 }}
                   placeholder="## Triệu chứng&#10;&#10;Mô tả lỗi người dùng gặp...&#10;&#10;## Cách xử lý&#10;&#10;1. ..."
-                  style={{ fontFamily: 'ui-monospace, SFMono-Regular, Consolas, monospace', fontSize: 13 }}
+                  style={{ fontFamily: 'var(--font-mono)', fontSize: 13 }}
                 />
               </Form.Item>
             ),
@@ -94,9 +114,9 @@ export function ArticleEditorForm({ form, initialValues, pending, onSubmit, onCa
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
         <Typography.Text type="secondary" style={{ fontSize: 12 }}>{status}</Typography.Text>
-        <Space>
+        <Space wrap>
           <Button onClick={onCancel}>Hủy</Button>
-          <Button type={actions ? 'default' : 'primary'} htmlType="submit" loading={pending} style={{ borderRadius: 6, minWidth: 120 }}>
+          <Button type={actions ? 'default' : 'primary'} htmlType="submit" loading={pending} style={{ minWidth: 120 }}>
             Lưu nháp
           </Button>
           {actions}

@@ -11,10 +11,12 @@ import { formatArticleDate } from '../lib/formatArticleDate';
 import { KNOWLEDGE_PATH, articlePath, knowledgeResultsPath, knowledgeTagPath, sourceSectionFrom } from '../lib/knowledgePaths';
 import { isArticleId } from '../model/articleId';
 import { articleSections, sameSection } from '../model/articleSections';
-import { ArticleStatus } from '../model/knowledge.types';
+import { ArticleStatus, ArticleVisibility } from '../model/knowledge.types';
 import type { ArticleDto } from '../model/knowledge.types';
 import { canManageKnowledge } from '../model/knowledgePermissions';
 import { ArticleUnavailable } from '../components/reader/ArticleUnavailable';
+import { ArticleVisibilityTag } from '../components/reader/ArticleVisibilityTag';
+import { ArticleVoteControl } from '../components/reader/ArticleVoteControl';
 import { MarkdownPreview } from '../components/editor/MarkdownPreview';
 
 interface PublishedArticlePageProps {
@@ -87,37 +89,45 @@ export function PublishedArticlePage({ helpPath }: PublishedArticlePageProps) {
   }
 
   return (
-    <div style={{ maxWidth: 860, margin: '0 auto' }}>
-      <Link to={backPath} style={{ fontWeight: 500 }}><ArrowLeftOutlined /> {backLabel}</Link>
+    <div className="kb-page kb-page--reader">
+      <div>
+        <Link to={backPath} className="kb-back-link"><ArrowLeftOutlined /> {backLabel}</Link>
+      </div>
 
       {/* A failed refresh keeps the article last read, with a way to try again. */}
-      {article.error && <div style={{ marginTop: 12 }}><ErrorState error={article.error} onRetry={reload} /></div>}
+      {article.error && <div><ErrorState error={article.error} onRetry={reload} /></div>}
 
-      <article aria-labelledby="kb-article-title" style={{ marginTop: 12 }}>
-        <Typography.Title id="kb-article-title" level={2} style={{ margin: 0, fontWeight: 700 }}>{data.title}</Typography.Title>
-        <Space wrap size={[6, 6]} style={{ margin: '8px 0 4px' }}>
-          {data.tags.map((tag) => (
-            <Link key={tag} to={knowledgeTagPath(tag)} aria-label={`Bài viết cùng tag ${tag}`}><Tag style={{ margin: 0 }}>{tag}</Tag></Link>
-          ))}
-        </Space>
-        <div className="meta">{versionLine(data)}</div>
+      <article aria-labelledby="kb-article-title" className="kb-page kb-page--reader" style={{ margin: 0, width: '100%' }}>
+        <div className="kb-hero">
+          <div className="kb-hero-title-wrap">
+            <Typography.Title id="kb-article-title" level={2} className="kb-hero-title">{data.title}</Typography.Title>
+          </div>
+          <Space wrap size={[6, 6]} style={{ marginTop: 12 }}>
+            {data.visibility === ArticleVisibility.Internal && <ArticleVisibilityTag visibility={data.visibility} />}
+            {data.tags.map((tag) => (
+              <Link key={tag} to={knowledgeTagPath(tag)} aria-label={`Bài viết cùng tag ${tag}`}><Tag style={{ margin: 0 }}>{tag}</Tag></Link>
+            ))}
+          </Space>
+          <div className="meta" style={{ marginTop: 8 }}>{versionLine(data)}</div>
+        </div>
         {section !== undefined && (
           <Alert
+            className="kb-soft-alert"
             type={section === null || sectionFound ? 'info' : 'warning'}
             showIcon
-            style={{ marginTop: 12 }}
             message={sourceNote(section, sectionFound)}
             action={sectionFound ? <Button size="small" onClick={showSection}>Tới mục này</Button> : undefined}
           />
         )}
-        <Card style={{ borderRadius: 8, borderColor: 'var(--bd)', marginTop: 16 }}>
-          <div ref={body}><MarkdownPreview markdown={data.content} /></div>
+        <Card className="kb-sheet">
+          <div ref={body} className="kb-article-body"><MarkdownPreview markdown={data.content} /></div>
         </Card>
+        <ArticleVoteControl article={data} onReload={reload} />
       </article>
 
       {/* PRD J-03: a reader the article did not help goes on to a request. */}
       {helpPath && (
-        <Card size="small" style={{ borderRadius: 8, borderColor: 'var(--bd)', marginTop: 16 }}>
+        <Card size="small" className="kb-help-band">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
             <Typography.Text>Bài viết chưa giải quyết được vấn đề của bạn?</Typography.Text>
             <Button type="primary" onClick={() => navigate(helpPath)}>Tạo yêu cầu hỗ trợ</Button>
@@ -126,7 +136,7 @@ export function PublishedArticlePage({ helpPath }: PublishedArticlePageProps) {
       )}
 
       {canManageKnowledge(user) && (
-        <div style={{ marginTop: 12 }}><Link to={articlePath(data.id)}>Mở bài viết trong trang quản lý</Link></div>
+        <div><Link to={articlePath(data.id)}>Mở bài viết trong trang quản lý</Link></div>
       )}
     </div>
   );

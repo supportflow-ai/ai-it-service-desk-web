@@ -21,7 +21,7 @@ export function KnowledgeDashboardCard() {
   };
 
   return (
-    <Card bordered style={{ borderRadius: 8, borderColor: 'var(--bd)' }}>
+    <Card variant="outlined" style={{ borderRadius: 'var(--radius-lg)', borderColor: 'var(--border-default)', minWidth: 0 }}>
       <Input.Search
         aria-label="Tìm bài viết hướng dẫn"
         allowClear
@@ -42,8 +42,8 @@ export function KnowledgeDashboardCard() {
         {items && items.length > 0 && (
           <ul aria-label="Bài viết mới" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
             {items.map((article) => (
-              <li key={article.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--bd)' }}>
-                <Link to={publishedArticlePath(article.id)} style={{ fontWeight: 500 }}>{article.title}</Link>
+              <li key={article.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--border-default)' }}>
+                <Link to={publishedArticlePath(article.id)} style={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{article.title}</Link>
                 <div className="meta">Xuất bản {formatArticleDate(article.publishedAt ?? article.updatedAt, false)}</div>
               </li>
             ))}

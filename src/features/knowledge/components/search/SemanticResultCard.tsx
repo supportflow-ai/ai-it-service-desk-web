@@ -26,16 +26,16 @@ export function SemanticResultCard({ group, resultsState }: SemanticResultCardPr
   const { best, others } = group;
   const source = (match: SemanticMatch): KnowledgeSourceState => ({ ...resultsState, section: match.section });
   return (
-    <Card size="small" style={{ borderRadius: 8, borderColor: 'var(--bd)' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
-        <Typography.Title level={3} style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
+    <Card size="small" style={{ borderRadius: 'var(--radius-lg)', borderColor: 'var(--border-default)', minWidth: 0 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap', minWidth: 0 }}>
+        <Typography.Title level={3} style={{ margin: 0, fontSize: 16, fontWeight: 600, minWidth: 0, overflowWrap: 'anywhere' }}>
           <Link to={publishedArticlePath(group.articleId)} state={source(best)}>{group.title}</Link>
         </Typography.Title>
         <RelevanceTag score={best.score} />
       </div>
       <div className="meta" style={{ marginTop: 4 }}>Mục: {sectionName(best)}</div>
       {/* Plain text: a passage is stored as Markdown and never goes through a renderer here. */}
-      <Typography.Paragraph style={{ margin: '6px 0 0' }}>{articleExcerpt(best.snippet, 280)}</Typography.Paragraph>
+      <Typography.Paragraph style={{ margin: '6px 0 0', overflowWrap: 'anywhere' }}>{articleExcerpt(best.snippet, 280)}</Typography.Paragraph>
 
       {others.length > 0 && (
         <div style={{ marginTop: 8 }}>

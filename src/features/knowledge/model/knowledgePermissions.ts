@@ -1,12 +1,12 @@
 import { hasAnyRole } from '@/features/auth';
 import type { User } from '@/features/auth';
-import { ArticleStatus } from './knowledge.types';
+import { ArticleStatus, ArticleVisibility } from './knowledge.types';
 import type { ArticleDto } from './knowledge.types';
 
 // UI eligibility only: the backend checks every request (KnowledgeEndpoints and the Knowledge use
-// cases at dev 1506a5b). The rules are mapped in docs/architecture/knowledge-ui-access-map.md.
+// cases at 28a4e4b). The rules are mapped in docs/architecture/knowledge-ui-access-map.md.
 
-type ArticleFacts = Pick<ArticleDto, 'status' | 'authorId'>;
+type ArticleFacts = Pick<ArticleDto, 'status' | 'authorId' | 'visibility'>;
 
 function isAdmin(user: User) {
   return hasAnyRole(user.roles, ['Admin']);
@@ -52,13 +52,31 @@ export function canRepublishArticle(user: User | null, article: ArticleFacts) {
   return article.status === ArticleStatus.Published && mayChangeLifecycle(user, article);
 }
 
+/** UnarchiveArticleUseCase: the author (an Agent) or an Admin, from Archived only (restores to Draft). */
+export function canUnarchiveArticle(user: User | null, article: ArticleFacts) {
+  return article.status === ArticleStatus.Archived && mayChangeLifecycle(user, article);
+}
+
+/** DeleteDraftArticleUseCase: the author (an Agent) or an Admin, from Draft only. */
+export function canDeleteDraftArticle(user: User | null, article: ArticleFacts) {
+  return article.status === ArticleStatus.Draft && mayChangeLifecycle(user, article);
+}
+
+/** VoteArticleUseCase: any signed-in user may vote on Published articles they can read (Internal is staff-only). */
+export function canVoteArticle(user: User | null, article: ArticleFacts) {
+  if (!user || article.status !== ArticleStatus.Published) return false;
+  if (article.visibility === ArticleVisibility.Internal && !canManageKnowledge(user)) return false;
+  return true;
+}
+
 /**
  * GetArticleDetail: an Admin reads every article; an Agent reads Published ones and their own;
- * anyone else Published ones only. The staff list returned more than this before ced117c (gap G1), so the list
- * uses it to lock the rows that would only open on a "not found" page.
+ * anyone else Public Published ones only.
  */
 export function canOpenArticle(user: User | null, article: ArticleFacts) {
   if (!user) return false;
   if (isAdmin(user)) return true;
-  return article.status === ArticleStatus.Published || (canManageKnowledge(user) && isArticleAuthor(user, article));
+  if (canManageKnowledge(user) && isArticleAuthor(user, article)) return true;
+  if (article.status !== ArticleStatus.Published) return false;
+  return article.visibility !== ArticleVisibility.Internal || canManageKnowledge(user);
 }

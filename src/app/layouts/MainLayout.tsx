@@ -1,29 +1,37 @@
-import { useState } from 'react';
-import { Button, Input, Layout, Menu, Space, Typography } from 'antd';
+import { useEffect, useRef, useState } from 'react';
+import { Avatar, Button, Input, Layout, Menu, Typography } from 'antd';
 import {
+  ApartmentOutlined,
   AppstoreOutlined,
-  BellOutlined,
+  BarChartOutlined,
   BookOutlined,
   CheckSquareOutlined,
   KeyOutlined,
   LogoutOutlined,
   PlusCircleOutlined,
+  SafetyCertificateOutlined,
   SearchOutlined,
   SettingOutlined,
+  TeamOutlined,
   UnorderedListOutlined,
 } from '@ant-design/icons';
 import type { ReactNode } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { formatUserInitials, getSafeAvatarSrc } from '@/features/account';
 import { ChangePasswordModal, useAuth } from '@/features/auth';
 import type { Role } from '@/features/auth';
+import { NotificationBell } from '@/features/notifications';
+import { SupportFlowBrand } from '@/shared/brand';
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary';
 import { getNavigation } from '../navigation/navigationConfig';
-import { ThemeSwitch } from './ThemeSwitch';
+import { useThemeMode } from '../providers/themeMode';
 import { routeConfig } from '../router/routeConfig';
+import { ThemeSwitch } from './ThemeSwitch';
 
 const { Sider, Header, Content } = Layout;
 const { Text } = Typography;
 
+const MOBILE_QUERY = '(max-width: 575.98px)';
 const roleLabels: Record<Role, string> = { Admin: 'Quản trị viên', Agent: 'Kỹ thuật viên', Requester: 'Người yêu cầu' };
 const roleOrder: readonly Role[] = ['Admin', 'Agent', 'Requester'];
 const menuIcons: Partial<Record<string, ReactNode>> = {
@@ -34,15 +42,52 @@ const menuIcons: Partial<Record<string, ReactNode>> = {
   [routeConfig.knowledge.path]: <BookOutlined />,
   [routeConfig.knowledgeAdmin.path]: <BookOutlined />,
   [routeConfig.admin.path]: <SettingOutlined />,
+  [routeConfig.securityAudit.path]: <SafetyCertificateOutlined />,
+  [routeConfig.supportTeams.path]: <TeamOutlined />,
+  [routeConfig.departments.path]: <ApartmentOutlined />,
+  [routeConfig.reports.path]: <BarChartOutlined />,
 };
+
+function readIsMobile() {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(MOBILE_QUERY).matches;
+}
+
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(readIsMobile);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
+    const query = window.matchMedia(MOBILE_QUERY);
+    const onChange = (event: MediaQueryListEvent) => setIsMobile(event.matches);
+    query.addEventListener('change', onChange);
+    setIsMobile(query.matches);
+    return () => query.removeEventListener('change', onChange);
+  }, []);
+
+  return isMobile;
+}
 
 export function MainLayout() {
   const { user, logout } = useAuth();
+  const { resolved } = useThemeMode();
   const navigate = useNavigate();
   const location = useLocation();
+  const isMobile = useIsMobile();
   const [openPasswordModal, setOpenPasswordModal] = useState(false);
   // Below the `lg` breakpoint (tablet) the sidebar folds to icons so the page keeps its width.
   const [collapsed, setCollapsed] = useState(false);
+  const passwordButtonRef = useRef<HTMLButtonElement>(null);
+  const wasPasswordModalOpenRef = useRef(false);
+
+  useEffect(() => {
+    if (wasPasswordModalOpenRef.current && !openPasswordModal) {
+      const active = document.activeElement;
+      if (!active || active === document.body || active === document.documentElement) {
+        passwordButtonRef.current?.focus();
+      }
+    }
+    wasPasswordModalOpenRef.current = openPasswordModal;
+  }, [openPasswordModal]);
 
   const roleText = roleOrder.filter((role) => user?.roles.includes(role)).map((role) => roleLabels[role]).join(' · ');
   // The menu, and its order, come from the role-based navigation: nothing is added per screen here.
@@ -57,137 +102,113 @@ export function MainLayout() {
   )?.key ?? location.pathname;
 
   return (
-    <Layout style={{ minHeight: '100vh', background: 'var(--bg)' }}>
+    <Layout className="app-shell">
       <Sider
+        className="app-shell-sider"
         width={220}
-        collapsedWidth={72}
+        collapsedWidth={isMobile ? 56 : 72}
         breakpoint="lg"
         collapsed={collapsed}
         onBreakpoint={setCollapsed}
-        theme="light"
-        style={{
-          borderRight: '1px solid var(--bd)',
-          display: 'flex',
-          flexDirection: 'column',
-          position: 'sticky',
-          top: 0,
-          height: '100vh',
-        }}
+        theme={resolved}
       >
-        <div style={{ padding: collapsed ? '18px 8px 12px' : '18px 20px 12px', borderBottom: '1px solid var(--bd2)', textAlign: collapsed ? 'center' : undefined }}>
+        <div className={collapsed ? 'app-shell-brand app-shell-brand--compact' : 'app-shell-brand'}>
           <Link
             to="/"
             aria-label="SupportFlow – Trang chủ"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              cursor: 'pointer',
-              fontWeight: 700,
-              fontSize: 16,
-              color: 'var(--pr)',
-            }}
+            className={collapsed ? 'app-shell-brand-link app-shell-brand-link--compact' : 'app-shell-brand-link'}
           >
-            <span style={{ fontSize: 20, margin: collapsed ? '0 auto' : undefined }} aria-label="SupportFlow" title="SupportFlow">{collapsed ? 'SF' : 'SupportFlow'}</span>
+            <SupportFlowBrand compact={collapsed} />
           </Link>
           {!collapsed && (
-            <div style={{ fontSize: 11, color: 'var(--tx3)', marginTop: 2 }}>
+            <div className="app-shell-brand-subtitle">
               Hệ thống hỗ trợ IT nội bộ
             </div>
           )}
         </div>
 
-        <div style={{ flex: 1, padding: '12px 0', overflowY: 'auto' }}>
+        <div className="app-shell-sider-menu">
           <Menu
             mode="inline"
             selectedKeys={[selectedKey]}
             items={menuItems}
             inlineCollapsed={collapsed}
             onClick={({ key }) => navigate(key)}
-            style={{ borderRight: 0 }}
           />
         </div>
 
         {user && !collapsed && (
-          <div
-            style={{
-              padding: '12px 16px',
-              borderTop: '1px solid var(--bd2)',
-              fontSize: 12,
-              background: 'var(--sf)',
-            }}
-          >
-            <div style={{ fontWeight: 600, color: 'var(--tx)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <div className="app-shell-sider-user">
+            <div className="app-shell-sider-user-name">
               {user.fullName ?? user.email}
             </div>
-            <div style={{ color: 'var(--tx3)', fontSize: 11, marginTop: 2 }} data-testid="current-roles">
+            <div className="app-shell-sider-user-roles" data-testid="current-roles">
               {roleText || 'Chưa có vai trò'}
             </div>
           </div>
         )}
       </Sider>
 
-      <Layout>
-        <Header
-          style={{
-            background: 'var(--sf)',
-            borderBottom: '1px solid var(--bd)',
-            padding: '0 24px',
-            gap: 16,
-            height: 60,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            position: 'sticky',
-            top: 0,
-            zIndex: 10,
-          }}
-        >
-          {/* No search or notification endpoint exists yet, so both stay locked and say so. */}
-          <div className="app-header-search" style={{ flex: 1, maxWidth: 420 }} title="Chưa hỗ trợ tìm kiếm">
+      <Layout className="app-shell-main">
+        <Header className="app-shell-header">
+          {/* No search endpoint exists yet, so it stays locked and says so. */}
+          <div className="app-header-search" title="Chưa hỗ trợ tìm kiếm">
             <Input
               disabled
               aria-label="Tìm kiếm (chưa hỗ trợ)"
-              prefix={<SearchOutlined style={{ color: 'var(--tx3)' }} />}
+              prefix={<SearchOutlined className="app-header-search-icon" />}
               placeholder="Tìm kiếm: chưa hỗ trợ"
-              style={{ borderRadius: 6, background: 'var(--sf2)' }}
+              className="app-header-search-input"
             />
           </div>
 
-          <Space size="middle" align="center">
+          <div className="app-header-actions">
             <ThemeSwitch />
-            <Button
-              type="text"
-              disabled
-              icon={<BellOutlined />}
-              style={{ color: 'var(--tx2)' }}
-              title="Thông báo: chưa hỗ trợ"
-              aria-label="Thông báo (chưa hỗ trợ)"
-            />
-            <Text className="app-greeting" style={{ fontSize: '13px', color: 'var(--tx2)' }}>
+            {user && <NotificationBell />}
+            <Text className="app-greeting">
               Xin chào, <b>{user?.fullName ?? user?.email}</b>
             </Text>
+            {user && (
+              <Button
+                className="app-header-action-btn"
+                size="small"
+                onClick={() => navigate(routeConfig.securitySettings.path)}
+                aria-label="Hồ sơ & Bảo mật"
+                icon={
+                  <Avatar
+                    size={18}
+                    src={getSafeAvatarSrc(user.avatarUrl)}
+                    alt=""
+                  >
+                    {formatUserInitials(user.fullName, user.email)}
+                  </Avatar>
+                }
+              >
+                Bảo mật
+              </Button>
+            )}
             <Button
+              ref={passwordButtonRef}
+              className="app-header-action-btn"
               icon={<KeyOutlined />}
               onClick={() => setOpenPasswordModal(true)}
               size="small"
-              style={{ borderRadius: 6 }}
             >
               Đổi mật khẩu
             </Button>
             <Button
+              className="app-header-action-btn app-header-logout-btn"
               icon={<LogoutOutlined />}
               onClick={logout}
               danger
               size="small"
-              style={{ borderRadius: 6 }}
             >
               Đăng xuất
             </Button>
-          </Space>
+          </div>
         </Header>
 
-        <Content style={{ padding: '24px 32px', minHeight: 'calc(100vh - 60px)' }}>
+        <Content className="app-shell-content">
           <ErrorBoundary key={location.pathname}>
             <Outlet />
           </ErrorBoundary>

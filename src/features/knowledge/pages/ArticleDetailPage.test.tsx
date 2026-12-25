@@ -67,7 +67,10 @@ it("offers nothing to change on another author's published article to an Agent",
   await screen.findByRole('heading', { level: 2, name: othersPublished.title });
   expect(screen.getByText(/Tác giả: Người khác/)).toBeInTheDocument();
   expect(screen.getByText(/Xuất bản \d\d:\d\d 03\/11\/2026/)).toBeInTheDocument();
-  expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  for (const name of [/Sửa/, /Xuất bản/, /Lưu trữ/, /Xóa nháp/, /Khôi phục về nháp/]) {
+    expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+  }
+  expect(screen.getByRole('button', { name: /Hữu ích/ })).toBeInTheDocument();
 });
 
 it('lets an Admin archive a published article, then shows it archived', async () => {

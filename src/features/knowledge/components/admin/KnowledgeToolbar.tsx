@@ -1,32 +1,30 @@
-import { Button, Input, Space } from 'antd';
-import type { ArticleListFilters } from '../../model/knowledge.types';
-import { articleStatusTabs } from '../../model/articleList';
+import { Button, Input, Select } from 'antd';
+import type { ArticleListFilters, ArticleVisibility } from '../../model/knowledge.types';
+import { articleStatusTabs, articleVisibilityOptions } from '../../model/articleList';
 
 interface KnowledgeToolbarProps {
   filters: ArticleListFilters;
   totalCount: number | undefined;
-  onChange: (patch: Partial<Pick<ArticleListFilters, 'status' | 'tag' | 'query'>>) => void;
+  onChange: (patch: Partial<Pick<ArticleListFilters, 'status' | 'visibility' | 'tag' | 'query'>>) => void;
 }
 
-function tabStyle(active: boolean) {
-  return {
-    borderRadius: 0,
-    borderBottom: active ? '2px solid var(--pr)' : '2px solid transparent',
-    color: active ? 'var(--pr)' : 'var(--tx2)',
-    fontWeight: 600,
-    padding: '8px 16px',
-    height: 'auto',
-  };
-}
+const visibilitySelectOptions = articleVisibilityOptions.map(({ value, label }) => ({ value, label }));
 
 export function KnowledgeToolbar({ filters, totalCount, onChange }: KnowledgeToolbarProps) {
   return (
-    <>
-      <div role="tablist" aria-label="Trạng thái bài viết" style={{ display: 'flex', borderBottom: '1px solid var(--bd)', marginBottom: 12 }}>
+    <div className="kb-toolbar-band">
+      <div role="tablist" aria-label="Trạng thái bài viết" className="kb-tablist">
         {articleStatusTabs.map(({ status, label }) => {
           const active = status === filters.status;
           return (
-            <Button key={label} type="text" role="tab" aria-selected={active} onClick={() => onChange({ status })} style={tabStyle(active)}>
+            <Button
+              key={label}
+              type="text"
+              role="tab"
+              aria-selected={active}
+              onClick={() => onChange({ status })}
+              className={active ? 'kb-tab kb-tab--active' : 'kb-tab'}
+            >
               {label}{active && totalCount !== undefined ? ` (${totalCount})` : ''}
             </Button>
           );
@@ -34,14 +32,14 @@ export function KnowledgeToolbar({ filters, totalCount, onChange }: KnowledgeToo
       </div>
 
       {/* Remounted when the URL changes, so the boxes always show the filters in force. */}
-      <Space wrap style={{ marginBottom: 16 }}>
+      <div className="kb-filter-row">
         <Input.Search
           key={`q-${filters.query}`}
           aria-label="Tìm bài viết"
           allowClear
           defaultValue={filters.query}
           placeholder="Tìm theo tiêu đề hoặc nội dung"
-          style={{ width: 320 }}
+          style={{ flex: '1 1 220px', width: '100%', maxWidth: 320, minWidth: 0 }}
           onSearch={(value) => onChange({ query: value.trim() })}
         />
         <Input.Search
@@ -50,10 +48,20 @@ export function KnowledgeToolbar({ filters, totalCount, onChange }: KnowledgeToo
           allowClear
           defaultValue={filters.tag}
           placeholder="Lọc theo tag, ví dụ: vpn"
-          style={{ width: 240 }}
+          style={{ flex: '1 1 180px', width: '100%', maxWidth: 240, minWidth: 0 }}
           onSearch={(value) => onChange({ tag: value.trim() })}
         />
-      </Space>
-    </>
+        <Select<ArticleVisibility>
+          aria-label="Phạm vi hiển thị"
+          allowClear
+          virtual={false}
+          placeholder="Phạm vi: Tất cả"
+          style={{ flex: '0 1 180px', width: '100%', maxWidth: 200, minWidth: 140 }}
+          value={filters.visibility ?? undefined}
+          options={visibilitySelectOptions}
+          onChange={(value?: ArticleVisibility) => onChange({ visibility: value ?? null })}
+        />
+      </div>
+    </div>
   );
 }

@@ -58,7 +58,43 @@ it('lets a session that cannot be checked be retried or left, and keeps the toke
   renderGuarded();
   expect(await screen.findByRole('button', { name: 'Thử lại' })).toBeInTheDocument();
   expect(sessionStore.getSnapshot().token).toBe(proof('C'));
-  await userEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }));
+  await userEvent.click(screen.getByRole('button', { name: /Đăng xuất/ }));
   await waitFor(() => expect(sessionStore.getSnapshot().token).toBeNull());
   expect(await screen.findByTestId('login')).toHaveTextContent('login from nowhere');
+});
+
+it('blocks dashboard when mustChangePassword is true and still allows logout', async () => {
+  sessionStore.setToken(proof('C'));
+  server.use(
+    http.get('http://localhost/api/auth/me', () =>
+      HttpResponse.json({ ...user, roles: ['Admin'], mustChangePassword: true }),
+    ),
+  );
+  renderGuarded(['Admin']);
+  expect(await screen.findByTestId('must-change-password-gate')).toBeInTheDocument();
+  expect(screen.queryByText('private page')).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: /Đăng xuất/ }));
+  await waitFor(() => expect(sessionStore.getSnapshot().token).toBeNull());
+  expect(await screen.findByTestId('login')).toBeInTheDocument();
+});
+
+it('requires changing password before leaving the mustChangePassword gate', async () => {
+  sessionStore.setToken(proof('C'));
+  server.use(
+    http.get('http://localhost/api/auth/me', () =>
+      HttpResponse.json({ ...user, roles: ['Requester'], mustChangePassword: true }),
+    ),
+    http.post('http://localhost/api/auth/change-password', () =>
+      HttpResponse.json({ message: 'Đổi mật khẩu thành công.' }),
+    ),
+  );
+  const actor = userEvent.setup();
+  renderGuarded(['Requester']);
+  expect(await screen.findByTestId('must-change-password-gate')).toBeInTheDocument();
+  await actor.type(screen.getByLabelText('Mật khẩu hiện tại'), 'TempPass1');
+  await actor.type(screen.getByLabelText('Mật khẩu mới'), 'StrongPass2');
+  await actor.type(screen.getByLabelText('Xác nhận mật khẩu mới'), 'StrongPass2');
+  await actor.click(screen.getByRole('button', { name: 'Đổi mật khẩu và tiếp tục' }));
+  await waitFor(() => expect(sessionStore.getSnapshot().token).toBeNull());
+  expect(await screen.findByTestId('login')).toBeInTheDocument();
 });

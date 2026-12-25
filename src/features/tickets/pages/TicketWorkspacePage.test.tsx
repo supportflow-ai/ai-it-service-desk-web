@@ -127,23 +127,52 @@ it('runs the whole agent flow on one screen: self-assign, claim, comment, resolv
       return HttpResponse.json(item, { status: 201 });
     }),
   );
+  const cardByTitle = (title: string) => {
+    const card = screen.getByText(title).closest<HTMLElement>('.ant-card');
+    if (!card) throw new Error(`${title} card is missing`);
+    return card;
+  };
   renderAt(ticketA.id);
 
-  await actor.click(await screen.findByRole('button', { name: /Nhận về tôi/ }));
-  await waitFor(() => expect(sidebarField('Phụ trách')).toHaveTextContent('Bạn'));
+  const sidebarCard = await screen.findByText('Thông tin ticket').then((heading) => {
+    const card = heading.closest<HTMLElement>('.ant-card');
+    if (!card) throw new Error('Ticket info card is missing');
+    return card;
+  });
+  const sidebarValue = (label: string) => {
+    const term = within(sidebarCard).getByText(label, { selector: 'dt' });
+    const value = term.nextElementSibling;
+    if (!(value instanceof HTMLElement)) throw new Error(`No value for ${label}`);
+    return value;
+  };
+  const assignCard = cardByTitle('Phân công');
+  const commandCard = cardByTitle('Thao tác xử lý');
+  const composerCard = cardByTitle('Soạn phản hồi');
+  const assignQueries = within(assignCard);
+  const commandQueries = within(commandCard);
+  const composerQueries = within(composerCard);
 
-  await actor.click(screen.getByRole('button', { name: /Nhận xử lý/ }));
-  expect(await screen.findByRole('button', { name: /Giải quyết/ })).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /Nhận về tôi/ })).not.toBeInTheDocument();
+  await assignQueries.findByText('Nhận về tôi');
+  await actor.click(assignQueries.getByRole('button', { name: /Nhận về tôi/ }));
+  await waitFor(() => expect(sidebarValue('Phụ trách')).toHaveTextContent('Bạn'));
 
-  fireEvent.change(screen.getByRole('textbox', { name: 'Nội dung bình luận' }), { target: { value: 'Đã kiểm tra cấu hình VPN' } });
-  await actor.click(screen.getByRole('button', { name: 'Gửi bình luận' }));
+  await actor.click(commandQueries.getByRole('button', { name: /Nhận xử lý/ }));
+  await commandQueries.findByText('Giải quyết');
+  const resolveButton = commandQueries.getByRole('button', { name: /Giải quyết/ });
+  expect(resolveButton).toBeInTheDocument();
+  expect(assignQueries.queryByRole('button', { name: /Nhận về tôi/ })).not.toBeInTheDocument();
+
+  fireEvent.change(composerQueries.getByRole('textbox', { name: 'Nội dung bình luận' }), { target: { value: 'Đã kiểm tra cấu hình VPN' } });
+  await actor.click(composerQueries.getByRole('button', { name: 'Gửi bình luận' }));
   expect(await screen.findByText('Đã kiểm tra cấu hình VPN')).toBeInTheDocument();
 
-  await actor.click(screen.getByRole('button', { name: /Giải quyết/ }));
-  await actor.click(await screen.findByRole('button', { name: 'Xác nhận giải quyết' }));
-  await waitFor(() => expect(sidebarField('Trạng thái')).toHaveTextContent('Đã giải quyết'));
-  expect(screen.getByText(/Không có thao tác nào khả dụng/)).toBeInTheDocument();
+  await actor.click(resolveButton);
+  const confirmResolveText = await screen.findByText('Xác nhận giải quyết');
+  const resolveDialog = confirmResolveText.closest<HTMLElement>('[role="dialog"]');
+  if (!resolveDialog) throw new Error('Resolve dialog is missing');
+  await actor.click(within(resolveDialog).getByRole('button', { name: 'Xác nhận giải quyết' }));
+  await waitFor(() => expect(sidebarValue('Trạng thái')).toHaveTextContent('Đã giải quyết'));
+  expect(commandQueries.getByText(/Không có thao tác nào khả dụng/)).toBeInTheDocument();
   // Four writes, each re-rendering the whole workspace in jsdom: 15–20 s, above the 15 s default.
 }, 30_000);
 
@@ -232,28 +261,32 @@ it('hosts the injected AI panel for the loaded ticket and shows no invented AI d
 });
 
 it('preserves the operation key on network failure and renews it on edits and success', async () => {
-  const user = userEvent.setup({ delay: null });
+  const actor = userEvent.setup({ delay: null });
   const keys: (string | null)[] = [];
   server.use(http.post('http://localhost/api/tickets/:id/comments', ({ request }) => {
     keys.push(request.headers.get('Idempotency-Key'));
     return keys.length <= 2 ? HttpResponse.error() : HttpResponse.json(timelineItemA, { status: 201 });
   }));
   renderWorkspace();
-  const input = await screen.findByRole('textbox', { name: 'Nội dung bình luận' });
-  const send = screen.getByRole('button', { name: 'Gửi bình luận' });
+  const composerHeading = await screen.findByText('Soạn phản hồi');
+  const composerCard = composerHeading.closest<HTMLElement>('.ant-card');
+  if (!composerCard) throw new Error('Composer card is missing');
+  const composerQueries = within(composerCard);
+  const input = composerQueries.getByRole('textbox', { name: 'Nội dung bình luận' });
+  const send = composerQueries.getByRole('button', { name: 'Gửi bình luận' });
   fireEvent.change(input, { target: { value: 'abc' } });
   for (let i = 1; i <= 2; i++) {
-    await user.click(send);
+    await actor.click(send);
     await waitFor(() => expect(keys).toHaveLength(i));
     await waitFor(() => expect(input).toBeEnabled());
   }
   expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
   expect(keys[1]).toBe(keys[0]);
   fireEvent.change(input, { target: { value: 'abcd' } });
-  await user.click(send);
+  await actor.click(send);
   await waitFor(() => expect(input).toHaveValue(''));
   fireEvent.change(input, { target: { value: 'abcd' } });
-  await user.click(send);
+  await actor.click(send);
   await waitFor(() => expect(input).toHaveValue(''));
   expect(keys).toHaveLength(4);
   expect(new Set(keys).size).toBe(3);

@@ -71,23 +71,25 @@ export function CreateTicketPage({ aiPanel }: CreateTicketPageProps = {}) {
     : aiPanel;
 
   return (
-    <div style={{ maxWidth: 1100, margin: '0 auto' }}>
-      <Title level={2} style={{ margin: '0 0 20px', fontWeight: 700 }}>
-        Tạo yêu cầu
-      </Title>
+    <div className="tk-page tk-create-page">
+      <div className="tk-page-header">
+        <div className="tk-page-header-copy">
+          <span className="tk-page-kicker" aria-hidden="true" />
+          <Title level={2} className="tk-page-title">
+            Tạo yêu cầu
+          </Title>
+        </div>
+      </div>
 
-      {create.error && <ErrorState error={create.error} />}
+      {create.error && (
+        <div className="tk-section-gap">
+          <ErrorState error={create.error} />
+        </div>
+      )}
 
       <Row gutter={[24, 24]} align="top">
         <Col xs={24} lg={renderedAiPanel ? 15 : 24}>
-          <Card
-            bordered
-            style={{
-              borderRadius: 8,
-              borderColor: 'var(--bd)',
-              background: 'var(--sf)',
-            }}
-          >
+          <Card variant="outlined" className="tk-sheet-card tk-form-card">
             <CreateTicketForm
               form={form}
               pending={create.isPending || uploads.progress !== null}
@@ -97,7 +99,7 @@ export function CreateTicketPage({ aiPanel }: CreateTicketPageProps = {}) {
               onSubmit={submit}
             />
             {uploads.progress && (
-              <div style={{ marginTop: 12 }} role="status">
+              <div className="tk-upload-progress" role="status">
                 <Typography.Text style={{ fontSize: 13 }}>
                   Đã tạo yêu cầu. Đang tải tệp {uploads.progress.current}/{uploads.progress.total}: {uploads.progress.fileName}
                 </Typography.Text>

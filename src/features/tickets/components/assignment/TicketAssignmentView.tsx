@@ -32,31 +32,42 @@ export function TicketAssignmentView({
   unassigning, isPending, failure, setChosenAgentId, reload, selfAssign, assignChosen, unassign, openTransfer,
 }: AssignmentProps) {
   return (
-    <Card title="Phân công" size="small" style={{ borderRadius: 8, borderColor: 'var(--bd)', background: 'var(--sf)' }}>
+    <Card
+      variant="outlined"
+      title="Phân công"
+      size="small"
+      className="tk-ws-assignment-card"
+    >
       {failure && (
         <Alert
           type="error"
           showIcon
+          className="tk-ws-alert"
           message={failure.message}
           action={failure.reloadable ? <Button size="small" onClick={reload}>Tải lại</Button> : undefined}
           style={{ marginBottom: 12 }}
         />
       )}
 
-      <div style={{ marginBottom: 12 }}>
-        <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block' }}>
-          Đội hỗ trợ:
-        </Typography.Text>
-        <Tag color="geekblue" icon={<ApartmentOutlined />} style={{ marginTop: 2, padding: '2px 8px', fontSize: 13 }}>
-          {currentTeamName}
-        </Tag>
+      <div className="tk-ws-assignment-summary">
+        <div className="tk-ws-assignment-row">
+          <Typography.Text type="secondary" className="tk-ws-assignment-label">
+            Đội hỗ trợ
+          </Typography.Text>
+          <Tag icon={<ApartmentOutlined aria-hidden="true" />} className="tk-ws-team-tag">
+            <span>{currentTeamName}</span>
+          </Tag>
+        </div>
+
+        <div className="tk-ws-assignment-row">
+          <Typography.Text type="secondary" className="tk-ws-assignment-label">
+            Phụ trách
+          </Typography.Text>
+          <strong className="tk-ws-assignment-person">{assignee}</strong>
+        </div>
       </div>
 
-      <Typography.Paragraph style={{ marginBottom: 12 }}>
-        Phụ trách: <strong>{assignee}</strong>
-      </Typography.Paragraph>
-
-      <Space direction="vertical" style={{ width: '100%' }}>
+      <Space direction="vertical" className="tk-ws-stack" size={8}>
         {allowTransfer && (
           <Button
             block

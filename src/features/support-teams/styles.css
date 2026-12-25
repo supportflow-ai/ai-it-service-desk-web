@@ -1,0 +1,332 @@
+/* ==========================================================================
+ * Support Teams Administration — Soft UI Evolution (Futami S1)
+ * Scoped under .st-page. Zero raw hex literals: derives from S1 tokens.
+ * ========================================================================== */
+.st-page {
+  --st-r-surface: 20px;
+  --st-r-organic: 22px 14px 20px 12px;
+  --st-r-panel: 16px;
+  --st-r-inset: 12px;
+  --st-r-control: 10px;
+  --st-r-soft-tag: 8px;
+
+  --st-surface-sheet: var(--surface-raised);
+  --st-surface-hero: linear-gradient(
+    158deg,
+    color-mix(in srgb, var(--surface-subtle) 72%, var(--surface-raised)) 0%,
+    var(--surface-raised) 58%
+  );
+  --st-surface-nest: color-mix(in srgb, var(--surface-subtle) 82%, var(--surface-page));
+  --st-surface-info-well: color-mix(in srgb, var(--status-info-bg) 82%, var(--surface-raised));
+  --st-border-hairline: color-mix(in srgb, var(--border-default) 64%, transparent);
+  --st-border-soft: color-mix(in srgb, var(--border-default) 44%, transparent);
+
+  --st-shadow-float:
+    0 1px 2px color-mix(in srgb, var(--palette-ink) 4%, transparent),
+    0 10px 28px -12px color-mix(in srgb, var(--palette-ink) 9%, transparent);
+  --st-shadow-soft:
+    0 1px 2px color-mix(in srgb, var(--palette-ink) 3%, transparent),
+    0 6px 18px -10px color-mix(in srgb, var(--palette-ink) 6%, transparent);
+  --st-shadow-btn: 0 2px 6px -2px color-mix(in srgb, var(--palette-ink) 12%, transparent);
+
+  max-width: 1040px;
+  margin: 0 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+:root[data-theme="dark"] .st-page {
+  --st-surface-hero: linear-gradient(
+    158deg,
+    color-mix(in srgb, var(--surface-elevated) 92%, var(--surface-subtle)) 0%,
+    var(--surface-raised) 62%
+  );
+  --st-surface-nest: color-mix(in srgb, var(--surface-subtle) 88%, var(--surface-raised));
+  --st-surface-info-well: color-mix(in srgb, var(--status-info-bg) 88%, var(--surface-raised));
+  --st-border-hairline: color-mix(in srgb, var(--border-default) 82%, transparent);
+  --st-border-soft: color-mix(in srgb, var(--border-default) 56%, transparent);
+
+  --st-shadow-float:
+    inset 0 1px 0 color-mix(in srgb, var(--text-primary) 5%, transparent),
+    0 12px 30px -14px rgb(0 0 0 / 52%);
+  --st-shadow-soft:
+    inset 0 1px 0 color-mix(in srgb, var(--text-primary) 4%, transparent),
+    0 6px 18px -10px rgb(0 0 0 / 40%);
+  --st-shadow-btn: 0 2px 8px -2px rgb(0 0 0 / 38%);
+}
+
+/* Softened controls */
+.st-page .ant-btn {
+  border-radius: var(--st-r-control);
+  transition:
+    background-color var(--motion-base) var(--ease-fluid),
+    border-color var(--motion-base) var(--ease-fluid),
+    color var(--motion-base) var(--ease-fluid),
+    box-shadow var(--motion-base) var(--ease-fluid);
+}
+
+.st-page .ant-btn-default:not(.ant-btn-primary):not(.ant-btn-variant-solid):not(.ant-btn-dangerous):not(:disabled) {
+  border-color: var(--st-border-hairline);
+  background: var(--st-surface-sheet);
+}
+
+.st-page .ant-btn-default:not(.ant-btn-primary):not(.ant-btn-variant-solid):not(.ant-btn-dangerous):not(:disabled):hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+.st-page .ant-btn-primary:not(:disabled) {
+  box-shadow: var(--st-shadow-btn);
+}
+
+.st-page .ant-select-selector {
+  border-radius: var(--st-r-control) !important;
+  border-color: var(--st-border-hairline) !important;
+  background: var(--st-surface-sheet) !important;
+}
+
+.st-page :where(a[href], button, input, select, textarea, [tabindex]):focus-visible,
+.st-page :is(button, a).ant-btn:not(:disabled):focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+/* Organic editorial hero header */
+.st-hero {
+  border-radius: var(--st-r-organic);
+  border: var(--border-width) solid var(--st-border-hairline);
+  background: var(--st-surface-hero);
+  box-shadow: var(--st-shadow-float);
+  padding: var(--space-5) var(--space-6);
+}
+
+.st-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.st-hero-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.st-hero-title-wrap::before {
+  content: "";
+  display: inline-block;
+  width: 20px;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--action-primary);
+  flex-shrink: 0;
+}
+
+.st-hero-title.ant-typography {
+  margin: 0;
+  font-weight: 700;
+  font-size: clamp(1.25rem, 1.8vw, 1.55rem);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.st-hero-desc.ant-typography {
+  margin: var(--space-2) 0 0;
+  max-width: 68ch;
+  font-size: var(--font-size-base);
+}
+
+/* Borderless calm info well */
+.st-info-note.ant-alert {
+  border-radius: var(--st-r-inset);
+  border: 0;
+  background: var(--st-surface-info-well);
+  padding: 10px 14px;
+}
+
+.st-loader {
+  text-align: center;
+  padding: 48px var(--space-4);
+  border-radius: var(--st-r-surface);
+  background: var(--st-surface-nest);
+}
+
+.st-team-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* Team sheet card */
+.st-team-card.ant-card {
+  border-radius: var(--st-r-panel);
+  border: var(--border-width) solid var(--st-border-hairline);
+  background: var(--st-surface-sheet);
+  box-shadow: var(--st-shadow-soft);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.st-team-card .ant-card-head {
+  padding: 4px var(--space-5);
+  border-bottom: var(--border-width) solid var(--st-border-soft);
+  background: transparent;
+}
+
+.st-team-card .ant-card-head-wrapper {
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.st-team-card .ant-card-head-title {
+  padding: 10px 0;
+  white-space: normal;
+  overflow: visible;
+}
+
+.st-team-card .ant-card-body {
+  padding: var(--space-4) var(--space-5);
+}
+
+.st-code-tag.ant-tag {
+  margin: 0;
+  border: 0;
+  border-radius: var(--st-r-soft-tag);
+  padding: 2px 9px;
+  background: var(--st-surface-nest);
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+}
+
+.st-team-card .status-tag {
+  border-radius: var(--st-r-soft-tag);
+  padding: 2px 8px;
+}
+
+/* Soft table inside team card */
+.st-team-card .ant-table {
+  background: transparent;
+}
+
+.st-team-card .ant-table-thead > tr > th {
+  background: var(--st-surface-nest);
+  border-bottom: var(--border-width) solid var(--st-border-soft);
+  color: var(--text-muted);
+  font-weight: var(--weight-semibold);
+  font-size: var(--font-size-sm);
+}
+
+.st-team-card .ant-table-thead > tr > th:first-child {
+  border-start-start-radius: var(--st-r-inset);
+}
+
+.st-team-card .ant-table-thead > tr > th:last-child {
+  border-start-end-radius: var(--st-r-inset);
+}
+
+.st-team-card .ant-table-tbody > tr > td {
+  border-bottom: var(--border-width) solid var(--st-border-soft);
+  transition: background-color var(--motion-fast) var(--ease-fluid);
+}
+
+.st-team-card .ant-table-tbody > tr:hover > td {
+  background: var(--surface-hover);
+}
+
+.st-team-card .ant-table-tbody > tr:last-child > td {
+  border-bottom: 0;
+}
+
+/* Borderless recessed add-member strip */
+.st-add-member {
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--st-r-inset);
+  background: var(--st-surface-nest);
+  border: var(--border-width) solid transparent;
+}
+
+:root[data-theme="dark"] .st-page .st-add-member {
+  border-color: var(--st-border-soft);
+}
+
+.st-add-member-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.st-add-member-select {
+  flex: 1 1 200px;
+  width: 100%;
+  max-width: 320px;
+  min-width: 0;
+}
+
+.st-add-member-hint.ant-typography {
+  margin: var(--space-2) 0 0;
+  font-size: 13px;
+}
+
+.st-team-card .ant-table-thead > tr > th::before {
+  background-color: var(--st-border-soft) !important;
+}
+
+.st-team-card .ant-table-wrapper .ant-table-placeholder,
+.st-team-card .ant-table-wrapper .ant-table-placeholder .ant-table-cell,
+.st-team-card .ant-table-wrapper .ant-table-placeholder .ant-empty-description,
+.st-page .ant-empty-description {
+  color: var(--text-subtle);
+}
+
+.st-modal .ant-modal-content {
+  border-radius: 16px;
+  border: var(--border-width) solid color-mix(in srgb, var(--border-default) 70%, transparent);
+  box-shadow: var(--shadow-overlay);
+}
+
+.st-page .ant-tabs-nav {
+  margin-bottom: var(--space-4);
+}
+
+@media (max-width: 575.98px) {
+  .st-page {
+    --st-r-surface: 16px;
+    --st-r-organic: 18px 12px 16px 10px;
+    --st-r-panel: 14px;
+    --st-r-inset: 11px;
+    gap: var(--space-4);
+  }
+
+  .st-hero {
+    padding: var(--space-4);
+  }
+
+  .st-team-card .ant-card-head {
+    padding-inline: var(--space-4);
+  }
+
+  .st-team-card .ant-card-body {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .st-add-member {
+    padding: var(--space-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-page .ant-btn,
+  .st-page .ant-table-tbody > tr > td {
+    transition: none !important;
+    transform: none !important;
+  }
+}

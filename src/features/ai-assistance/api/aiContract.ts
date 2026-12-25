@@ -1,7 +1,10 @@
 import { TicketCategory } from '@/features/tickets';
 import { AppError } from '@/shared/api/httpError';
+import { isRecord } from '@/shared/lib/guards';
 import { ConfidenceBand, Impact, TriageDecision, TriageOutcome, Urgency } from '../model/ai.types';
 import type { AgentTriageView, RequesterTriageView, TriageDecisionResult } from '../model/ai.types';
+import { RagOutcome } from '../model/rag.types';
+import type { RagCitation, RagSuggestionView } from '../model/rag.types';
 
 // Position = the number the backend sends (C# enum declaration order).
 const outcomeOrder = [
@@ -26,11 +29,17 @@ export const impactCode: Record<Impact, number> = { Low: 0, Medium: 1, High: 2 }
 export const urgencyCode: Record<Urgency, number> = { Low: 0, Medium: 1, High: 2 };
 /** The ticket's `categoryId` is the code string ("NET"), so a category is sent as it is. */
 
-function invalid(): never {
-  throw new AppError('Phản hồi AI không đúng hợp đồng backend.', 'invalid-response');
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Outcomes allowed on the HTTP 200 wire contract for GET /api/tickets/{id}/rag-suggestions. */
+const ragWireOutcomeOrder = [RagOutcome.Answered, RagOutcome.NoEvidence] as const;
+
+export function isUuid(value: unknown): value is string {
+  return typeof value === 'string' && UUID_PATTERN.test(value);
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+function invalid(message = 'Phản hồi AI không đúng hợp đồng backend.', code?: string): never {
+  throw new AppError(message, 'invalid-response', undefined, undefined, undefined, code);
+}
 
 /** A number is the enum's position; a name is accepted as well, so either wire format reads the same. */
 function readEnum<T extends string>(value: unknown, order: readonly (T | undefined)[]): T | undefined {
@@ -103,5 +112,98 @@ export function readTriageDecisionResult(data: unknown): TriageDecisionResult {
     decision: required(data.decision, decisionOrder),
     appliedToTicket: data.appliedToTicket,
     message: optionalString(data.message),
+  };
+}
+
+function invalidRag(code?: string): never {
+  invalid('Phản hồi gợi ý tri thức không đúng định dạng.', code);
+}
+
+function optionalUnitScore(value: unknown): number | null {
+  if (value === undefined || value === null) return null;
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1 ? value : invalidRag('invalid-score');
+}
+
+function optionalPositiveInt(value: unknown): number | null {
+  if (value === undefined || value === null) return null;
+  return typeof value === 'number' && Number.isInteger(value) && value >= 1 ? value : invalidRag('invalid-version');
+}
+
+function optionalIsoDate(value: unknown): string | null {
+  if (value === undefined || value === null) return null;
+  return typeof value === 'string' && Number.isFinite(Date.parse(value)) ? value : invalidRag('invalid-date');
+}
+
+function readRagCitation(item: unknown): RagCitation {
+  if (!isRecord(item)) invalidRag('invalid-citation');
+  if (!isUuid(item.articleId)) invalidRag('invalid-citation-id');
+  if (typeof item.title !== 'string' || item.title.trim().length === 0) invalidRag('invalid-citation-title');
+  if (typeof item.snippet !== 'string' || item.snippet.trim().length === 0) invalidRag('invalid-citation-snippet');
+  const sectionRaw = item.section;
+  let section: string | null = null;
+  if (sectionRaw !== undefined && sectionRaw !== null) {
+    if (typeof sectionRaw !== 'string') invalidRag('invalid-citation-section');
+    section = sectionRaw.trim().length > 0 ? sectionRaw : null;
+  }
+  return {
+    articleId: item.articleId,
+    title: item.title,
+    section,
+    snippet: item.snippet,
+    score: optionalUnitScore(item.score),
+    version: optionalPositiveInt(item.version),
+    publishedAt: optionalIsoDate(item.publishedAt),
+  };
+}
+
+/**
+ * Validates HTTP 200 payload of GET /api/tickets/{id}/rag-suggestions (`RagSuggestionView`).
+ * Only allowlisted contract fields are copied; provider error fields and raw payloads are dropped.
+ * On `NoEvidence`, answer/citations/confidence/score are always cleared.
+ */
+export function readRagSuggestion(data: unknown): RagSuggestionView {
+  if (!isRecord(data)) invalidRag('invalid-payload');
+  const outcome = typeof data.outcome === 'string'
+    ? ragWireOutcomeOrder.find((name) => name === data.outcome)
+    : undefined;
+  if (!outcome) invalidRag('invalid-outcome');
+
+  if (data.answer !== undefined && data.answer !== null && typeof data.answer !== 'string') {
+    invalidRag('invalid-answer');
+  }
+  if (data.model !== undefined && data.model !== null && typeof data.model !== 'string') {
+    invalidRag('invalid-model');
+  }
+  const confidence = data.confidence === undefined || data.confidence === null
+    ? null
+    : readEnum(data.confidence, bandOrder) ?? invalidRag('invalid-confidence');
+  const score = optionalUnitScore(data.score);
+  const generatedAt = optionalIsoDate(data.generatedAt);
+
+  if (data.citations !== undefined && data.citations !== null && !Array.isArray(data.citations)) {
+    invalidRag('invalid-citations');
+  }
+  const citations = Array.isArray(data.citations) ? data.citations.map(readRagCitation) : [];
+
+  if (outcome === RagOutcome.NoEvidence) {
+    return {
+      outcome: RagOutcome.NoEvidence,
+      answer: null,
+      citations: [],
+      model: data.model ?? null,
+      confidence: null,
+      score: null,
+      generatedAt,
+    };
+  }
+
+  return {
+    outcome: RagOutcome.Answered,
+    answer: data.answer ?? null,
+    citations,
+    model: data.model ?? null,
+    confidence,
+    score,
+    generatedAt,
   };
 }

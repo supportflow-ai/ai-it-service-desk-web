@@ -24,15 +24,20 @@ export function AgentQueuePage() {
   const changeFilters = (patch: Partial<AgentQueueFilters>) => setFilters({ ...filters, ...patch, page: 1 });
 
   return (
-    <div style={{ maxWidth: 1300, margin: '0 auto' }}>
-      <Typography.Title level={2} style={{ margin: '0 0 12px', fontWeight: 700 }}>
-        Hàng đợi xử lý
-      </Typography.Title>
+    <div className="tk-page tk-queue-page">
+      <div className="tk-page-header">
+        <div className="tk-page-header-copy">
+          <span className="tk-page-kicker" aria-hidden="true" />
+          <Typography.Title level={2} className="tk-page-title">
+            Hàng đợi xử lý
+          </Typography.Title>
+        </div>
+      </div>
 
       <AgentQueueToolbar filters={filters} totalCount={result?.totalCount} onChange={changeFilters} />
 
       {queue.error && (
-        <div style={{ marginBottom: 12 }}>
+        <div className="tk-section-gap">
           <ErrorState error={queue.error} onRetry={() => { void queue.refetch(); }} />
         </div>
       )}
@@ -41,13 +46,13 @@ export function AgentQueuePage() {
         <Alert
           type="warning"
           showIcon
-          style={{ marginBottom: 12 }}
+          className="tk-alert tk-section-gap"
           message="Backend chưa hỗ trợ lọc theo SLA"
           description="Một số ticket không có thông tin SLA, nên danh sách bên dưới chưa được lọc theo SLA."
         />
       )}
 
-      <Card styles={{ body: { padding: 0 } }} style={{ borderRadius: 8, borderColor: 'var(--bd)', overflow: 'hidden' }}>
+      <Card variant="outlined" styles={{ body: { padding: 0 } }} className="tk-sheet-card tk-sheet-card--table">
         <AgentQueueTable
           result={result}
           failed={queue.isError}

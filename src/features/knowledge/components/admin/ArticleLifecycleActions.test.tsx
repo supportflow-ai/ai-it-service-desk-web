@@ -62,11 +62,41 @@ it('sends nothing when the confirmation is declined', async () => {
 it.each([
   ['an Agent on another author’s draft', ['Agent'], othersDraft],
   ['an Agent on another author’s published article', ['Agent'], othersPublished],
-  ['anyone on an archived article', ['Admin'], { ...ownDraft, status: 2 }],
+  ['an Agent on another author’s archived article', ['Agent'], { ...othersDraft, status: 2 }],
 ])('offers nothing to %s', async (_, roles, article) => {
   renderActions(roles, article as ArticleDto);
   await waitFor(() => expect(sent).toEqual([]));
   expect(screen.queryByRole('button')).not.toBeInTheDocument();
+});
+
+it('unarchives an archived article back to Draft after confirmation', async () => {
+  const onUnarchived = vi.fn();
+  const archived = { ...ownDraft, status: 2, archivedAt: '2026-11-04T10:00:00Z' };
+  server.use(http.post(`${base}/:id/unarchive`, async ({ request }) => {
+    sent.push({ action: 'unarchive', body: await request.json() });
+    return HttpResponse.json({ ...archived, status: 0, archivedAt: null, revision: archived.revision + 1 });
+  }));
+  renderActions(['Admin'], archived as ArticleDto, { onUnarchived });
+  await userEvent.click(await screen.findByRole('button', { name: /Khôi phục về nháp/ }));
+  expect(sent).toEqual([]);
+  await userEvent.click(await screen.findByRole('button', { name: 'Xác nhận khôi phục' }));
+  await waitFor(() => expect(sent).toEqual([{ action: 'unarchive', body: { expectedRevision: archived.revision } }]));
+  await waitFor(() => expect(onUnarchived).toHaveBeenCalledWith(expect.objectContaining({ status: 0 })));
+});
+
+it('deletes a draft article after confirmation with expectedRevision', async () => {
+  const onDeleted = vi.fn();
+  let deleteQuery = '';
+  server.use(http.delete(`${base}/:id`, ({ request }) => {
+    deleteQuery = new URL(request.url).searchParams.toString();
+    return new HttpResponse(null, { status: 204 });
+  }));
+  renderActions(['Agent'], ownDraft as ArticleDto, { onDeleted });
+  await userEvent.click(await screen.findByRole('button', { name: /Xóa nháp/ }));
+  expect(deleteQuery).toBe('');
+  await userEvent.click(await screen.findByRole('button', { name: 'Xác nhận xóa' }));
+  await waitFor(() => expect(deleteQuery).toBe(`expectedRevision=${ownDraft.revision}`));
+  await waitFor(() => expect(onDeleted).toHaveBeenCalledOnce());
 });
 
 it('holds publishing back with the reason given, e.g. unsaved changes', async () => {

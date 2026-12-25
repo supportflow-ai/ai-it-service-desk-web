@@ -96,6 +96,42 @@ it('clears memory and private cache even when storage refuses removal', async ()
   expect(queryClient.getQueryData(['private'])).toBeUndefined();
 });
 
+it.each([
+  ['requiresMfa', () => HttpResponse.json({ token: null, refreshToken: null, user: null, requiresMfa: true }), 'mfa-required'],
+  ['requiresEmailVerification', () => HttpResponse.json({ token: null, refreshToken: null, user: null, requiresEmailVerification: true }), 'email-verification-required'],
+  ['403 EmailNotVerified', () => HttpResponse.json({ error: 'EmailNotVerified' }, { status: 403 }), 'email-verification-required'],
+])('does not persist a session when login returns %s', async (_label, handler, expectedCode) => {
+  server.use(http.post('http://localhost/api/auth/login', handler));
+  const { Wrapper } = createTestWrapper();
+  const auth = renderHook(useAuth, { wrapper: Wrapper });
+  await act(async () => {
+    await expect(auth.result.current.login({ email: user.email, password: 'password' }))
+      .rejects.toMatchObject({ code: expectedCode });
+  });
+  await waitFor(() => expect(auth.result.current.loginError?.code).toBe(expectedCode));
+  expect(auth.result.current.status).toBe('anonymous');
+  expect(sessionStore.getSnapshot().token).toBeNull();
+  expect(localStorage.getItem('sd.session')).toBeNull();
+});
+
+it('preserves mustChangePassword and profile flags on the authenticated user', async () => {
+  const richUser = { ...user, departmentId: 'dept-1', emailConfirmed: true, mfaEnabled: true, mustChangePassword: true };
+  server.use(
+    http.post('http://localhost/api/auth/login', () => HttpResponse.json({ token: proof(), user: richUser })),
+    http.get('http://localhost/api/auth/me', () => HttpResponse.json(richUser)),
+  );
+  const { Wrapper } = createTestWrapper();
+  const auth = renderHook(useAuth, { wrapper: Wrapper });
+  await act(async () => auth.result.current.login({ email: user.email, password: 'password' }));
+  await waitFor(() => expect(auth.result.current.status).toBe('authenticated'));
+  expect(auth.result.current.user).toMatchObject({
+    departmentId: 'dept-1',
+    emailConfirmed: true,
+    mfaEnabled: true,
+    mustChangePassword: true,
+  });
+});
+
 it('exposes loginError when session persistence fails after login API succeeds', async () => {
   server.use(http.post('http://localhost/api/auth/login', () => HttpResponse.json({ token: proof(), user })));
   const setTokensSpy = vi.spyOn(sessionStore, 'setTokens').mockImplementation(() => {

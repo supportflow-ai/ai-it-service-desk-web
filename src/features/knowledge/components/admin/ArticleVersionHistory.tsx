@@ -1,6 +1,7 @@
-import { Collapse, Empty, Spin, Tag, Typography } from 'antd';
+import { Collapse, Empty, Spin, Typography } from 'antd';
 import { HistoryOutlined } from '@ant-design/icons';
 import { ErrorState } from '@/shared/ui/ErrorState';
+import { StatusTag } from '@/shared/ui/StatusTag';
 import { useArticleVersions } from '../../hooks/useArticle';
 import { formatArticleDate } from '../../lib/formatArticleDate';
 import { MarkdownPreview } from '../editor/MarkdownPreview';
@@ -41,21 +42,20 @@ export function ArticleVersionHistory({ articleId, active }: ArticleVersionHisto
 
   return (
     <Collapse
+      className="kb-versions"
       defaultActiveKey={[latest.id]}
       items={items.map((ver) => ({
         key: ver.id,
         label: (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <HistoryOutlined />
-            <Tag color={ver.versionNumber === highest ? 'blue' : 'default'} style={{ margin: 0 }}>
-              V{ver.versionNumber}
-            </Tag>
-            <Typography.Text strong>{ver.title}</Typography.Text>
+            <StatusTag tone={ver.versionNumber === highest ? 'info' : 'neutral'} label={`V${ver.versionNumber}`} />
+            <Typography.Text strong style={{ overflowWrap: 'anywhere' }}>{ver.title}</Typography.Text>
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               · Xuất bản {formatArticleDate(ver.publishedAt)}
             </Typography.Text>
             {ver.versionNumber === highest && (
-              <Tag color="green" style={{ margin: 0 }}>Mới nhất</Tag>
+              <StatusTag tone="success" label="Mới nhất" />
             )}
           </div>
         ),

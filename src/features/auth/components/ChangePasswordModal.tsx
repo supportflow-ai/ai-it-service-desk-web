@@ -36,6 +36,7 @@ export function ChangePasswordModal({ open, onClose }: ChangePasswordModalProps)
 
   return (
     <Modal
+      className="sf-pwd-modal"
       title="Đổi mật khẩu"
       open={open}
       onCancel={() => {
@@ -48,6 +49,8 @@ export function ChangePasswordModal({ open, onClose }: ChangePasswordModalProps)
       confirmLoading={changePasswordMutation.isPending}
       onOk={() => form.submit()}
       destroyOnHidden
+      style={{ maxWidth: 'calc(100vw - 32px)' }}
+      styles={{ body: { paddingTop: 8 } }}
     >
       {errorMessage && <Alert type="error" showIcon message={errorMessage} style={{ marginBottom: 16 }} />}
       <Form form={form} layout="vertical" onFinish={handleSubmit} scrollToFirstError={{ focus: true }}>

@@ -8,6 +8,7 @@ const staffMenu: readonly RouteDefinition[] = [
   routeConfig.tickets,
   routeConfig.create,
   routeConfig.admin,
+  routeConfig.securityAudit,
   routeConfig.supportTeams,
   routeConfig.departments,
   routeConfig.reports,

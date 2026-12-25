@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Alert, Button, Card, Checkbox, Popconfirm, Select, Space, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { EditOutlined, UserAddOutlined } from '@ant-design/icons';
+import { StatusTag } from '@/shared/ui/StatusTag';
 import type { SupportTeamDto, SupportTeamMemberDto } from '../model/team.types';
 import { useAddTeamMember, useRemoveTeamMember } from '../hooks/useSupportTeamWrites';
 import { describeSupportTeamError } from '../lib/supportTeamErrorMessage';
@@ -36,7 +37,11 @@ export function SupportTeamCard({ team, staff, staffLoading, staffFailed, onEdit
     {
       title: 'Vai trò trong đội',
       key: 'role',
-      render: (_: unknown, member) => (member.isLead ? <Tag color="gold">Trưởng nhóm</Tag> : <Tag>Thành viên</Tag>),
+      render: (_: unknown, member) => (
+        member.isLead
+          ? <StatusTag tone="warning" label="Trưởng nhóm" />
+          : <StatusTag tone="neutral" label="Thành viên" />
+      ),
     },
     {
       title: 'Thao tác',
@@ -62,11 +67,12 @@ export function SupportTeamCard({ team, staff, staffLoading, staffFailed, onEdit
 
   return (
     <Card
+      className="st-team-card"
       title={
-        <Space wrap>
+        <Space wrap size={[6, 6]}>
           <span>{team.name}</span>
-          <Tag>{team.code || 'Không có mã'}</Tag>
-          {team.isTriageQueue && <Tag color="purple">Hàng đợi phân loại</Tag>}
+          <Tag className="mono st-code-tag">{team.code || 'Không có mã'}</Tag>
+          {team.isTriageQueue && <StatusTag tone="info" label="Hàng đợi phân loại" />}
         </Space>
       }
       extra={
@@ -74,7 +80,6 @@ export function SupportTeamCard({ team, staff, staffLoading, staffFailed, onEdit
           Sửa
         </Button>
       }
-      style={{ marginBottom: 16 }}
     >
       {removeFailure && <Alert type="error" showIcon message={removeFailure} style={{ marginBottom: 12 }} />}
       <Table<SupportTeamMemberDto>
@@ -112,10 +117,10 @@ function AddMemberRow({ team, staff, staffLoading, staffFailed }: Omit<SupportTe
   };
 
   return (
-    <div style={{ marginTop: 16 }}>
+    <div className="st-add-member">
       {failure && <Alert type="error" showIcon message={failure} style={{ marginBottom: 12 }} />}
       {staffFailed && <Alert type="warning" showIcon message="Không tải được danh sách nhân sự để thêm thành viên." style={{ marginBottom: 12 }} />}
-      <Space wrap>
+      <div className="st-add-member-controls">
         <Select
           showSearch
           optionFilterProp="label"
@@ -126,7 +131,7 @@ function AddMemberRow({ team, staff, staffLoading, staffFailed }: Omit<SupportTe
           loading={staffLoading}
           disabled={staffFailed || add.isPending}
           notFoundContent="Không còn nhân sự nào để thêm."
-          style={{ minWidth: 260 }}
+          className="st-add-member-select"
           aria-label={`Thêm thành viên vào ${team.name}`}
         />
         <Checkbox checked={isLead} onChange={(event) => setIsLead(event.target.checked)} disabled={add.isPending}>
@@ -135,8 +140,8 @@ function AddMemberRow({ team, staff, staffLoading, staffFailed }: Omit<SupportTe
         <Button type="primary" icon={<UserAddOutlined />} onClick={handleAdd} disabled={!userId} loading={add.isPending}>
           Thêm
         </Button>
-      </Space>
-      <Typography.Paragraph type="secondary" style={{ marginTop: 8, marginBottom: 0, fontSize: 13 }}>
+      </div>
+      <Typography.Paragraph type="secondary" className="st-add-member-hint">
         Chỉ Kỹ thuật viên hoặc Quản trị viên mới tham gia đội được.
       </Typography.Paragraph>
     </div>

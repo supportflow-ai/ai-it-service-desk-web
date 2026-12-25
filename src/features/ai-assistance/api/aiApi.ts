@@ -1,7 +1,18 @@
 import { apiClient } from '@/shared/api/apiClient';
-import { normalizeError } from '@/shared/api/httpError';
+import { AppError, normalizeError } from '@/shared/api/httpError';
+import { isRecord } from '@/shared/lib/guards';
 import type { AgentTriageView, RequesterTriageView, TriageDecisionRequest, TriageDecisionResult } from '../model/ai.types';
-import { impactCode, readAgentTriage, readRequesterTriage, readTriageDecisionResult, triageDecisionCode, urgencyCode } from './aiContract';
+import type { RagSuggestionView } from '../model/rag.types';
+import {
+  impactCode,
+  isUuid,
+  readAgentTriage,
+  readRagSuggestion,
+  readRequesterTriage,
+  readTriageDecisionResult,
+  triageDecisionCode,
+  urgencyCode,
+} from './aiContract';
 
 /**
  * 501 and 503 mean the AI service is not available: the callers show "AI chưa bật". Any other
@@ -9,6 +20,12 @@ import { impactCode, readAgentTriage, readRequesterTriage, readTriageDecisionRes
  */
 function isAiUnavailable(status: number | undefined) {
   return status === 501 || status === 503;
+}
+
+/** Detects Axios client timeouts without importing axios outside shared/api (architecture rule). */
+function isTimeoutError(error: unknown): boolean {
+  if (!isRecord(error) || error.response !== undefined) return false;
+  return error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT';
 }
 
 export const aiApi = {
@@ -61,6 +78,25 @@ export const aiApi = {
       const response = await apiClient.post<unknown>(`/tickets/${encodeURIComponent(ticketId)}/triage/decision`, body, { signal });
       return readTriageDecisionResult(response.data);
     } catch (error) {
+      throw normalizeError(error);
+    }
+  },
+
+  /**
+   * Agent/Admin: GET /api/tickets/{id}/rag-suggestions (`GetTicketRagSuggestions`).
+   * Validates UUID before sending and never swallows 401/403/404/5xx/timeout/invalid responses into empty data.
+   */
+  async getTicketRagSuggestions(ticketId: string, signal?: AbortSignal): Promise<RagSuggestionView> {
+    if (!isUuid(ticketId)) {
+      throw new AppError('Mã ticket không hợp lệ.', 'invalid-response', undefined, undefined, undefined, 'invalid-ticket-id');
+    }
+    try {
+      const response = await apiClient.get<unknown>(`/tickets/${encodeURIComponent(ticketId)}/rag-suggestions`, { signal });
+      return readRagSuggestion(response.data);
+    } catch (error) {
+      if (isTimeoutError(error)) {
+        throw new AppError('AI phản hồi quá thời gian cho phép.', 'network', undefined, undefined, undefined, 'timeout');
+      }
       throw normalizeError(error);
     }
   },

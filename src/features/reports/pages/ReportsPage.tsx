@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { App, Button, Card, DatePicker, Dropdown, Select, Space, Typography } from 'antd';
+import { App as AntApp, Button, DatePicker, Dropdown, Select, Space, Typography } from 'antd';
 import type { MenuProps } from 'antd';
 import { DownloadOutlined, ReloadOutlined } from '@ant-design/icons';
 import type { Dayjs } from 'dayjs';
@@ -27,7 +27,7 @@ function downloadBlob(blob: Blob, fileName: string) {
 
 /** Bảng điều khiển báo cáo SLA, phân bổ phiếu và hiệu quả AI HITL. */
 export function ReportsPage() {
-  const { message } = App.useApp();
+  const { message } = AntApp.useApp();
   const [dateRange, setDateRange] = useState<[Dayjs | null, Dayjs | null] | null>(null);
   const [teamId, setTeamId] = useState<string | undefined>(undefined);
 
@@ -71,47 +71,53 @@ export function ReportsPage() {
   ];
 
   return (
-    <div style={{ maxWidth: 1300, margin: '0 auto' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
-        <Typography.Title level={2} style={{ margin: 0, fontWeight: 700 }}>
-          Báo cáo &amp; Thống kê
-        </Typography.Title>
-        <Space wrap>
-          <Button icon={<ReloadOutlined />} onClick={handleRefreshAll}>
-            Làm mới
-          </Button>
-          <Dropdown menu={{ items: exportMenuItems }} placement="bottomRight">
-            <Button type="primary" icon={<DownloadOutlined />} loading={exportMutation.isPending}>
-              Xuất CSV
+    <div className="rp-page">
+      <div className="rp-hero">
+        <div className="rp-hero-top">
+          <div className="rp-hero-title-wrap">
+            <Typography.Title level={2} className="rp-hero-title">
+              Báo cáo &amp; Thống kê
+            </Typography.Title>
+          </div>
+          <Space wrap>
+            <Button icon={<ReloadOutlined />} onClick={handleRefreshAll}>
+              Làm mới
             </Button>
-          </Dropdown>
-        </Space>
+            <Dropdown menu={{ items: exportMenuItems }} placement="bottomRight">
+              <Button type="primary" icon={<DownloadOutlined />} loading={exportMutation.isPending}>
+                Xuất CSV
+              </Button>
+            </Dropdown>
+          </Space>
+        </div>
+        <Typography.Paragraph type="secondary" className="rp-hero-desc">
+          Theo dõi hiệu suất SLA, phân bổ khối lượng phiếu hỗ trợ và kết quả AI hỗ trợ kỹ thuật viên.
+        </Typography.Paragraph>
       </div>
 
-      <Card size="small" style={{ marginBottom: 16, borderRadius: 8, borderColor: 'var(--bd)' }}>
-        <Space wrap size={12}>
-          <DatePicker.RangePicker
-            value={dateRange}
-            onChange={(values) => setDateRange(values)}
-            format="DD/MM/YYYY"
-            placeholder={['Từ ngày', 'Đến ngày']}
-          />
-          <Select
-            allowClear
-            placeholder="Tất cả đội hỗ trợ"
-            style={{ minWidth: 220 }}
-            value={teamId}
-            loading={teamsQuery.isPending}
-            onChange={(val) => setTeamId(val)}
-            options={(teamsQuery.data ?? []).map((team) => ({ value: team.id, label: team.name }))}
-          />
-          {(dateRange || teamId) && (
-            <Button onClick={() => { setDateRange(null); setTeamId(undefined); }}>
-              Xóa bộ lọc
-            </Button>
-          )}
-        </Space>
-      </Card>
+      <div className="rp-filter-bar" role="region" aria-label="Bộ lọc báo cáo">
+        <DatePicker.RangePicker
+          value={dateRange}
+          onChange={(values) => setDateRange(values)}
+          format="DD/MM/YYYY"
+          placeholder={['Từ ngày', 'Đến ngày']}
+          className="rp-filter-range"
+        />
+        <Select
+          allowClear
+          placeholder="Tất cả đội hỗ trợ"
+          className="rp-filter-team"
+          value={teamId}
+          loading={teamsQuery.isPending}
+          onChange={(val) => setTeamId(val)}
+          options={(teamsQuery.data ?? []).map((team) => ({ value: team.id, label: team.name }))}
+        />
+        {(dateRange || teamId) && (
+          <Button onClick={() => { setDateRange(null); setTeamId(undefined); }}>
+            Xóa bộ lọc
+          </Button>
+        )}
+      </div>
 
       <SlaPerformanceCard
         data={slaQuery.data}

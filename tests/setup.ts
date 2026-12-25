@@ -2,8 +2,9 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
 import { server } from './mocks/server';
-import { sessionStore } from '@/features/auth';
+import { sessionStore } from '@/features/auth/lib/sessionStore';
 import { configureSessionClient } from '@/app/configureSessionClient';
+import { cleanupTestQueryClients } from './queryClientRegistry';
 
 // jsdom has no Web Locks. Cross-tab exclusion is tested in Chromium with and without Web Locks.
 if (typeof navigator !== 'undefined' && !navigator.locks) {
@@ -53,5 +54,10 @@ beforeEach(() => {
   sessionStore.clear();
   configureSessionClient('http://localhost/api');
 });
-afterEach(() => { cleanup(); server.resetHandlers(); localStorage.clear(); });
+afterEach(async () => {
+  cleanup();
+  await cleanupTestQueryClients();
+  server.resetHandlers();
+  localStorage.clear();
+});
 afterAll(() => server.close());

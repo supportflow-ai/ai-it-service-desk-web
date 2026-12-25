@@ -1,18 +1,45 @@
-import { useState } from 'react';
-import { Alert, Button, Card, Form, Input, Typography } from 'antd';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, Button, Form, Input, Typography } from 'antd';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { AuthShell } from '../components/AuthShell';
 import { useForgotPassword, useResetPassword } from '../hooks/useAuthMutations';
 import { normalizeError } from '@/shared/api/httpError';
 import { PASSWORD_POLICY_MESSAGE } from '../lib/registerErrorMessage';
 
+const resetSteps: { key: 'request' | 'reset' | 'success'; label: string }[] = [
+  { key: 'request', label: '1. Email' },
+  { key: 'reset', label: '2. Mã OTP' },
+  { key: 'success', label: '3. Hoàn tất' },
+];
+
 export function ForgotPasswordPage() {
-  const [step, setStep] = useState<'request' | 'reset' | 'success'>('request');
-  const [email, setEmail] = useState('');
+  // Opened from the reset link in the OTP email: email and otpCode arrive as search parameters.
+  const [searchParams] = useSearchParams();
+  const linkEmail = searchParams.get('email')?.trim() ?? '';
+  const linkOtpCode = searchParams.get('otpCode')?.trim() ?? '';
+  const [step, setStep] = useState<'request' | 'reset' | 'success'>(linkEmail ? 'reset' : 'request');
+  const [email, setEmail] = useState(linkEmail);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const prevLinkRef = useRef({ email: linkEmail, otpCode: linkOtpCode });
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const prev = prevLinkRef.current;
+    if (prev.email === linkEmail && prev.otpCode === linkOtpCode) return;
+    prevLinkRef.current = { email: linkEmail, otpCode: linkOtpCode };
+    setErrorMessage(null);
+    if (linkEmail) {
+      setEmail(linkEmail);
+      setStep('reset');
+    } else {
+      setEmail('');
+      setStep('request');
+    }
+  }, [linkEmail, linkOtpCode]);
 
   const forgotPasswordMutation = useForgotPassword();
   const resetPasswordMutation = useResetPassword();
+  const activeStepIndex = resetSteps.findIndex((item) => item.key === step);
 
   const handleRequestOtp = async (values: { email: string }) => {
     setErrorMessage(null);
@@ -40,13 +67,32 @@ export function ForgotPasswordPage() {
   };
 
   return (
-    <Card style={{ width: 400, maxWidth: 'calc(100% - 32px)', margin: '48px auto' }}>
-      <Typography.Title level={2}>Quên mật khẩu</Typography.Title>
-      {errorMessage && <Alert type="error" showIcon message={errorMessage} style={{ marginBottom: 16 }} />}
+    <AuthShell mode="forgot">
+      <span className="sf-auth-eyebrow">SupportFlow</span>
+      <Typography.Title level={2} className="sf-auth-title">
+        Quên mật khẩu
+      </Typography.Title>
+      <ol className="sf-auth-steps" aria-label="Tiến độ đặt lại mật khẩu">
+        {resetSteps.map((item, index) => {
+          const done = index < activeStepIndex;
+          const current = index === activeStepIndex;
+          const stepClass = current
+            ? 'sf-auth-step sf-auth-step--current'
+            : done
+              ? 'sf-auth-step sf-auth-step--done'
+              : 'sf-auth-step';
+          return (
+            <li key={item.key} aria-current={current ? 'step' : undefined} className={stepClass}>
+              {item.label}
+            </li>
+          );
+        })}
+      </ol>
+      {errorMessage && <Alert className="sf-auth-alert" type="error" showIcon message={errorMessage} />}
 
       {step === 'request' && (
         <Form onFinish={handleRequestOtp} layout="vertical" scrollToFirstError={{ focus: true }}>
-          <Typography.Paragraph type="secondary">
+          <Typography.Paragraph className="sf-auth-subtitle">
             Nhập email tài khoản của bạn để nhận mã OTP đặt lại mật khẩu.
           </Typography.Paragraph>
           <Form.Item
@@ -59,16 +105,22 @@ export function ForgotPasswordPage() {
           >
             <Input placeholder="example@domain.com" autoComplete="email" inputMode="email" />
           </Form.Item>
-          <Button type="primary" htmlType="submit" loading={forgotPasswordMutation.isPending} block style={{ marginBottom: 16 }}>
+          <Button type="primary" htmlType="submit" loading={forgotPasswordMutation.isPending} block className="sf-auth-submit">
             Gửi mã OTP
           </Button>
         </Form>
       )}
 
       {step === 'reset' && (
-        <Form onFinish={handleResetPassword} layout="vertical" scrollToFirstError={{ focus: true }}>
-          <Typography.Paragraph type="secondary">
-            Mã OTP đã được gửi đến <b>{email}</b>. Vui lòng nhập mã OTP và mật khẩu mới.
+        <Form
+          key={`${email}:${linkOtpCode}`}
+          onFinish={handleResetPassword}
+          layout="vertical"
+          scrollToFirstError={{ focus: true }}
+          initialValues={{ otpCode: linkOtpCode }}
+        >
+          <Typography.Paragraph className="sf-auth-subtitle" style={{ overflowWrap: 'anywhere' }}>
+            Mã OTP đã được gửi đến <b style={{ color: 'var(--text-primary)' }}>{email}</b>. Vui lòng nhập mã OTP và mật khẩu mới.
           </Typography.Paragraph>
           <Form.Item
             name="otpCode"
@@ -94,7 +146,7 @@ export function ForgotPasswordPage() {
           >
             <Input.Password placeholder="Nhập lại mật khẩu mới" autoComplete="new-password" />
           </Form.Item>
-          <Button type="primary" htmlType="submit" loading={resetPasswordMutation.isPending} block style={{ marginBottom: 16 }}>
+          <Button type="primary" htmlType="submit" loading={resetPasswordMutation.isPending} block className="sf-auth-submit">
             Đặt lại mật khẩu
           </Button>
         </Form>
@@ -103,21 +155,21 @@ export function ForgotPasswordPage() {
       {step === 'success' && (
         <div>
           <Alert
+            className="sf-auth-alert"
             type="success"
             showIcon
             message="Đặt lại mật khẩu thành công"
             description="Bạn có thể đăng nhập bằng mật khẩu mới ngay bây giờ."
-            style={{ marginBottom: 16 }}
           />
-          <Button type="primary" block onClick={() => navigate('/login')}>
+          <Button type="primary" block className="sf-auth-submit" onClick={() => navigate('/login')}>
             Đăng nhập ngay
           </Button>
         </div>
       )}
 
-      <div style={{ marginTop: 16, textAlign: 'center' }}>
+      <div className="sf-auth-footer sf-auth-footer--center">
         <Link to="/login">Quay lại đăng nhập</Link>
       </div>
-    </Card>
+    </AuthShell>
   );
 }

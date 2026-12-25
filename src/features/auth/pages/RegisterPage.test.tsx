@@ -1,5 +1,5 @@
 import { proof } from '../../../../tests/proof';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
@@ -21,27 +21,41 @@ function renderRegister() {
   );
 }
 
-async function fillAndSubmit(password: string) {
-  await userEvent.type(screen.getByLabelText('Họ và tên'), 'Nguyễn Văn An');
-  await userEvent.type(screen.getByLabelText('Email'), 'an@example.com');
-  await userEvent.type(screen.getByLabelText('Mật khẩu'), password);
-  await userEvent.click(screen.getByRole('button', { name: 'Đăng ký' }));
+function getAuthCard() {
+  const card = screen.getByRole('heading', { level: 2, name: 'Đăng ký tài khoản' }).parentElement;
+  if (!card) throw new Error('Auth card not found');
+  return within(card);
+}
+
+async function fillAndSubmit(
+  actor: ReturnType<typeof userEvent.setup>,
+  card: ReturnType<typeof within>,
+  password: string,
+) {
+  fireEvent.change(card.getByLabelText('Họ và tên'), { target: { value: 'Nguyễn Văn An' } });
+  fireEvent.change(card.getByLabelText('Email'), { target: { value: 'an@example.com' } });
+  fireEvent.change(card.getByLabelText('Mật khẩu'), { target: { value: password } });
+  await actor.click(card.getByRole('button', { name: 'Đăng ký' }));
 }
 
 it('rejects a password the backend would refuse before sending anything', async () => {
   // Any request here would fail the test through the unhandled-request guard.
+  const actor = userEvent.setup();
   renderRegister();
-  await fillAndSubmit('abc12345');
-  expect(await screen.findByText(/ít nhất 8 ký tự, gồm chữ hoa, chữ thường và chữ số/)).toBeInTheDocument();
+  const card = getAuthCard();
+  await fillAndSubmit(actor, card, 'abc12345');
+  expect(await card.findByText(/ít nhất 8 ký tự, gồm chữ hoa, chữ thường và chữ số/)).toBeInTheDocument();
 });
 
 it('says the email is already registered instead of a generic error', async () => {
   server.use(http.post('http://localhost/api/auth/register', () => (
     HttpResponse.json({ errors: ['Email is already registered.'] }, { status: 400 })
   )));
+  const actor = userEvent.setup();
   renderRegister();
-  await fillAndSubmit('Abcdefg1');
-  expect(await screen.findByText(/Email này đã được đăng ký/)).toBeInTheDocument();
+  const card = getAuthCard();
+  await fillAndSubmit(actor, card, 'Abcdefg1');
+  expect(await card.findByText(/Email này đã được đăng ký/)).toBeInTheDocument();
   expect(screen.queryByText('login page')).not.toBeInTheDocument();
 });
 
@@ -54,8 +68,10 @@ it('sends the registration and goes to the login page', async () => {
       user: { userId: '00000000-0000-0000-0000-000000000003', email: 'an@example.com', fullName: 'Nguyễn Văn An', roles: ['Requester'] },
     }, { status: 201 });
   }));
+  const actor = userEvent.setup();
   renderRegister();
-  await fillAndSubmit('Abcdefg1');
+  const card = getAuthCard();
+  await fillAndSubmit(actor, card, 'Abcdefg1');
   expect(await screen.findByText('login page')).toBeInTheDocument();
   await waitFor(() => expect(sent).toEqual([{ email: 'an@example.com', password: 'Abcdefg1', fullName: 'Nguyễn Văn An' }]));
 });

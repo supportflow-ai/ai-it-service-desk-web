@@ -60,7 +60,7 @@ export function EditArticlePage() {
       ? 'Chỉ sửa được bản nháp. Bài đã xuất bản hoặc đã lưu trữ thì không sửa được nữa.'
       : 'Chỉ tác giả hoặc Admin được sửa bản nháp này.';
     return (
-      <div style={{ maxWidth: 960, margin: '0 auto' }}>
+      <div className="kb-page">
         {header}
         <Result status="info" title="Không sửa được bài viết này" subTitle={reason} extra={<Link to={readPath} state={listState}>Xem bài viết</Link>} />
       </div>
@@ -68,7 +68,7 @@ export function EditArticlePage() {
   }
 
   return (
-    <div style={{ maxWidth: 960, margin: '0 auto' }}>
+    <div className="kb-page">
       {header}
       <ArticleDraftEditor
         key={data.id}
@@ -77,6 +77,7 @@ export function EditArticlePage() {
         onCancel={() => navigate(readPath, { state: listState })}
         // A published article cannot be edited, so editing ends on the article as readers now see it.
         onPublished={() => { if (!left.current) navigate(readPath, { replace: true, state: listState }); }}
+        onDeleted={() => { if (!left.current) navigate(listPath, { replace: true }); }}
         createdAt={createdAtOf(location.state)}
       />
     </div>

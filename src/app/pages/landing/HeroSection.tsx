@@ -1,64 +1,53 @@
-import { RightOutlined, RobotOutlined } from '@ant-design/icons';
+import { ArrowDownOutlined, RobotOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
+import { SupportFlowMascot } from '@/shared/brand';
+import { routeConfig } from '../../router/routeConfig';
 
-/** Static preview of the queue and AI suggestion widget. Hidden from assistive technology. */
-function QueuePreview() {
-  const rows = [
-    { id: '#TK-1042', title: 'Lỗi cấu hình truy cập mạng nội bộ văn phòng', label: 'Đang xử lý', tone: 'info', time: '10 phút trước' },
-    { id: '#TK-1041', title: 'Cấp quyền truy cập phần mềm kế toán', label: 'Đã gửi', tone: 'neutral', time: '30 phút trước' },
-    { id: '#TK-1039', title: 'Thay thế chuột không dây cho phòng họp 2', label: 'Đã giải quyết', tone: 'ok', time: '2 giờ trước' },
-  ] as const;
+const previewStages = [
+  { key: 'processing', label: 'Đang xử lý', tone: 'info', lineWide: '78%', lineNarrow: '42%' },
+  { key: 'submitted', label: 'Đã gửi', tone: 'neutral', lineWide: '66%', lineNarrow: '36%' },
+  { key: 'resolved', label: 'Đã giải quyết', tone: 'ok', lineWide: '72%', lineNarrow: '48%' },
+] as const;
 
+/** Static decorative layout illustration pairing the Futami mascot with an abstract queue preview (no sample ticket data). */
+function HeroPreview() {
   return (
-    <div className="lp-preview" aria-hidden="true">
-      <div className="lp-preview-bar">
-        <div className="lp-preview-dots">
-          <span className="lp-dot-red" />
-          <span className="lp-dot-yellow" />
-          <span className="lp-dot-green" />
-        </div>
-        <span className="lp-preview-bar-title">SupportFlow · Hàng đợi & Trợ lý</span>
-        <span className="lp-preview-live-tag">Minh họa trải nghiệm thực tế</span>
+    <div className="lp-hero-stage" aria-hidden="true">
+      <div className="lp-mascot-plate">
+        <SupportFlowMascot decorative className="lp-mascot" />
       </div>
 
-      <div className="lp-preview-body">
-        <div className="lp-preview-list">
-          {rows.map((row) => (
-            <div className="lp-preview-row" key={row.id}>
-              <div className="lp-preview-lines">
-                <div className="lp-preview-item-top">
-                  <span className="lp-preview-id">{row.id}</span>
-                  <span className="lp-preview-item-title">{row.title}</span>
-                </div>
-                <span className="lp-preview-time">{row.time}</span>
-              </div>
-              <span className={`lp-chip lp-chip-${row.tone}`}>{row.label}</span>
-            </div>
-          ))}
+      <div className="lp-preview">
+        <div className="lp-preview-bar">
+          <span className="lp-preview-title">Hàng đợi xử lý</span>
+          <span className="lp-preview-tag">Minh họa bố cục</span>
         </div>
 
-        {/* AI Human-in-the-loop Suggestion Card */}
-        <div className="lp-preview-ai-card">
-          <div className="lp-preview-ai-header">
-            <span className="lp-preview-ai-tag">
-              <RobotOutlined className="lp-ai-icon" />
-              <span>Gợi ý từ Trợ lý AI</span>
-            </span>
-            <span className="lp-preview-ai-badge">Chờ duyệt (Human-in-the-loop)</span>
+        <div className="lp-preview-body">
+          <div className="lp-preview-list">
+            {previewStages.map((stage) => (
+              <div className="lp-preview-row" key={stage.key}>
+                <div className="lp-preview-row-main">
+                  <span className="lp-skeleton-bar lp-skeleton-bar-title" style={{ width: stage.lineWide }} />
+                  <span className="lp-skeleton-bar lp-skeleton-bar-meta" style={{ width: stage.lineNarrow }} />
+                </div>
+                <span className={`lp-chip lp-chip-${stage.tone}`}>{stage.label}</span>
+              </div>
+            ))}
           </div>
-          <div className="lp-preview-ai-content">
-            <div className="lp-preview-ai-prop">
-              <span className="lp-prop-label">Phân loại:</span>
-              <span className="lp-prop-val">Mạng & Kết nối nội bộ</span>
+
+          <div className="lp-preview-ai">
+            <div className="lp-preview-ai-head">
+              <span className="lp-preview-ai-label">
+                <RobotOutlined />
+                <span>Vùng gợi ý phân loại AI</span>
+              </span>
+              <span className="lp-preview-ai-state">Chờ IT duyệt</span>
             </div>
-            <div className="lp-preview-ai-prop">
-              <span className="lp-prop-label">Mức ưu tiên:</span>
-              <span className="lp-prop-val lp-prop-high">Cao (P2)</span>
+            <div className="lp-preview-ai-grid">
+              <span><strong>Danh mục:</strong> Theo nội dung yêu cầu</span>
+              <span><strong>Quyết định:</strong> Kỹ thuật viên xác nhận</span>
             </div>
-          </div>
-          <div className="lp-preview-ai-actions">
-            <span className="lp-ai-btn lp-ai-btn-approve">Duyệt áp dụng</span>
-            <span className="lp-ai-btn lp-ai-btn-edit">Chỉnh sửa</span>
           </div>
         </div>
       </div>
@@ -68,34 +57,45 @@ function QueuePreview() {
 
 export function HeroSection() {
   return (
-    <section className="lp-hero">
+    <section className="lp-hero" aria-labelledby="hero-title">
       <div className="lp-container lp-hero-inner">
         <div className="lp-hero-copy">
-          <div className="lp-badge">
-            <span className="lp-badge-dot" />
-            <span>SupportFlow AI · v0.1.0 MVP</span>
-          </div>
-          <h1>Gửi yêu cầu IT một lần, theo dõi đến khi xong</h1>
-          <p className="lp-tagline">
-            Tinh gọn mọi quy trình hỗ trợ IT. Đột phá với trí tuệ nhân tạo có kiểm duyệt.
-          </p>
+          <p className="lp-kicker">SupportFlow · IT Service Desk</p>
+          <h1 id="hero-title">
+            Gửi yêu cầu IT một lần,{' '}
+            <em className="lp-h1-accent">
+              theo dõi đến khi xong
+              <svg className="lp-underline" viewBox="0 0 320 14" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                <path d="M4 11Q112 -1 316 6" fill="none" strokeWidth="6" strokeLinecap="round" />
+              </svg>
+            </em>
+          </h1>
           <p className="lp-lead">
-            Cổng dịch vụ IT Service Desk thông minh: kết nối người yêu cầu với kỹ thuật viên, tích hợp trợ lý AI phân tích và đề xuất giải pháp theo cơ chế người kiểm duyệt (Human-in-the-loop).
+            Mô tả sự cố một lần và theo dõi trọn vẹn quá trình xử lý. AI gợi ý phân loại, kỹ thuật viên kiểm duyệt và chọn nhóm tiếp nhận.
           </p>
           <div className="lp-cta">
-            <Link to="/tickets/new" className="lp-btn lp-btn-primary">Tạo yêu cầu hỗ trợ</Link>
-            <Link to="/tickets" className="lp-btn lp-btn-secondary">Tra cứu phiếu của tôi</Link>
-            <Link to="/login" className="lp-btn lp-btn-ghost">Đăng nhập</Link>
-            <Link to="/register" className="lp-btn lp-btn-ghost lp-hide-narrow">Tạo tài khoản</Link>
-            <a href="#quy-trinh" className="lp-btn lp-btn-ghost lp-hide-narrow">
-              Khám phá quy trình <RightOutlined style={{ fontSize: 12, marginLeft: 4 }} />
+            <Link to={routeConfig.create.path} className="lp-btn lp-btn-accent">
+              Tạo yêu cầu hỗ trợ <span className="lp-btn-arrow" aria-hidden="true">→</span>
+            </Link>
+            <Link to={routeConfig.tickets.path} className="lp-btn lp-btn-secondary">
+              Tra cứu phiếu của tôi
+            </Link>
+          </div>
+          <div className="lp-hero-links">
+            <Link to="/login" className="lp-text-link">Đăng nhập</Link>
+            <span className="lp-dot-sep" aria-hidden="true">·</span>
+            <Link to="/register" className="lp-text-link lp-hide-narrow">Tạo tài khoản</Link>
+            <span className="lp-dot-sep lp-hide-narrow" aria-hidden="true">·</span>
+            <a href="#quy-trinh" className="lp-text-link lp-hide-narrow">
+              Xem quy trình <ArrowDownOutlined className="lp-inline-icon" aria-hidden="true" />
             </a>
           </div>
           <p className="lp-note">Mọi tài khoản mới đăng ký đều có quyền Người yêu cầu.</p>
         </div>
+
         <div className="lp-hero-visual">
-          <QueuePreview />
-          <p className="lp-caption">Minh họa trải nghiệm thực tế</p>
+          <HeroPreview />
+          <p className="lp-caption">Minh họa bố cục giao diện — không chứa dữ liệu ticket thật</p>
         </div>
       </div>
     </section>

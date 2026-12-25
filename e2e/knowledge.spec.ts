@@ -33,10 +33,10 @@ test('an Agent writes a new article, saves the draft, then saves it again with i
   await expect(page.getByText(/Đã lưu bản nháp lúc/)).toBeVisible();
 
   expect(api.articleWrites).toEqual([
-    { key: 'POST /api/knowledge/articles', body: { title: 'Cách kết nối VPN', content: '## Bước 1\n\nMở ứng dụng VPN và đăng nhập.', tags: ['vpn', 'mạng'] } },
+    { key: 'POST /api/knowledge/articles', body: { title: 'Cách kết nối VPN', content: '## Bước 1\n\nMở ứng dụng VPN và đăng nhập.', tags: ['vpn', 'mạng'], visibility: 0 } },
     {
       key: `PUT /api/knowledge/articles/${created.id}/draft`,
-      body: { title: 'Cách kết nối VPN', content: '## Bước 1\n\nMở ứng dụng VPN, chọn máy chủ công ty và đăng nhập.', tags: ['vpn', 'mạng'], expectedRevision: 1 },
+      body: { title: 'Cách kết nối VPN', content: '## Bước 1\n\nMở ứng dụng VPN, chọn máy chủ công ty và đăng nhập.', tags: ['vpn', 'mạng'], visibility: 0, expectedRevision: 1 },
     },
   ]);
 

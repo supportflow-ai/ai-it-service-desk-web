@@ -15,11 +15,17 @@ interface ArticlePageHeaderProps {
 
 export function ArticlePageHeader({ title, backPath, backLabel, backState, extra }: ArticlePageHeaderProps) {
   return (
-    <div style={{ marginBottom: 16 }}>
-      <Link to={backPath} state={backState} style={{ fontWeight: 500 }}><ArrowLeftOutlined /> {backLabel}</Link>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginTop: 12 }}>
-        <Typography.Title level={2} style={{ margin: 0, fontWeight: 700 }}>{title}</Typography.Title>
-        {extra && <Space wrap>{extra}</Space>}
+    <div className="kb-article-header">
+      <div>
+        <Link to={backPath} state={backState} className="kb-back-link"><ArrowLeftOutlined /> {backLabel}</Link>
+      </div>
+      <div className="kb-hero">
+        <div className="kb-article-header-row">
+          <div className="kb-hero-title-wrap">
+            <Typography.Title level={2} className="kb-hero-title">{title}</Typography.Title>
+          </div>
+          {extra && <Space wrap>{extra}</Space>}
+        </div>
       </div>
     </div>
   );

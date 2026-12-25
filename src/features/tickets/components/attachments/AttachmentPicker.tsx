@@ -37,7 +37,7 @@ export function AttachmentPicker({ files, onChange, disabled }: AttachmentPicker
   };
 
   return (
-    <div style={{ marginBottom: 8 }}>
+    <div className="tk-picker">
       <input
         type="file"
         multiple
@@ -48,10 +48,10 @@ export function AttachmentPicker({ files, onChange, disabled }: AttachmentPicker
         aria-label="Chọn tệp đính kèm"
         data-testid="create-attachment-input"
       />
-      <Button icon={<PaperClipOutlined />} disabled={disabled} onClick={() => inputRef.current?.click()} style={{ borderRadius: 6 }}>
+      <Button className="tk-picker-btn" icon={<PaperClipOutlined />} disabled={disabled} onClick={() => inputRef.current?.click()}>
         Đính kèm tệp
       </Button>
-      <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12, marginTop: 6 }}>
+      <Typography.Text type="secondary" className="tk-picker-help">
         PDF, PNG, JPG, DOCX, TXT, ZIP, tối đa 10 MB mỗi tệp, 10 tệp và 50 MB mỗi yêu cầu. Tệp được tải lên ngay sau khi yêu cầu được tạo.
       </Typography.Text>
 
@@ -59,25 +59,25 @@ export function AttachmentPicker({ files, onChange, disabled }: AttachmentPicker
         <Alert
           type="error"
           showIcon
+          className="tk-alert tk-picker-alert"
           closable={{ closeIcon: true, 'aria-label': 'Đóng thông báo' }}
           onClose={() => setRejected([])}
           message="Không thêm được tệp"
           description={rejected.map((problem) => <div key={problem}>{problem}</div>)}
-          style={{ marginTop: 8 }}
         />
       )}
 
       {files.length > 0 && (
-        <Space direction="vertical" style={{ width: '100%', marginTop: 8 }} size={6}>
+        <Space direction="vertical" className="tk-picker-list" size={8}>
           {files.map((file) => (
             <div
               key={`${file.name}-${file.size}-${file.lastModified}`}
-              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 10px', background: 'var(--sf2)', borderRadius: 6, border: '1px solid var(--bd)' }}
+              className="tk-picker-row"
             >
-              <span>
-                <PaperClipOutlined style={{ color: 'var(--pr)', marginRight: 8 }} />
-                <span style={{ fontWeight: 500 }}>{file.name}</span>
-                <span style={{ color: 'var(--tx3)', fontSize: 12 }}> ({formatFileSize(file.size)})</span>
+              <span className="tk-picker-file">
+                <PaperClipOutlined className="tk-picker-file-icon" />
+                <span className="tk-picker-file-name">{file.name}</span>
+                <span className="tk-picker-file-size"> ({formatFileSize(file.size)})</span>
               </span>
               <Button
                 type="text"

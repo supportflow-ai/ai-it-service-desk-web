@@ -1,6 +1,6 @@
-import { Alert, Checkbox, Input, Modal, Space, Typography } from 'antd';
+import { Alert, Checkbox, Input, Modal, Select, Space, Typography } from 'antd';
 import type { Role } from '@/features/auth';
-import type { AdminUserRow } from '../model/user.types';
+import type { AdminUserRow, DepartmentDto } from '../model/user.types';
 
 const ALL_ROLES: { label: string; value: Role }[] = [
   { label: 'Người yêu cầu (Requester)', value: 'Requester' },
@@ -31,6 +31,7 @@ export function RoleAssignmentModal({
 }: RoleAssignmentModalProps) {
   return (
     <Modal
+      rootClassName="ua-modal"
       title="Phân quyền người dùng"
       open={Boolean(user)}
       onCancel={onCancel}
@@ -39,12 +40,14 @@ export function RoleAssignmentModal({
       confirmLoading={confirmLoading}
       okText="Lưu vai trò"
       cancelText="Hủy"
+      width={480}
+      style={{ maxWidth: 'calc(100vw - 24px)' }}
       destroyOnHidden
     >
       {user && (
         <Space direction="vertical" style={{ width: '100%', marginTop: 8 }} size="middle">
           {error && <Alert type="error" showIcon message={error} />}
-          <div>
+          <div style={{ overflowWrap: 'anywhere' }}>
             <Typography.Text type="secondary">Người dùng: </Typography.Text>
             <Typography.Text strong>{user.fullName || user.email || user.userId}</Typography.Text>
           </div>
@@ -86,6 +89,7 @@ export function UserStatusModal({
 }: UserStatusModalProps) {
   return (
     <Modal
+      rootClassName="ua-modal"
       title={target?.nextActive ? 'Kích hoạt tài khoản' : 'Khóa tài khoản'}
       open={Boolean(target)}
       onCancel={onCancel}
@@ -94,12 +98,14 @@ export function UserStatusModal({
       confirmLoading={confirmLoading}
       okText={target?.nextActive ? 'Xác nhận kích hoạt' : 'Xác nhận khóa'}
       cancelText="Hủy"
+      width={480}
+      style={{ maxWidth: 'calc(100vw - 24px)' }}
       destroyOnHidden
     >
       {target && (
         <Space direction="vertical" style={{ width: '100%', marginTop: 8 }} size="middle">
           {error && <Alert type="error" showIcon message={error} />}
-          <Typography.Text>
+          <Typography.Text style={{ overflowWrap: 'anywhere' }}>
             {target.nextActive
               ? 'Bạn có chắc chắn muốn kích hoạt lại tài khoản '
               : 'Bạn có chắc chắn muốn khóa tài khoản '}
@@ -122,6 +128,76 @@ export function UserStatusModal({
               />
             </div>
           )}
+        </Space>
+      )}
+    </Modal>
+  );
+}
+
+interface UserDepartmentModalProps {
+  user: AdminUserRow | null;
+  departments: DepartmentDto[];
+  departmentsLoading?: boolean;
+  departmentId: string | null;
+  onDepartmentChange: (departmentId: string | null) => void;
+  error: string | null;
+  confirmLoading: boolean;
+  onSave: () => void;
+  onCancel: () => void;
+}
+
+export function UserDepartmentModal({
+  user,
+  departments,
+  departmentsLoading,
+  departmentId,
+  onDepartmentChange,
+  error,
+  confirmLoading,
+  onSave,
+  onCancel,
+}: UserDepartmentModalProps) {
+  return (
+    <Modal
+      rootClassName="ua-modal"
+      title="Gán phòng ban"
+      open={Boolean(user)}
+      onCancel={onCancel}
+      onOk={onSave}
+      confirmLoading={confirmLoading}
+      okText="Lưu phòng ban"
+      cancelText="Hủy"
+      width={480}
+      style={{ maxWidth: 'calc(100vw - 24px)' }}
+      destroyOnHidden
+    >
+      {user && (
+        <Space direction="vertical" style={{ width: '100%', marginTop: 8 }} size="middle">
+          {error && <Alert type="error" showIcon message={error} />}
+          <div style={{ overflowWrap: 'anywhere' }}>
+            <Typography.Text type="secondary">Người dùng: </Typography.Text>
+            <Typography.Text strong>{user.fullName || user.email || user.userId}</Typography.Text>
+          </div>
+          <div>
+            <Typography.Text style={{ display: 'block', marginBottom: 8 }}>
+              Phòng ban:
+            </Typography.Text>
+            <Select
+              allowClear
+              aria-label="Chọn phòng ban cho người dùng"
+              placeholder="Chưa gán phòng ban"
+              loading={departmentsLoading}
+              value={departmentId ?? undefined}
+              onChange={(value: string | undefined) => onDepartmentChange(value ?? null)}
+              style={{ width: '100%' }}
+              options={departments.map((dept) => ({
+                value: dept.id,
+                label: `${dept.name} (${dept.code})`,
+              }))}
+              showSearch
+              optionFilterProp="label"
+            />
+          </div>
         </Space>
       )}
     </Modal>

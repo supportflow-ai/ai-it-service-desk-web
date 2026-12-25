@@ -1,57 +1,143 @@
 :root {
-  /* Palette A (trust blue). Every pair used for text meets WCAG AA 4.5:1. */
-  --bg: #F8FAFC;
-  --sf: #FFFFFF;
-  --sf2: #F1F5F9;
-  --sel: #EFF6FF;
-  --tx: #0F172A;
-  --tx2: #475569;
-  --tx3: #64748B;
-  --bd: #E2E8F0;
-  --bd2: #CBD5E1;
-  --pr: #2563EB;
-  --prh: #1D4ED8;
-  --prs: #DBEAFE;
-  --ok: #15803D;
-  --oks: #DCFCE7;
-  --wn: #92400E;
-  --wns: #FEF3C7;
-  --er: #B91C1C;
-  --ers: #FEE2E2;
-  --in: #1D4ED8;
-  --note: #FFFBEB;
-  --noteb: #FDE68A;
-  --onpr: #FFFFFF;
-  --sh: 0 8px 24px rgba(15, 23, 42, 0.08);
+  color-scheme: light;
 
-  /* Quiet Frosted Minimalism (Cool Mist) Design System Tokens */
-  --bg-canvas: #f6f7f9;
-  --bg-canvas-subtle: #edf0f5;
-  --ink: #0f172a;
-  --ink-secondary: #475569;
-  --ink-tertiary: #94a3b8;
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --accent-soft: rgba(37, 99, 235, 0.08);
-  --cta-bg: #0f172a;
-  --cta-hover: #1e293b;
-  --cta-text: #ffffff;
+  /* Nguồn bảng màu Futami × Linear (sf-home-v2-931c.html & sf-futami-712a.html). */
+  --palette-cream: #fffefa;
+  --palette-ink: #202421;
+  --palette-green: #216647;
+  --palette-cta: #205d43;
+  --palette-yellow: #ffdc66;
+  --palette-mint: #9cd9b4;
+  --palette-pale-cream: #f4f8ed;
+  --palette-pale-mint: #ecf5ec;
+  --palette-sky: #84c7ef;
+  --palette-coral: #ff9387;
 
-  /* Frosted Glass Material */
-  --glass-bg-desktop: rgba(255, 255, 255, 0.68);
-  --glass-bg-subtle: rgba(248, 250, 252, 0.6);
-  --glass-border: rgba(15, 23, 42, 0.07);
-  --glass-specular: rgba(255, 255, 255, 0.95);
-  --glass-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.02);
-  --glass-shadow-hover: 0 12px 32px -4px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.03);
-  --glass-blur: 16px;
+  /* Bề mặt, chữ và viền — chế độ sáng (giá trị cụ thể đồng bộ với antTheme.ts). */
+  --surface-page: #fffefa;
+  --surface-raised: #ffffff;
+  --surface-elevated: #ffffff;
+  --surface-subtle: #f4f8ed;
+  --surface-hover: #ecf5ec;
+  --text-primary: #202421;
+  --text-muted: #49534c;
+  --text-subtle: #526057;
+  --border-default: #d4ddd3;
+  --border-strong: #778579;
 
-  /* Motion Curves */
+  /* Thao tác chính và điểm nhấn CTA. */
+  --action-primary: #216647;
+  --action-primary-hover: #184735;
+  --action-primary-active: #153d2d;
+  --action-primary-soft: #ecf5ec;
+  --on-primary: #fffefa;
+  --focus-ring: #216647;
+
+  /* Điểm nhấn thương hiệu (giữ tương phản WCAG khi đặt chữ lên nền màu). */
+  --accent: #ffdc66;
+  --accent-hover: #ffe893;
+  --accent-soft: #fff1bd;
+  --accent-ink: #684b09;
+  --on-accent: #202421;
+  --accent-mint: #9cd9b4;
+  --accent-sky: #84c7ef;
+  --accent-coral: #ff9387;
+
+  /* Trạng thái ngữ nghĩa (nhóm hue suy từ green/mint, yellow, coral, sky). */
+  --status-success-text: #216647;
+  --status-success-bg: #ecf5ec;
+  --status-warning-text: #734c0d;
+  --status-warning-bg: #fff1bd;
+  --status-danger-text: #aa3027;
+  --status-danger-hover: #8e261f;
+  --status-danger-active: #731e18;
+  --status-danger-bg: #fff0ee;
+  --status-info-text: #265579;
+  --status-info-bg: #e7f2f9;
+  --status-neutral-text: var(--text-muted);
+  --status-neutral-bg: var(--surface-subtle);
+  --note: #fff9e9;
+  --noteb: #e2c579;
+
+  /* Typography */
+  --font-body: 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+  --font-size-sm: 0.75rem;
+  --font-size-base: 0.875rem;
+  --font-size-lg: 1rem;
+  --line-height-compact: 1.4;
+  --line-height-base: 1.5714285714;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  /* Khoảng cách, viền, bo góc, bóng và focus */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --border-width: 1px;
+  --radius-sm: 4px;
+  --radius-base: 6px;
+  --radius-lg: 8px;
+  --radius-pill: 999px;
+  --shadow-raised: 0 1px 3px rgb(32 36 33 / 8%);
+  --shadow-overlay: 0 8px 24px rgb(32 36 33 / 12%);
+  --focus-width: 2px;
+  --focus-offset: 2px;
+
+  /* Chuyển động */
+  --motion-fast: 140ms;
+  --motion-base: 220ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-fluid: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-micro: cubic-bezier(0.2, 0, 0, 1);
+  --ease-micro: var(--ease-standard);
 
-  /* Landing Page Glass Mappings */
+  /* CTA ngữ nghĩa (sáng: #205d43 theo bản gốc; tối: #9cd9b4). */
+  --cta-bg: #205d43;
+  --cta-hover: #184735;
+  --cta-text: #fffefa;
+
+  /* Tương thích với các consumer hiện có. */
+  --bg: var(--surface-page);
+  --sf: var(--surface-raised);
+  --sf2: var(--surface-subtle);
+  --sel: var(--surface-hover);
+  --tx: var(--text-primary);
+  --tx2: var(--text-muted);
+  --tx3: var(--text-subtle);
+  --bd: var(--border-default);
+  --bd2: var(--border-strong);
+  --pr: var(--action-primary);
+  --prh: var(--action-primary-hover);
+  --prs: var(--action-primary-soft);
+  --onpr: var(--on-primary);
+  --ok: var(--status-success-text);
+  --oks: var(--status-success-bg);
+  --wn: var(--status-warning-text);
+  --wns: var(--status-warning-bg);
+  --er: var(--status-danger-text);
+  --ers: var(--status-danger-bg);
+  --in: var(--status-info-text);
+  --sh: var(--shadow-overlay);
+
+  --bg-canvas: var(--surface-page);
+  --bg-canvas-subtle: var(--surface-subtle);
+  --ink: var(--text-primary);
+  --ink-secondary: var(--text-muted);
+  --ink-tertiary: var(--text-subtle);
+
+  --glass-bg-desktop: rgb(255 254 250 / 78%);
+  --glass-bg-subtle: rgb(244 248 237 / 72%);
+  --glass-border: rgb(32 36 33 / 10%);
+  --glass-specular: rgb(255 254 250 / 92%);
+  --glass-shadow: var(--shadow-raised);
+  --glass-shadow-hover: var(--shadow-overlay);
+  --glass-blur: 16px;
+
   --lp-canvas: var(--bg-canvas);
   --lp-canvas-subtle: var(--bg-canvas-subtle);
   --lp-glass-bg: var(--glass-bg-desktop);
@@ -62,62 +148,65 @@
   --lp-glass-shadow-hover: var(--glass-shadow-hover);
   --lp-blur: var(--glass-blur);
   --lp-ease: var(--ease-fluid);
-  color-scheme: light;
 }
 
-/* Dark mode, set by ThemeModeProvider. Lighter tones keep text pairs at 4.5:1 on slate surfaces. */
 :root[data-theme="dark"] {
-  --bg: #0F172A;
-  --sf: #1E293B;
-  --sf2: #273449;
-  --sel: #1E3352;
-  --tx: #E2E8F0;
-  --tx2: #94A3B8;
-  --tx3: #8B9AB0;
-  --bd: #334155;
-  --bd2: #475569;
-  --pr: #60A5FA;
-  --prh: #93C5FD;
-  --prs: #1E3A5F;
-  --ok: #4ADE80;
-  --oks: #14532D;
-  --wn: #FBBF24;
-  --wns: #422006;
-  --er: #F87171;
-  --ers: #450A0A;
-  --in: #93C5FD;
-  --note: #2B2410;
-  --noteb: #6B5414;
-  --onpr: #0F172A;
-  --sh: 0 8px 24px rgba(0, 0, 0, 0.45);
-
-  /* Quiet Frosted Minimalism Dark Tokens */
-  --bg-canvas: #0b1120;
-  --bg-canvas-subtle: #0f172a;
-  --ink: #f8fafc;
-  --ink-secondary: #94a3b8;
-  --ink-tertiary: #64748b;
-  --accent: #3b82f6;
-  --accent-hover: #60a5fa;
-  --accent-soft: rgba(59, 130, 246, 0.15);
-  --cta-bg: #f8fafc;
-  --cta-hover: #e2e8f0;
-  --cta-text: #0f172a;
-
-  --glass-bg-desktop: rgba(30, 41, 59, 0.72);
-  --glass-bg-subtle: rgba(15, 23, 42, 0.52);
-  --glass-border: rgba(255, 255, 255, 0.08);
-  --glass-specular: rgba(255, 255, 255, 0.12);
-  --glass-shadow: 0 4px 24px -2px rgba(0, 0, 0, 0.45);
-  --glass-shadow-hover: 0 12px 36px -4px rgba(0, 0, 0, 0.6);
-
-  --lp-canvas: var(--bg-canvas);
-  --lp-canvas-subtle: var(--bg-canvas-subtle);
-  --lp-glass-bg: var(--glass-bg-desktop);
-  --lp-glass-bg-subtle: var(--glass-bg-subtle);
-  --lp-glass-border: var(--glass-border);
-  --lp-glass-specular: var(--glass-specular);
-  --lp-glass-shadow: var(--glass-shadow);
-  --lp-glass-shadow-hover: var(--glass-shadow-hover);
   color-scheme: dark;
+
+  /* Bề mặt tối Futami × Linear (than mực ấm pha xanh rừng, không dùng navy lạnh). */
+  --surface-page: #101311;
+  --surface-raised: #161a17;
+  --surface-elevated: #1c211e;
+  --surface-subtle: #222824;
+  --surface-hover: #1d3028;
+  --text-primary: #f0f2ee;
+  --text-muted: #bcc4bc;
+  --text-subtle: #a3aea4;
+  --border-default: #2f3832;
+  --border-strong: #758077;
+
+  /* Dùng mint #9cd9b4 làm trục thao tác chính và ink #202421 trên nền đặc. */
+  --action-primary: #9cd9b4;
+  --action-primary-hover: #b3e4c6;
+  --action-primary-active: #84cfa2;
+  --action-primary-soft: #1d352a;
+  --on-primary: #202421;
+  --focus-ring: #b3e4c6;
+
+  --cta-bg: #9cd9b4;
+  --cta-hover: #b3e4c6;
+  --cta-text: #202421;
+
+  --accent: #ffdc66;
+  --accent-hover: #ffe893;
+  --accent-soft: #342c17;
+  --accent-ink: #ffdc66;
+  --on-accent: #202421;
+
+  --status-success-text: #9cd9b4;
+  --status-success-bg: #1a3126;
+  --status-warning-text: #ffdc66;
+  --status-warning-bg: #342c17;
+  --status-danger-text: #ff9387;
+  --status-danger-hover: #ffaead;
+  --status-danger-active: #ff7a6b;
+  --status-danger-bg: #3b2120;
+  --status-info-text: #84c7ef;
+  --status-info-bg: #1b2f3d;
+  --note: #2b2418;
+  --noteb: #806839;
+
+  --shadow-raised: 0 1px 3px rgb(0 0 0 / 28%);
+  --shadow-overlay: 0 8px 24px rgb(0 0 0 / 42%);
+  --glass-bg-desktop: rgb(22 26 23 / 82%);
+  --glass-bg-subtle: rgb(16 19 17 / 74%);
+  --glass-border: rgb(240 242 238 / 12%);
+  --glass-specular: rgb(240 242 238 / 10%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+  }
 }

@@ -32,3 +32,24 @@ export interface AddTeamMemberPayload {
   userId: string;
   isLead: boolean;
 }
+
+export interface CategoryRoutingRuleDto {
+  categoryId: string;
+  supportTeamId: string;
+  supportTeamName: string | null;
+  supportTeamCode: string | null;
+  isActive: boolean;
+  updatedAt: string;
+}
+
+export interface UpsertCategoryRoutingRulePayload {
+  supportTeamId: string;
+  isActive: boolean;
+}
+
+export interface TicketCategoryMetadataDto {
+  code: string;
+  name: string;
+  description: string | null;
+  defaultPriority: string | null;
+}

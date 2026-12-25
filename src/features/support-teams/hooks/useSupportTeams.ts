@@ -12,3 +12,22 @@ export function useSupportTeams() {
     enabled: status === 'authenticated' && isStaff(user),
   });
 }
+
+export function useCategoryRoutingRules() {
+  const { sessionVersion, status, user } = useAuth();
+  return useQuery({
+    queryKey: teamKeys.routingRules(sessionVersion),
+    queryFn: ({ signal }) => supportTeamApi.getRoutingRules(signal),
+    enabled: status === 'authenticated' && isStaff(user),
+  });
+}
+
+export function useTicketCategories() {
+  const { sessionVersion, status } = useAuth();
+  return useQuery({
+    queryKey: teamKeys.categories(sessionVersion),
+    queryFn: ({ signal }) => supportTeamApi.getTicketCategories(signal),
+    enabled: status === 'authenticated',
+    staleTime: 5 * 60 * 1000,
+  });
+}

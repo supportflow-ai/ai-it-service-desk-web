@@ -1,5 +1,5 @@
 import { proof } from '../../../tests/proof';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, expect, it } from 'vitest';
@@ -48,16 +48,18 @@ it('marks AI suggestions and the knowledge base as coming soon, and shows no fig
   expect(screen.queryByText(/khách hàng|uptime|SLA/i)).not.toBeInTheDocument();
 });
 
-it('hides the decorative queue preview from assistive technology', () => {
+it('hides the decorative queue preview from assistive technology and avoids fabricated ticket records', () => {
   renderLanding();
   expect(screen.getByText('Đang xử lý').closest('[aria-hidden="true"]')).not.toBeNull();
+  expect(screen.queryByText(/\bIT-\d+\b/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/phút trước|giờ trước/i)).not.toBeInTheDocument();
 });
 
 it('directs visitors to create a ticket and look up tickets from the primary and secondary CTAs', () => {
   renderLanding();
   const main = screen.getByRole('main');
   expect(within(main).getAllByRole('link', { name: /Tạo yêu cầu hỗ trợ/i })[0]).toHaveAttribute('href', '/tickets/new');
-  expect(within(main).getAllByRole('link', { name: /Tra cứu phiếu của tôi/i })[0]).toHaveAttribute('href', '/tickets');
+  expect(within(main).getAllByRole('link', { name: /Tra cứu phiếu của tôi/i })[0]).toHaveAttribute('href', '/requester-dashboard/tickets');
 });
 
 it('renders "Vào ứng dụng" in the header when the user is signed in', async () => {
@@ -65,7 +67,7 @@ it('renders "Vào ứng dụng" in the header when the user is signed in', async
   server.use(http.get('http://localhost/api/auth/me', () => HttpResponse.json({ ...user, roles: ['Requester'] })));
   renderLanding();
   const header = screen.getByRole('banner');
-  expect(await within(header).findByRole('link', { name: /Vào ứng dụng/i })).toHaveAttribute('href', '/tickets');
+  expect(await within(header).findByRole('link', { name: /Vào ứng dụng/i })).toHaveAttribute('href', '/requester-dashboard/tickets');
 });
 
 function renderRoot() {
@@ -94,4 +96,51 @@ it('continues into the app at / once signed in', async () => {
   renderRoot();
   expect(await screen.findByText('overview page')).toBeInTheDocument();
   expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+});
+
+it('switches role perspectives with keyboard and updates illustrative scenario state without fabricated ticket IDs', () => {
+  renderLanding();
+  const tablist = screen.getByRole('tablist', { name: 'Góc nhìn theo vai trò' });
+  const tabs = within(tablist).getAllByRole('tab');
+  expect(tabs).toHaveLength(3);
+  const [requesterTab, agentTab, adminTab] = tabs;
+  if (!requesterTab || !agentTab || !adminTab) throw new Error('Expected 3 role tabs');
+  expect(requesterTab).toHaveAttribute('aria-selected', 'true');
+
+  // ArrowRight moves to Agent and keeps focus on the active tab.
+  requesterTab.focus();
+  fireEvent.keyDown(requesterTab, { key: 'ArrowRight' });
+  expect(agentTab).toHaveAttribute('aria-selected', 'true');
+  expect(agentTab).toHaveFocus();
+  expect(screen.getByText(/Gợi ý phân loại minh họa/)).toBeInTheDocument();
+
+  // Team selection updates local simulation cleanly.
+  const teamSelect = screen.getByLabelText('Chọn nhóm tiếp nhận');
+  fireEvent.change(teamSelect, { target: { value: '1' } });
+  fireEvent.click(screen.getByRole('button', { name: /Duyệt và chuyển nhóm/ }));
+  expect(screen.getByText(/Ghi chú xử lý · Tài khoản & quyền/)).toBeInTheDocument();
+
+  // End jumps to Admin overview with scenario counts (no percentages/SLA).
+  fireEvent.keyDown(agentTab, { key: 'End' });
+  expect(adminTab).toHaveAttribute('aria-selected', 'true');
+  expect(screen.getByRole('heading', { name: 'Tổng quan kịch bản minh họa' })).toBeInTheDocument();
+
+  // Reset restores initial illustrative state.
+  fireEvent.click(screen.getByRole('button', { name: 'Đặt lại mô phỏng' }));
+  expect(requesterTab).toHaveAttribute('aria-selected', 'true');
+
+  // Still strictly free of fabricated ticket IDs or invented metrics.
+  expect(screen.queryByText(/\bIT-\d+\b/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/\d+\s*%/)).not.toBeInTheDocument();
+});
+
+it('renders decorative workflow illustrations hidden from assistive technology', () => {
+  renderLanding();
+  const workflow = document.getElementById('quy-trinh');
+  expect(workflow).not.toBeNull();
+  const svgs = workflow?.querySelectorAll('svg') ?? [];
+  expect(svgs).toHaveLength(3);
+  for (const svg of svgs) {
+    expect(svg).toHaveAttribute('aria-hidden', 'true');
+  }
 });

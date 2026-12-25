@@ -1,6 +1,6 @@
 import { createContext } from 'react';
 import type { AppError } from '@/shared/api/httpError';
-import type { AuthStatus, LoginCredentials, User } from '../model/auth.types';
+import type { AuthStatus, LoginCredentials, LoginStepResult, MfaChallenge, MfaLoginPayload, User } from '../model/auth.types';
 
 export interface AuthContextValue {
   user: User | null;
@@ -15,7 +15,14 @@ export interface AuthContextValue {
   error: AppError | null;
   loginPending: boolean;
   loginError: AppError | null;
+  mfaChallenge: MfaChallenge | null;
+  mfaPending: boolean;
+  mfaError: AppError | null;
   login: (credentials: LoginCredentials) => Promise<void>;
+  startLogin: (credentials: LoginCredentials) => Promise<LoginStepResult>;
+  loginWithMfa: (payload: Omit<MfaLoginPayload, 'mfaChallengeToken'>) => Promise<void>;
+  clearMfaChallenge: () => void;
+  updateUser: (nextUser: User) => void;
   logout: () => void | Promise<void>;
   retrySession: () => void;
 }

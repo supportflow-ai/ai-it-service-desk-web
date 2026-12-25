@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { DARK_QUERY, THEME_STORAGE_KEY, ThemeModeContext } from './themeMode';
 import type { ResolvedTheme, ThemePreference } from './themeMode';
@@ -22,8 +22,13 @@ function writePreference(preference: ThemePreference) {
   }
 }
 
+const THEME_COLORS: Record<ResolvedTheme, string> = {
+  light: '#216647',
+  dark: '#101311',
+};
+
 function systemPrefersDark() {
-  return typeof window.matchMedia === 'function' && window.matchMedia(DARK_QUERY).matches;
+  return window.matchMedia?.(DARK_QUERY)?.matches ?? false;
 }
 
 export function ThemeModeProvider({ children }: { children: ReactNode }) {
@@ -31,18 +36,26 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
   const [systemDark, setSystemDark] = useState(systemPrefersDark);
 
   useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return undefined;
-    const query = window.matchMedia(DARK_QUERY);
+    const query = window.matchMedia?.(DARK_QUERY);
+    if (!query) return undefined;
     const onChange = (event: MediaQueryListEvent) => setSystemDark(event.matches);
     query.addEventListener('change', onChange);
+    setSystemDark(query.matches);
     return () => query.removeEventListener('change', onChange);
   }, []);
 
   const resolved: ResolvedTheme = preference === 'system' ? (systemDark ? 'dark' : 'light') : preference;
 
-  // The CSS variables in styles.css switch on this attribute.
-  useEffect(() => {
+  // Update the page, portal CSS, and browser chrome theme-color in the same paint as the component theme.
+  useLayoutEffect(() => {
     document.documentElement.dataset.theme = resolved;
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.name = 'theme-color';
+      document.head.append(meta);
+    }
+    meta.setAttribute('content', THEME_COLORS[resolved]);
   }, [resolved]);
 
   const setPreference = useCallback((next: ThemePreference) => {

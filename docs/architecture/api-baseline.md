@@ -2,7 +2,22 @@
 
 > Mục “Quyền hiện hành” và phần đối chiếu ngày 13/11 ghi lại các mốc được nêu trong từng mục. Web `dev` đã mở `/tickets/new` cho Agent và Admin tại `5492618`.
 
-## Snapshot hiện hành từ Backend `6094598` (04/12/2026)
+## Snapshot hiện hành từ Backend `28a4e4b` (PR #141, đồng bộ trước P6B)
+
+`tests/contracts/backend-source.json` ghim `28a4e4bc3335d94a15c7d62d0d7100f97654ffac` (fast-forward từ `4cc3264c818ec82cd83995b442449c40c65a186f`, bao gồm PR #137, #139, #141). Snapshot có **91 paths**, **101 operations** và **105 schemas**, với SHA-256 theo chuẩn LF là `73030aac2a2294ebc613f83e388fb099ca3b328b1c640b50e8ae305ae4523a69`. `synthetic.json` không đổi (`13c330ec...`). So với snapshot trước (`3527dc3`: 67 paths, 73 operations, 77 schemas), bản này thêm **24 paths**, **28 operations**, **28 schemas** và đổi định nghĩa **7 operations**, **9 schemas** (không xóa endpoint hay schema nào).
+
+| Phạm vi | Thay đổi trên Backend `28a4e4b` | Trạng thái trên Web |
+| --- | --- | --- |
+| Auth & bảo mật tài khoản | Đổi `POST /api/auth/login` (thêm mã `403`, `AuthSessionResponse` cho phép `token`/`user` nullable và thêm `requiresEmailVerification`, `requiresMfa`, `mfaChallengeToken`, `mfaChallengeExpiresInSeconds`). `UserInfo` thêm `departmentId`, `departmentName`, `avatarUrl`, `emailConfirmed`, `mfaEnabled`, `mustChangePassword`. Thêm 14 ops: `verify-email`, `resend-verification`, `me/avatar/{upload-url,confirm}`, `DELETE me/avatar`, `login/mfa`, `mfa/{setup,enable,disable,recovery-codes/regenerate}`, `sessions`, `DELETE sessions/{sessionId}`, `sessions/revoke-others`, `me/security-events`. `RefreshAuthRequest` thêm `ipAddress`, `deviceInfo`. `UpdateCurrentUserProfileRequest` thêm `avatarUrl`, `clearAvatar`. | **Đã vá tương thích tối thiểu** ở `authApi`, `loginErrorMessage` và kiểu `User`: xử lý `403` (email chưa xác minh), `200` với `requiresMfa: true` / `requiresEmailVerification: true` (trả `AppError` có mã riêng, không lưu phiên rỗng/hỏng, không ném `invalid-response`), chấp nhận và bảo toàn các trường tùy chọn mới (kể cả `mustChangePassword`). **Hoãn sang P8:** màn hình MFA, xác minh email, hồ sơ/avatar, quản lý phiên, nhật ký bảo mật cá nhân và redirect cưỡng bức `mustChangePassword`. |
+| RAG (`GET /api/tickets/{id}/rag-suggestions`) | Cập nhật mô tả runtime: dùng pgvector RAG khi `KnowledgeIndex/Ai` bật và đủ bằng chứng; nếu tắt hoặc thiếu bằng chứng vẫn trả `NoEvidence` với `answer: null`, `citations: []`. Schema `RagSuggestionView`, tham số `id` và mã phản hồi (`200/401/403/404`) **không đổi**. | Contract P6A (`readRagSuggestion`, `aiApi.getTicketRagSuggestions`) **không bị ảnh hưởng**. Nối `WorkspaceRagPanel.tsx` thuộc phạm vi P6B. |
+| Knowledge | Thêm 4 ops: `DELETE /api/knowledge/articles/{id}`, `POST .../unarchive`, `PUT/DELETE .../vote`. `GET /api/knowledge/articles` và `/search` thêm query `visibility` và mã `400`. `ArticleDto` thêm `visibility`, `helpfulCount`, `notHelpfulCount`, `myVote`. Request tạo/sửa/republish thêm `visibility` tùy chọn. | Chưa nối UI mới; các contract đọc/ghi cũ tương thích. **Hoãn sang P8:** phân quyền `visibility`, xóa/khôi phục bài lưu trữ, bình chọn hữu ích. |
+| Users / Admin | Thêm `POST /api/admin/users`, `PUT /api/users/{id}/department`. `GET /api/admin/users` thêm query `query`, `departmentId`. `AdminUserRow` thêm `departmentId`, `departmentName`, `avatarUrl`, `emailConfirmed`, `mfaEnabled`, `mustChangePassword` (cùng `email`, `isActive`, `isLockedOut` đã có từ đợt trước). | Kiểu `AdminUserRow` và `isAdminRow` chấp nhận các trường tùy chọn mới mà không làm gãy fixture cũ. **Hoãn sang P8:** tạo user bởi Admin, gán phòng ban, lọc theo phòng ban. |
+| Tickets | `GET /api/tickets/me` thêm query `query`, `status`. `GET /api/tickets/queue` thêm query `query`, `teamId`, `assigneeId`. | Chưa dùng các bộ lọc mới trên UI; tương thích ngược với caller hiện tại. |
+| Notifications | Thêm 4 ops: `GET /api/notifications`, `GET /api/notifications/unread-count`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all`. | **Hoãn sang P8.** |
+| Routing rules | Thêm 3 ops: `GET /api/support-teams/routing-rules`, `PUT/DELETE /api/support-teams/routing-rules/{categoryId}`. | **Hoãn sang P8.** |
+| SecurityAuditLog | Thêm `GET /api/admin/security-audit-logs` (cùng `GET /api/auth/me/security-events` thuộc nhóm Auth). | **Hoãn sang P8.** |
+
+## Snapshot trước đó từ Backend `6094598` (04/12/2026)
 
 `tests/contracts/backend-source.json` ghim `6094598bd8a64ba4dff989fe4f3b538e8516c1b2`. Snapshot có 66 paths và 70 schemas, với SHA-256 theo chuẩn LF là `d723a904657a2d879b2c7e711a1971b082d344e4d34556a666042226428cc197`. Bản này bổ sung chín đường dẫn vào snapshot.
 

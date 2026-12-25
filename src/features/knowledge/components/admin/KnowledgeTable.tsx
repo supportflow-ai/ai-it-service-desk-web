@@ -1,8 +1,9 @@
 import { Space, Table, Tag, Tooltip, Typography } from 'antd';
-import { EditOutlined, LockOutlined } from '@ant-design/icons';
+import { DislikeOutlined, EditOutlined, LikeOutlined, LockOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
 import type { ReactNode } from 'react';
+import { ArticleStatus } from '../../model/knowledge.types';
 import type { ArticleDto, PagedArticleResult } from '../../model/knowledge.types';
 import { ARTICLE_PAGE_SIZES } from '../../model/articleList';
 import { canEditArticle, canOpenArticle, isArticleAuthor } from '../../model/knowledgePermissions';
@@ -11,6 +12,7 @@ import { articlePath, editArticlePath } from '../../lib/knowledgePaths';
 import type { KnowledgeListState } from '../../lib/knowledgePaths';
 import { ArticleLifecycleActions } from './ArticleLifecycleActions';
 import { ArticleStatusTag } from '../reader/ArticleStatusTag';
+import { ArticleVisibilityTag } from '../reader/ArticleVisibilityTag';
 
 interface KnowledgeTableProps {
   result: PagedArticleResult | undefined;
@@ -31,13 +33,15 @@ const oneLine = () => ({ style: { whiteSpace: 'nowrap' as const } });
 export function KnowledgeTable({ result, loading, page, pageSize, onPageChange, onReload, listState, emptyText }: KnowledgeTableProps) {
   const { user } = useAuth();
   return (
-    <Table<ArticleDto>
-      rowKey="id"
-      size="middle"
-      dataSource={result?.items ?? []}
-      loading={loading}
-      scroll={{ x: 960 }}
-      locale={{ emptyText }}
+    <div className="kb-table-wrap">
+      <div className="kb-table-scroll-hint" aria-hidden="true">Vuốt ngang để xem thêm cột →</div>
+      <Table<ArticleDto>
+        rowKey="id"
+        size="middle"
+        dataSource={result?.items ?? []}
+        loading={loading}
+        scroll={{ x: 1080 }}
+        locale={{ emptyText }}
       columns={[
         {
           title: 'Tiêu đề',
@@ -47,7 +51,7 @@ export function KnowledgeTable({ result, loading, page, pageSize, onPageChange, 
             : (
               <>
                 {/* A row the user could only open on 404; backend dev before ced117c listed them to Agents (gap G1). */}
-                <div style={{ fontWeight: 600, color: 'var(--tx)' }}>{article.title}</div>
+                <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{article.title}</div>
                 <Tooltip title="Chỉ tác giả hoặc Admin mở được bài viết chưa xuất bản.">
                   <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                     <LockOutlined /> Bài chưa xuất bản của kỹ thuật viên khác
@@ -56,7 +60,8 @@ export function KnowledgeTable({ result, loading, page, pageSize, onPageChange, 
               </>
             )),
         },
-        { title: 'Trạng thái', key: 'status', onCell: oneLine, render: (_, article) => <ArticleStatusTag status={article.status} /> },
+        { title: 'Trạng thái', key: 'status', onHeaderCell: oneLine, onCell: oneLine, render: (_, article) => <ArticleStatusTag status={article.status} /> },
+        { title: 'Phạm vi', key: 'visibility', onHeaderCell: oneLine, onCell: oneLine, render: (_, article) => <ArticleVisibilityTag visibility={article.visibility} /> },
         {
           title: 'Tags',
           key: 'tags',
@@ -64,13 +69,28 @@ export function KnowledgeTable({ result, loading, page, pageSize, onPageChange, 
             ? article.tags.map((tag) => <Tag key={tag}>{tag}</Tag>)
             : <Typography.Text type="secondary">—</Typography.Text>),
         },
+        {
+          title: 'Đánh giá',
+          key: 'votes',
+          onHeaderCell: oneLine,
+          onCell: oneLine,
+          render: (_, article) => (article.status === ArticleStatus.Published
+            ? (
+              <Space size={8} className="kb-vote-summary">
+                <span aria-label={`${article.helpfulCount ?? 0} lượt hữu ích`}><LikeOutlined /> {article.helpfulCount ?? 0}</span>
+                <span aria-label={`${article.notHelpfulCount ?? 0} lượt chưa hữu ích`}><DislikeOutlined /> {article.notHelpfulCount ?? 0}</span>
+              </Space>
+            )
+            : <Typography.Text type="secondary">—</Typography.Text>),
+        },
         { title: 'Phiên bản', key: 'version', onHeaderCell: oneLine, onCell: oneLine, render: (_, article) => `v${article.version}` },
-        { title: 'Tác giả', key: 'author', onCell: oneLine, render: (_, article) => (isArticleAuthor(user, article) ? 'Bạn' : 'Người khác') },
-        { title: 'Cập nhật', key: 'updated', align: 'right', onCell: oneLine, render: (_, article) => formatArticleDate(article.updatedAt) },
+        { title: 'Tác giả', key: 'author', onHeaderCell: oneLine, onCell: oneLine, render: (_, article) => (isArticleAuthor(user, article) ? 'Bạn' : 'Người khác') },
+        { title: 'Cập nhật', key: 'updated', align: 'right', onHeaderCell: oneLine, onCell: oneLine, render: (_, article) => formatArticleDate(article.updatedAt) },
         {
           title: 'Thao tác',
           key: 'actions',
           align: 'right',
+          onHeaderCell: oneLine,
           onCell: oneLine,
           render: (_, article) => (
             <Space size={12} align="start">
@@ -80,7 +100,7 @@ export function KnowledgeTable({ result, loading, page, pageSize, onPageChange, 
                 </Link>
               )}
               {/* The row's revision: a list older than the article is refused (409) and offers a reload. */}
-              <ArticleLifecycleActions article={article} expectedRevision={article.revision} onReload={onReload} size="small" />
+              <ArticleLifecycleActions article={article} expectedRevision={article.revision} onReload={onReload} onDeleted={onReload} size="small" />
             </Space>
           ),
         },
@@ -94,6 +114,7 @@ export function KnowledgeTable({ result, loading, page, pageSize, onPageChange, 
         showTotal: (total, [from, to]) => `${from}–${to} trên ${total} bài viết`,
         onChange: onPageChange,
       }}
-    />
+      />
+    </div>
   );
 }

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Alert, Col, Row, Space } from 'antd';
+import { Alert, Space } from 'antd';
 import { ArrowLeftOutlined } from '@ant-design/icons';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ErrorState } from '@/shared/ui/ErrorState';
@@ -39,16 +39,19 @@ export function TicketWorkspacePage({ aiPanel }: TicketWorkspacePageProps = {}) 
   }
 
   return (
-    <div style={{ maxWidth: 1380, margin: '0 auto' }}>
-      <div style={{ marginBottom: 16 }}>
+    <div className="tk-workspace">
+      <nav className="tk-ws-breadcrumb" aria-label="Điều hướng ticket">
         {/* Returns to the queue with the filters the agent left it with. */}
-        <Link to={backPath} style={{ fontWeight: 500 }}>
-          <ArrowLeftOutlined /> Quay lại hàng đợi
+        <Link to={backPath} className="tk-ws-back-link">
+          <ArrowLeftOutlined aria-hidden="true" />
+          <span>Quay lại hàng đợi</span>
         </Link>
-      </div>
+        <span className="tk-ws-breadcrumb-sep" aria-hidden="true">/</span>
+        <span className="mono tk-ws-breadcrumb-id">{ticket.data.ticketNumber}</span>
+      </nav>
 
       {ticket.error && (
-        <div style={{ marginBottom: 16 }}>
+        <div className="tk-ws-banner">
           <ErrorState error={ticket.error} onRetry={reload} />
         </div>
       )}
@@ -57,38 +60,46 @@ export function TicketWorkspacePage({ aiPanel }: TicketWorkspacePageProps = {}) 
         <Alert
           type="info"
           showIcon
+          className="tk-ws-banner tk-ws-alert"
           message="Ticket đã kết thúc: không còn chuyển trạng thái, phân công, phản hồi công khai hay đính kèm tệp. Vẫn ghi chú nội bộ được."
-          style={{ marginBottom: 16 }}
         />
       )}
 
-      <Row gutter={[20, 20]} align="top">
-        {/* Who and what: metadata the agent needs before acting. */}
-        <Col xs={24} md={8} lg={6} xl={5}>
-          <Space direction="vertical" style={{ width: '100%' }} size={16}>
+      <TicketWorkspaceHeader ticket={ticket.data} />
+
+      <div className="tk-ws-grid">
+        {/* Main working column: actions, conversation, composer, attachments. */}
+        <div className="tk-ws-main">
+          <Space direction="vertical" className="tk-ws-stack" size={20}>
+            <div className="tk-ws-command-band">
+              <TicketCommandPanel ticket={ticket.data} onReload={reload} view="workspace" />
+            </div>
+            <div className="tk-ws-timeline-band">
+              <TicketTimeline ticketId={ticket.data.id} view="workspace" />
+            </div>
+            <div className="tk-ws-composer-band">
+              <TicketCommentComposer key={`composer-${ticket.data.id}`} ticketId={ticket.data.id} status={ticket.data.status} view="workspace" />
+            </div>
+            <div className="tk-ws-attachments-band">
+              <TicketAttachmentSection key={ticket.data.id} ticketId={ticket.data.id} status={ticket.data.status} />
+            </div>
+          </Space>
+        </div>
+
+        {/* Context and AI copilot rail: generous width so alerts and citations stay readable. */}
+        <aside className="tk-ws-rail" aria-label="Ngữ cảnh ticket và gợi ý AI">
+          <Space direction="vertical" className="tk-ws-stack" size={20}>
+            {aiPanel && (
+              <div className="tk-ws-ai-slot">
+                {aiPanel({ ticket: ticket.data, reload })}
+              </div>
+            )}
             <TicketWorkspaceSidebar ticket={ticket.data} />
             <TicketSlaSection sla={ticket.data.sla} />
             <TicketAssignmentPanel ticket={ticket.data} onReload={reload} />
           </Space>
-        </Col>
-
-        {/* The ticket itself, then actions, then the conversation. */}
-        <Col xs={24} md={16} lg={18} xl={13}>
-          <Space direction="vertical" style={{ width: '100%' }} size={16}>
-            <TicketWorkspaceHeader ticket={ticket.data} />
-            <TicketCommandPanel ticket={ticket.data} onReload={reload} view="workspace" />
-            <TicketTimeline ticketId={ticket.data.id} view="workspace" />
-            <TicketCommentComposer key={`composer-${ticket.data.id}`} ticketId={ticket.data.id} status={ticket.data.status} view="workspace" />
-            <TicketAttachmentSection key={ticket.data.id} ticketId={ticket.data.id} status={ticket.data.status} />
-          </Space>
-        </Col>
-
-        {aiPanel && (
-          <Col xs={24} xl={6}>
-            {aiPanel({ ticket: ticket.data, reload })}
-          </Col>
-        )}
-      </Row>
+        </aside>
+      </div>
     </div>
   );
 }

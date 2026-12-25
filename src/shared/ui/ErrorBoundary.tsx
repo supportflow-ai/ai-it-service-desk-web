@@ -1,6 +1,6 @@
 import { Component } from 'react';
 import type { ReactNode } from 'react';
-import { Button, Result } from 'antd';
+import { Button, Result, Space } from 'antd';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -49,23 +49,23 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       : 'Thành phần này gặp sự cố ngoài dự kiến. Bạn có thể thử lại hoặc tải lại trang.';
 
     return (
-      <div style={{ padding: this.props.compact ? 12 : 32 }}>
-        <Result
-          status="error"
-          title={title}
-          subTitle={subTitle}
-          extra={[
-            <Button key="reload" type="primary" onClick={this.handleReload}>
+      <Result
+        status="error"
+        title={<span role="alert">{title}</span>}
+        subTitle={subTitle}
+        style={{
+          padding: this.props.compact ? 'var(--space-3)' : 'var(--space-6) var(--space-4)',
+          overflowWrap: 'anywhere',
+        }}
+        extra={(
+          <Space wrap>
+            <Button type="primary" onClick={this.handleReload}>
               Tải lại trang
-            </Button>,
-            !chunkError ? (
-              <Button key="retry" onClick={this.handleReset}>
-                Thử lại
-              </Button>
-            ) : null,
-          ]}
-        />
-      </div>
+            </Button>
+            {!chunkError && <Button onClick={this.handleReset}>Thử lại</Button>}
+          </Space>
+        )}
+      />
     );
   }
 }

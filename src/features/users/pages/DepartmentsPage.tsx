@@ -102,7 +102,7 @@ export function DepartmentsPage() {
       dataIndex: 'code',
       key: 'code',
       width: 160,
-      render: (code: string) => <span className="mono">{code}</span>,
+      render: (code: string) => <span className="mono ua-code-pill">{code}</span>,
     },
     {
       title: 'Tên phòng ban',
@@ -130,13 +130,25 @@ export function DepartmentsPage() {
   ];
 
   return (
-    <div style={{ maxWidth: 1000, margin: '24px auto', padding: '0 16px' }}>
-      <Typography.Title level={2} style={{ marginBottom: 24 }}>
-        Quản lý phòng ban
-      </Typography.Title>
+    <div className="ua-page ua-page--narrow">
+      <div className="ua-hero">
+        <div className="ua-hero-top">
+          <div className="ua-hero-title-wrap">
+            <Typography.Title level={2} className="ua-hero-title">
+              Quản lý phòng ban
+            </Typography.Title>
+          </div>
+          <Button type="primary" onClick={openCreateModal}>
+            Thêm phòng ban
+          </Button>
+        </div>
+        <Typography.Paragraph type="secondary" className="ua-hero-desc">
+          Khai báo và cập nhật danh mục phòng ban cho người dùng và phiếu hỗ trợ.
+        </Typography.Paragraph>
+      </div>
 
       {departmentsQuery.error && (
-        <div style={{ marginBottom: 16 }}>
+        <div>
           <ErrorState
             error={departmentsQuery.error}
             onRetry={() => { void departmentsQuery.refetch(); }}
@@ -144,14 +156,7 @@ export function DepartmentsPage() {
         </div>
       )}
 
-      <Card
-        title="Danh sách phòng ban"
-        extra={
-          <Button type="primary" onClick={openCreateModal}>
-            Thêm phòng ban
-          </Button>
-        }
-      >
+      <Card title="Danh sách phòng ban" className="ua-sheet">
         <Table
           rowKey="id"
           columns={columns}
@@ -168,6 +173,7 @@ export function DepartmentsPage() {
       </Card>
 
       <Modal
+        rootClassName="ua-modal"
         title={editing ? 'Cập nhật phòng ban' : 'Thêm phòng ban mới'}
         open={modalOpen}
         onCancel={closeModal}
@@ -175,6 +181,8 @@ export function DepartmentsPage() {
         okText={editing ? 'Lưu thay đổi' : 'Tạo phòng ban'}
         cancelText="Hủy"
         confirmLoading={saving}
+        width={480}
+        style={{ maxWidth: 'calc(100vw - 24px)' }}
         destroyOnHidden
       >
         <Space direction="vertical" style={{ width: '100%', marginTop: 8 }} size="middle">

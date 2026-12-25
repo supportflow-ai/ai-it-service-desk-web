@@ -140,6 +140,13 @@ export interface PagedTicketResult {
 /** `all` is sent as no scope; the backend only knows `unassigned` and `my`. */
 export type AgentQueueScope = 'unassigned' | 'my' | 'all';
 
+export interface MyTicketFilters {
+  query: string;
+  status: TicketStatus | null;
+  page: number;
+  pageSize: number;
+}
+
 export interface AgentQueueFilters {
   scope: AgentQueueScope;
   status: TicketStatus | null;
@@ -149,6 +156,12 @@ export interface AgentQueueFilters {
   slaStatus: SlaQueueStatus | null;
   /** Highest priority first (P1 → P4), then newest; otherwise newest first. */
   sortByPriority: boolean;
+  /** Free-text search over ticket number or title (max 200 chars). */
+  query: string;
+  /** Filter by support team UUID. */
+  teamId: string | null;
+  /** Filter by assigned staff user UUID. */
+  assigneeId: string | null;
   page: number;
   pageSize: number;
 }

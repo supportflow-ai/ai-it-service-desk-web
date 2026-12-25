@@ -7,9 +7,9 @@ import { SlaStatusBadge } from './SlaStatusBadge';
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginTop: 4 }}>
-      <span style={{ color: 'var(--tx3)' }}>{label}</span>
-      <span style={{ color: 'var(--tx)', textAlign: 'right' }}>{children}</span>
+    <div className="tk-sla-row">
+      <span className="tk-sla-row-label">{label}</span>
+      <span className="tk-sla-row-value">{children}</span>
     </div>
   );
 }
@@ -18,23 +18,31 @@ function SlaClock({ title, clock }: { title: string; clock?: SlaClockDto }) {
   // A clock the backend does not send, or sends without a target, does not apply to this ticket.
   if (!clock || clock.targetMinutes === null) {
     return (
-      <section aria-label={title} style={{ marginTop: 12 }}>
-        <strong>{title}</strong>
-        <Typography.Text type="secondary" style={{ display: 'block' }}>Không áp dụng</Typography.Text>
+      <section aria-label={title} className="tk-sla-clock">
+        <strong className="tk-sla-clock-title">{title}</strong>
+        <Typography.Text type="secondary" className="tk-sla-clock-empty">Không áp dụng</Typography.Text>
       </section>
     );
   }
   const remaining = isOpenSlaClock(clock) ? slaRemainingText(clock) : null;
   return (
-    <section aria-label={title} style={{ marginTop: 12 }}>
-      <strong>{title}</strong>
-      <Typography.Text type={clock.isBreached ? 'danger' : 'secondary'} style={{ display: 'block' }}>
+    <section
+      aria-label={title}
+      className={clock.isBreached ? 'tk-sla-clock tk-sla-clock--breached' : 'tk-sla-clock'}
+    >
+      <strong className="tk-sla-clock-title">{title}</strong>
+      <Typography.Text
+        type={clock.isBreached ? 'danger' : 'secondary'}
+        className="tk-sla-clock-state"
+      >
         {slaClockStateLabel(clock)}
       </Typography.Text>
-      <Row label="Mục tiêu">{formatSlaDuration(clock.targetMinutes)}</Row>
-      {clock.elapsedMinutes !== null && <Row label="Đã dùng">{formatSlaDuration(clock.elapsedMinutes)}</Row>}
-      {clock.deadline !== null && <Row label="Hạn">{formatSlaDateTime(clock.deadline)}</Row>}
-      {remaining !== null && <Row label="Còn lại">{remaining}</Row>}
+      <div className="tk-sla-rows">
+        <Row label="Mục tiêu">{formatSlaDuration(clock.targetMinutes)}</Row>
+        {clock.elapsedMinutes !== null && <Row label="Đã dùng">{formatSlaDuration(clock.elapsedMinutes)}</Row>}
+        {clock.deadline !== null && <Row label="Hạn">{formatSlaDateTime(clock.deadline)}</Row>}
+        {remaining !== null && <Row label="Còn lại">{remaining}</Row>}
+      </div>
     </section>
   );
 }
@@ -52,9 +60,11 @@ export function TicketSlaSection({ sla }: { sla: SlaSummaryDto | null | undefine
   } else {
     body = (
       <>
-        <SlaClock title="Phản hồi đầu tiên" clock={sla.firstResponse} />
-        <SlaClock title="Giải quyết" clock={sla.resolution} />
-        <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12, marginTop: 12 }}>
+        <div className="tk-sla-grid">
+          <SlaClock title="Phản hồi đầu tiên" clock={sla.firstResponse} />
+          <SlaClock title="Giải quyết" clock={sla.resolution} />
+        </div>
+        <Typography.Text type="secondary" className="tk-sla-evaluated">
           Đánh giá lúc {formatSlaDateTime(sla.evaluatedAt)}. Mở lại ticket để cập nhật.
         </Typography.Text>
       </>
@@ -62,10 +72,11 @@ export function TicketSlaSection({ sla }: { sla: SlaSummaryDto | null | undefine
   }
   return (
     <Card
+      variant="outlined"
       title="SLA"
       extra={<SlaStatusBadge sla={sla} />}
       size="small"
-      style={{ borderRadius: 8, borderColor: 'var(--bd)', background: 'var(--sf)', fontSize: 13 }}
+      className="tk-ws-sla-card"
     >
       {body}
     </Card>

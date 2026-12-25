@@ -4,11 +4,12 @@ import { useCreateArticle } from '../hooks/useArticleWrite';
 import { useUnsavedChangesPrompt } from '../hooks/useUnsavedChangesPrompt';
 import { describeArticleError } from '../lib/articleErrorMessage';
 import { editArticlePath, knowledgeListPath, listStateFrom } from '../lib/knowledgePaths';
+import { ArticleVisibility } from '../model/knowledge.types';
 import type { ArticleDraftPayload } from '../model/knowledge.types';
 import { ArticleEditorForm } from '../components/editor/ArticleEditorForm';
 import { ArticlePageHeader } from '../components/reader/ArticlePageHeader';
 
-const emptyDraft: ArticleDraftPayload = { title: '', content: '', tags: [] };
+const emptyDraft: ArticleDraftPayload = { title: '', content: '', tags: [], visibility: ArticleVisibility.Public };
 
 /** A new Draft authored by the signed-in Agent or Admin (TC-338); it then opens for editing. */
 export function NewArticlePage() {
@@ -21,13 +22,15 @@ export function NewArticlePage() {
   const title = Form.useWatch('title', form);
   const content = Form.useWatch('content', form);
   const tags = Form.useWatch('tags', form);
-  const typed = !!title?.trim() || !!content?.trim() || (tags?.length ?? 0) > 0;
+  const visibility = Form.useWatch('visibility', form);
+  const typed = !!title?.trim() || !!content?.trim() || (tags?.length ?? 0) > 0
+    || (visibility !== undefined && visibility !== ArticleVisibility.Public);
   useUnsavedChangesPrompt(typed && !create.isSuccess);
 
   return (
-    <div style={{ maxWidth: 960, margin: '0 auto' }}>
+    <div className="kb-page">
       <ArticlePageHeader title="Viết bài mới" backPath={listPath} backLabel="Quay lại danh sách" />
-      <Card style={{ borderRadius: 8, borderColor: 'var(--bd)' }}>
+      <Card className="kb-sheet">
         {failure && <Alert type="error" showIcon message={failure.message} style={{ marginBottom: 16 }} />}
         <ArticleEditorForm
           form={form}

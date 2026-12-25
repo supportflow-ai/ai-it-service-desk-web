@@ -1,23 +1,30 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
 import { expect, it } from 'vitest';
 import { createTestWrapper } from '../../../../tests/render';
 import { server } from '../../../../tests/mocks/server';
 import { ForgotPasswordPage } from './ForgotPasswordPage';
 
-function renderForgotPassword() {
+function renderForgotPassword(initialEntry = '/forgot-password') {
   const { Wrapper } = createTestWrapper();
   render(
-    <MemoryRouter initialEntries={['/forgot-password']}>
+    <MemoryRouter initialEntries={[initialEntry]}>
       <Routes>
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ForgotPasswordPage />} />
         <Route path="/login" element={<p>login page</p>} />
       </Routes>
     </MemoryRouter>,
     { wrapper: Wrapper },
   );
+}
+
+function getAuthCard() {
+  const card = screen.getByRole('heading', { level: 2, name: 'Quên mật khẩu' }).parentElement;
+  if (!card) throw new Error('Auth card not found');
+  return within(card);
 }
 
 it('requests OTP and resets password successfully', async () => {
@@ -30,21 +37,24 @@ it('requests OTP and resets password successfully', async () => {
     ),
   );
 
+  const actor = userEvent.setup();
   renderForgotPassword();
+  const card = getAuthCard();
 
   // Step 1: Request OTP
-  await userEvent.type(screen.getByLabelText('Email'), 'test@example.com');
-  await userEvent.click(screen.getByRole('button', { name: 'Gửi mã OTP' }));
+  fireEvent.change(card.getByLabelText('Email'), { target: { value: 'test@example.com' } });
+  await actor.click(card.getByRole('button', { name: 'Gửi mã OTP' }));
 
   // Step 2: Enter OTP and new password
-  expect(await screen.findByLabelText('Mã OTP')).toBeInTheDocument();
-  await userEvent.type(screen.getByLabelText('Mã OTP'), '123456');
-  await userEvent.type(screen.getByLabelText('Mật khẩu mới'), 'NewPassword123');
-  await userEvent.type(screen.getByLabelText('Xác nhận mật khẩu mới'), 'NewPassword123');
-  await userEvent.click(screen.getByRole('button', { name: 'Đặt lại mật khẩu' }));
+  const otpInput = await card.findByLabelText('Mã OTP');
+  expect(otpInput).toBeInTheDocument();
+  fireEvent.change(otpInput, { target: { value: '123456' } });
+  fireEvent.change(card.getByLabelText('Mật khẩu mới'), { target: { value: 'NewPassword123' } });
+  fireEvent.change(card.getByLabelText('Xác nhận mật khẩu mới'), { target: { value: 'NewPassword123' } });
+  await actor.click(card.getByRole('button', { name: 'Đặt lại mật khẩu' }));
 
   // Step 3: Success state
-  expect(await screen.findByText('Đặt lại mật khẩu thành công')).toBeInTheDocument();
+  expect(await card.findByText('Đặt lại mật khẩu thành công')).toBeInTheDocument();
 });
 
 it('shows an error when confirmation password does not match', async () => {
@@ -54,16 +64,80 @@ it('shows an error when confirmation password does not match', async () => {
     ),
   );
 
+  const actor = userEvent.setup();
   renderForgotPassword();
+  const card = getAuthCard();
 
-  await userEvent.type(screen.getByLabelText('Email'), 'test@example.com');
-  await userEvent.click(screen.getByRole('button', { name: 'Gửi mã OTP' }));
+  fireEvent.change(card.getByLabelText('Email'), { target: { value: 'test@example.com' } });
+  await actor.click(card.getByRole('button', { name: 'Gửi mã OTP' }));
+
+  const otpInput = await card.findByLabelText('Mã OTP');
+  expect(otpInput).toBeInTheDocument();
+  fireEvent.change(otpInput, { target: { value: '123456' } });
+  fireEvent.change(card.getByLabelText('Mật khẩu mới'), { target: { value: 'NewPassword123' } });
+  fireEvent.change(card.getByLabelText('Xác nhận mật khẩu mới'), { target: { value: 'DifferentPassword123' } });
+  await actor.click(card.getByRole('button', { name: 'Đặt lại mật khẩu' }));
+
+  expect(await card.findByText('Mật khẩu xác nhận không khớp.')).toBeInTheDocument();
+});
+
+it('opens straight to the reset step when email and otpCode arrive via URL', async () => {
+  server.use(
+    http.post('http://localhost/api/auth/reset-password', () =>
+      HttpResponse.json({ message: 'Đặt lại mật khẩu thành công.' }),
+    ),
+  );
+
+  renderForgotPassword('/reset-password?email=test%40example.com&otpCode=654321');
 
   expect(await screen.findByLabelText('Mã OTP')).toBeInTheDocument();
-  await userEvent.type(screen.getByLabelText('Mã OTP'), '123456');
+  expect(screen.getByLabelText('Mã OTP')).toHaveValue('654321');
+  expect(screen.getByText('test@example.com')).toBeInTheDocument();
+
   await userEvent.type(screen.getByLabelText('Mật khẩu mới'), 'NewPassword123');
-  await userEvent.type(screen.getByLabelText('Xác nhận mật khẩu mới'), 'DifferentPassword123');
+  await userEvent.type(screen.getByLabelText('Xác nhận mật khẩu mới'), 'NewPassword123');
   await userEvent.click(screen.getByRole('button', { name: 'Đặt lại mật khẩu' }));
 
-  expect(await screen.findByText('Mật khẩu xác nhận không khớp.')).toBeInTheDocument();
+  expect(await screen.findByText('Đặt lại mật khẩu thành công')).toBeInTheDocument();
+});
+
+it('syncs email, otpCode, and step when navigating from /forgot-password to /reset-password without remounting', async () => {
+  function NavTrigger() {
+    const navigate = useNavigate();
+    return (
+      <>
+        <button type="button" onClick={() => navigate('/reset-password?email=link%40example.com&otpCode=987654')}>
+          open-reset-link
+        </button>
+        <button type="button" onClick={() => navigate('/reset-password?email=other%40example.com&otpCode=112233')}>
+          open-other-link
+        </button>
+      </>
+    );
+  }
+
+  const { Wrapper } = createTestWrapper();
+  render(
+    <MemoryRouter initialEntries={['/forgot-password']}>
+      <NavTrigger />
+      <Routes>
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ForgotPasswordPage />} />
+      </Routes>
+    </MemoryRouter>,
+    { wrapper: Wrapper },
+  );
+
+  expect(screen.getByLabelText('Email')).toBeInTheDocument();
+
+  const actor = userEvent.setup();
+  await actor.click(screen.getByRole('button', { name: 'open-reset-link' }));
+
+  expect(await screen.findByLabelText('Mã OTP')).toHaveValue('987654');
+  expect(screen.getByText('link@example.com')).toBeInTheDocument();
+
+  await actor.click(screen.getByRole('button', { name: 'open-other-link' }));
+
+  expect(await screen.findByLabelText('Mã OTP')).toHaveValue('112233');
+  expect(screen.getByText('other@example.com')).toBeInTheDocument();
 });

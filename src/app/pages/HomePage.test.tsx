@@ -7,6 +7,8 @@ import { createTestWrapper } from '../../../tests/render';
 import { server } from '../../../tests/mocks/server';
 import { articlePage, othersPublished, user } from '../../../tests/fixtures';
 import { sessionStore } from '@/features/auth';
+// Preload the lazy feature barrel during collection so the requester test does not spend its wait window on module loading.
+import '@/features/knowledge';
 import { HomePage } from './HomePage';
 
 function renderHome(roles: string[]) {

@@ -1,5 +1,7 @@
-import { Card, Col, Row, Space, Statistic, Table, Tag, Typography } from 'antd';
+import { Card, Col, Row, Space, Statistic, Table, Typography } from 'antd';
 import { ErrorState } from '@/shared/ui/ErrorState';
+import { StatusTag } from '@/shared/ui/StatusTag';
+import type { Tone } from '@/shared/ui/StatusTag';
 import type {
   AgentWorkloadDto,
   AiConfidenceBandMetricDto,
@@ -31,10 +33,10 @@ function formatMinutes(value: number | undefined): string {
   return `${value.toFixed(1)} phút`;
 }
 
-const BAND_LABELS: Record<string, { label: string; color: string }> = {
-  High: { label: 'Cao (High)', color: 'green' },
-  Medium: { label: 'Trung bình (Medium)', color: 'gold' },
-  Low: { label: 'Thấp (Low)', color: 'red' },
+const BAND_LABELS: Record<string, { label: string; tone: Tone }> = {
+  High: { label: 'Cao (High)', tone: 'success' },
+  Medium: { label: 'Trung bình (Medium)', tone: 'warning' },
+  Low: { label: 'Thấp (Low)', tone: 'danger' },
 };
 
 const breakdownColumns = [
@@ -60,7 +62,7 @@ const aiBandColumns = [
     key: 'band',
     render: (band: string) => {
       const meta = BAND_LABELS[band];
-      return meta ? <Tag color={meta.color}>{meta.label}</Tag> : <Tag>{band}</Tag>;
+      return meta ? <StatusTag tone={meta.tone} label={meta.label} /> : <StatusTag tone="neutral" label={band} />;
     },
   },
   { title: 'Tổng', dataIndex: 'total', key: 'total', align: 'right' as const },
@@ -78,31 +80,37 @@ interface SectionProps<T> {
 }
 
 export function SlaPerformanceCard({ data: sla, loading, error, onRetry }: SectionProps<SlaPerformanceReportDto>) {
+  const firstBreached = sla?.firstResponseBreachedCount ?? 0;
+  const resBreached = sla?.resolutionBreachedCount ?? 0;
   return (
-    <Card title="Hiệu suất SLA" loading={loading} style={{ marginBottom: 16, borderRadius: 8, borderColor: 'var(--bd)' }}>
+    <Card title="Hiệu suất SLA" loading={loading} className="rp-sla-card">
       {error ? (
         <ErrorState error={error} onRetry={onRetry} />
       ) : (
-        <Row gutter={[16, 16]}>
-          <Col xs={12} sm={8} lg={6}><Statistic title="Tổng số phiếu" value={sla?.totalTickets ?? 0} /></Col>
-          <Col xs={12} sm={8} lg={6}><Statistic title="Đã giải quyết" value={sla?.resolvedTickets ?? 0} /></Col>
-          <Col xs={12} sm={8} lg={6}><Statistic title="Tuân thủ phản hồi đầu" value={formatPercent(sla?.firstResponseComplianceRate)} /></Col>
-          <Col xs={12} sm={8} lg={6}><Statistic title="Tuân thủ giải quyết" value={formatPercent(sla?.resolutionComplianceRate)} /></Col>
-          <Col xs={12} sm={8} lg={6}><Statistic title="MTTA trung bình" value={formatMinutes(sla?.averageMttaMinutes)} /></Col>
-          <Col xs={12} sm={8} lg={6}><Statistic title="MTTR trung bình" value={formatMinutes(sla?.averageMttrMinutes)} /></Col>
-          <Col xs={12} sm={8} lg={6}>
-            <Statistic
-              title="Vi phạm phản hồi đầu"
-              value={sla?.firstResponseBreachedCount ?? 0}
-              valueStyle={(sla?.firstResponseBreachedCount ?? 0) > 0 ? { color: '#cf1322' } : undefined}
-            />
+        <Row gutter={[12, 12]}>
+          <Col xs={24} sm={12} md={8} lg={6}><div className="rp-kpi"><Statistic title="Tổng số phiếu" value={sla?.totalTickets ?? 0} /></div></Col>
+          <Col xs={24} sm={12} md={8} lg={6}><div className="rp-kpi"><Statistic title="Đã giải quyết" value={sla?.resolvedTickets ?? 0} /></div></Col>
+          <Col xs={24} sm={12} md={8} lg={6}><div className="rp-kpi"><Statistic title="Tuân thủ phản hồi đầu" value={formatPercent(sla?.firstResponseComplianceRate)} /></div></Col>
+          <Col xs={24} sm={12} md={8} lg={6}><div className="rp-kpi"><Statistic title="Tuân thủ giải quyết" value={formatPercent(sla?.resolutionComplianceRate)} /></div></Col>
+          <Col xs={24} sm={12} md={8} lg={6}><div className="rp-kpi"><Statistic title="MTTA trung bình" value={formatMinutes(sla?.averageMttaMinutes)} /></div></Col>
+          <Col xs={24} sm={12} md={8} lg={6}><div className="rp-kpi"><Statistic title="MTTR trung bình" value={formatMinutes(sla?.averageMttrMinutes)} /></div></Col>
+          <Col xs={24} sm={12} md={8} lg={6}>
+            <div className={firstBreached > 0 ? 'rp-kpi rp-kpi--breached' : 'rp-kpi'}>
+              <Statistic
+                title="Vi phạm phản hồi đầu"
+                value={firstBreached}
+                valueStyle={firstBreached > 0 ? { color: 'var(--status-danger-text)' } : undefined}
+              />
+            </div>
           </Col>
-          <Col xs={12} sm={8} lg={6}>
-            <Statistic
-              title="Vi phạm giải quyết"
-              value={sla?.resolutionBreachedCount ?? 0}
-              valueStyle={(sla?.resolutionBreachedCount ?? 0) > 0 ? { color: '#cf1322' } : undefined}
-            />
+          <Col xs={24} sm={12} md={8} lg={6}>
+            <div className={resBreached > 0 ? 'rp-kpi rp-kpi--breached' : 'rp-kpi'}>
+              <Statistic
+                title="Vi phạm giải quyết"
+                value={resBreached}
+                valueStyle={resBreached > 0 ? { color: 'var(--status-danger-text)' } : undefined}
+              />
+            </div>
           </Col>
         </Row>
       )}
@@ -112,26 +120,34 @@ export function SlaPerformanceCard({ data: sla, loading, error, onRetry }: Secti
 
 export function TicketDistributionCard({ data: dist, loading, error, onRetry }: SectionProps<TicketDistributionReportDto>) {
   return (
-    <Card title="Phân bổ phiếu" loading={loading} style={{ marginBottom: 16, borderRadius: 8, borderColor: 'var(--bd)' }}>
+    <Card title="Phân bổ phiếu" loading={loading} className="rp-dist-card">
       {error ? (
         <ErrorState error={error} onRetry={onRetry} />
       ) : (
         <Row gutter={[16, 16]}>
           <Col xs={24} md={8}>
-            <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>Theo trạng thái</Typography.Text>
-            <Table size="small" pagination={false} dataSource={toBreakdownRows(dist?.byStatus)} columns={breakdownColumns} locale={{ emptyText: 'Không có dữ liệu' }} />
+            <div className="rp-subtable">
+              <Typography.Text strong className="rp-subtable-title">Theo trạng thái</Typography.Text>
+              <Table size="small" pagination={false} scroll={{ x: 'max-content' }} dataSource={toBreakdownRows(dist?.byStatus)} columns={breakdownColumns} locale={{ emptyText: 'Không có dữ liệu' }} />
+            </div>
           </Col>
           <Col xs={24} md={8}>
-            <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>Theo mức ưu tiên</Typography.Text>
-            <Table size="small" pagination={false} dataSource={toBreakdownRows(dist?.byPriority)} columns={breakdownColumns} locale={{ emptyText: 'Không có dữ liệu' }} />
+            <div className="rp-subtable">
+              <Typography.Text strong className="rp-subtable-title">Theo mức ưu tiên</Typography.Text>
+              <Table size="small" pagination={false} scroll={{ x: 'max-content' }} dataSource={toBreakdownRows(dist?.byPriority)} columns={breakdownColumns} locale={{ emptyText: 'Không có dữ liệu' }} />
+            </div>
           </Col>
           <Col xs={24} md={8}>
-            <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>Theo danh mục</Typography.Text>
-            <Table size="small" pagination={false} dataSource={toBreakdownRows(dist?.byCategory)} columns={breakdownColumns} locale={{ emptyText: 'Không có dữ liệu' }} />
+            <div className="rp-subtable">
+              <Typography.Text strong className="rp-subtable-title">Theo danh mục</Typography.Text>
+              <Table size="small" pagination={false} scroll={{ x: 'max-content' }} dataSource={toBreakdownRows(dist?.byCategory)} columns={breakdownColumns} locale={{ emptyText: 'Không có dữ liệu' }} />
+            </div>
           </Col>
           <Col xs={24}>
-            <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>Theo kỹ thuật viên</Typography.Text>
-            <Table<AgentWorkloadDto> size="small" rowKey="agentId" pagination={false} dataSource={dist?.byAssignee ?? []} columns={assigneeColumns} locale={{ emptyText: 'Không có dữ liệu' }} />
+            <div className="rp-subtable">
+              <Typography.Text strong className="rp-subtable-title">Theo kỹ thuật viên</Typography.Text>
+              <Table<AgentWorkloadDto> size="small" rowKey="agentId" pagination={false} scroll={{ x: 'max-content' }} dataSource={dist?.byAssignee ?? []} columns={assigneeColumns} locale={{ emptyText: 'Không có dữ liệu' }} />
+            </div>
           </Col>
         </Row>
       )}
@@ -147,7 +163,7 @@ export function AiPerformanceCard({
   teamFilterActive = false,
 }: SectionProps<AiPerformanceReportDto> & { teamFilterActive?: boolean }) {
   return (
-    <Card title="Hiệu quả AI (HITL)" loading={loading} style={{ borderRadius: 8, borderColor: 'var(--bd)' }}>
+    <Card title="Hiệu quả AI (HITL)" loading={loading} className="rp-ai-card">
       <Typography.Text
         type={teamFilterActive ? 'warning' : 'secondary'}
         style={{ display: 'block', marginBottom: 12 }}
@@ -160,18 +176,19 @@ export function AiPerformanceCard({
         <ErrorState error={error} onRetry={onRetry} />
       ) : (
         <Space direction="vertical" size={16} style={{ width: '100%' }}>
-          <Row gutter={[16, 16]}>
-            <Col xs={12} sm={8} lg={4}><Statistic title="Tổng phân tích" value={ai?.totalAnalyses ?? 0} /></Col>
-            <Col xs={12} sm={8} lg={4}><Statistic title="Thành công" value={ai?.succeededAnalyses ?? 0} /></Col>
-            <Col xs={12} sm={8} lg={4}><Statistic title="Chấp nhận" value={ai?.acceptedCount ?? 0} /></Col>
-            <Col xs={12} sm={8} lg={4}><Statistic title="Ghi đè" value={ai?.overriddenCount ?? 0} /></Col>
-            <Col xs={12} sm={8} lg={4}><Statistic title="Từ chối" value={ai?.rejectedCount ?? 0} /></Col>
-            <Col xs={12} sm={8} lg={4}><Statistic title="Tỷ lệ chấp nhận" value={formatPercent(ai?.acceptanceRate)} /></Col>
+          <Row gutter={[12, 12]}>
+            <Col xs={12} sm={8} lg={4}><div className="rp-kpi"><Statistic title="Tổng phân tích" value={ai?.totalAnalyses ?? 0} /></div></Col>
+            <Col xs={12} sm={8} lg={4}><div className="rp-kpi"><Statistic title="Thành công" value={ai?.succeededAnalyses ?? 0} /></div></Col>
+            <Col xs={12} sm={8} lg={4}><div className="rp-kpi"><Statistic title="Chấp nhận" value={ai?.acceptedCount ?? 0} /></div></Col>
+            <Col xs={12} sm={8} lg={4}><div className="rp-kpi"><Statistic title="Ghi đè" value={ai?.overriddenCount ?? 0} /></div></Col>
+            <Col xs={12} sm={8} lg={4}><div className="rp-kpi"><Statistic title="Từ chối" value={ai?.rejectedCount ?? 0} /></div></Col>
+            <Col xs={12} sm={8} lg={4}><div className="rp-kpi"><Statistic title="Tỷ lệ chấp nhận" value={formatPercent(ai?.acceptanceRate)} /></div></Col>
           </Row>
           <Table<AiConfidenceBandMetricDto>
             size="small"
             rowKey="band"
             pagination={false}
+            scroll={{ x: 'max-content' }}
             dataSource={ai?.byConfidenceBand ?? []}
             columns={aiBandColumns}
             locale={{ emptyText: 'Chưa có dữ liệu đánh giá theo mức độ tin cậy' }}

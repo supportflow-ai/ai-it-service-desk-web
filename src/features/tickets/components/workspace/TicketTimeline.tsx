@@ -28,8 +28,14 @@ export function TicketTimeline({ ticketId, view }: TicketTimelineProps) {
 
   return (
     <Card
+      variant="outlined"
       title="Hoạt động & Trao đổi"
-      style={{ borderRadius: 8, borderColor: 'var(--bd)', background: 'var(--sf)' }}
+      style={{
+        borderRadius: 'var(--radius-lg)',
+        borderColor: 'var(--border-default)',
+        background: 'var(--surface-raised)',
+        boxShadow: 'var(--shadow-raised)',
+      }}
     >
       {timeline.error && (
         <div style={{ marginBottom: 12 }}>
@@ -56,12 +62,12 @@ export function TicketTimeline({ ticketId, view }: TicketTimelineProps) {
               return (
                 <div className="msg-card note" key={item.id} data-testid="timeline-internal-note">
                   <header>
-                    <span style={{ fontWeight: 600, color: 'var(--wn)' }}>
+                    <span style={{ fontWeight: 600, color: 'var(--status-warning-text)' }}>
                       Ghi chú nội bộ · {byline}
                     </span>
                     <span className="meta">{formatDate(item.createdAt)}</span>
                   </header>
-                  <div style={{ fontSize: 13, color: 'var(--tx)', marginTop: 4, whiteSpace: 'pre-wrap' }}>
+                  <div style={{ fontSize: 13, color: 'var(--text-primary)', marginTop: 4, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
                     {item.content}
                   </div>
                 </div>
@@ -71,10 +77,10 @@ export function TicketTimeline({ ticketId, view }: TicketTimelineProps) {
             return (
               <div className="msg-card" key={item.id}>
                 <header>
-                  <span style={{ fontWeight: 600 }}>{byline}</span>
+                  <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{byline}</span>
                   <span className="meta">{formatDate(item.createdAt)}</span>
                 </header>
-                <div style={{ fontSize: 13, color: 'var(--tx)', marginTop: 4, whiteSpace: 'pre-wrap' }}>
+                <div style={{ fontSize: 13, color: 'var(--text-primary)', marginTop: 4, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
                   {item.content}
                 </div>
               </div>
