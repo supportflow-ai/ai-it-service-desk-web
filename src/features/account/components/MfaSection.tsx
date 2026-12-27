@@ -48,6 +48,8 @@ export function MfaSection() {
           ? 'Tài khoản đã bật MFA. Hãy tải lại trang để cập nhật trạng thái.'
           : normalized.message,
       );
+    } finally {
+      setup.reset();
     }
   };
 
@@ -66,6 +68,8 @@ export function MfaSection() {
           ? 'Mã xác thực 6 chữ số không đúng hoặc đã hết hạn.'
           : normalized.message,
       );
+    } finally {
+      enable.reset();
     }
   };
 
@@ -88,6 +92,8 @@ export function MfaSection() {
           ? 'Mật khẩu hiện tại hoặc mã xác thực không đúng.'
           : normalized.message,
       );
+    } finally {
+      disable.reset();
     }
   };
 
@@ -106,6 +112,8 @@ export function MfaSection() {
           ? 'Mã xác thực 6 chữ số không đúng hoặc đã hết hạn.'
           : normalized.message,
       );
+    } finally {
+      regenerate.reset();
     }
   };
 
@@ -191,7 +199,7 @@ export function MfaSection() {
               <Button type="primary" htmlType="submit" loading={enable.isPending}>
                 Kích hoạt MFA
               </Button>
-              <Button onClick={() => { setSetupData(null); enableForm.resetFields(); }}>
+              <Button onClick={() => { setSetupData(null); enableForm.resetFields(); setup.reset(); }}>
                 Hủy thiết lập
               </Button>
             </Space>

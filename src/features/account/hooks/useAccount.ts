@@ -55,9 +55,12 @@ export function useMfaActions() {
   const { user, updateUser, sessionVersion } = useAuth();
   const queryClient = useQueryClient();
 
+  // MFA responses carry secrets and recovery codes: keep them out of the mutation cache (gcTime 0)
+  // and let the caller reset each mutation as soon as the result has been consumed.
   const setup = useMutation({
     mutationFn: () => accountApi.setupMfa(),
     retry: false,
+    gcTime: 0,
   });
 
   const enable = useMutation({
@@ -67,6 +70,7 @@ export function useMfaActions() {
       void queryClient.invalidateQueries({ queryKey: accountKeys.all(sessionVersion) });
     },
     retry: false,
+    gcTime: 0,
   });
 
   const disable = useMutation({
@@ -76,6 +80,7 @@ export function useMfaActions() {
       void queryClient.invalidateQueries({ queryKey: accountKeys.all(sessionVersion) });
     },
     retry: false,
+    gcTime: 0,
   });
 
   const regenerate = useMutation({
@@ -84,6 +89,7 @@ export function useMfaActions() {
       void queryClient.invalidateQueries({ queryKey: accountKeys.all(sessionVersion) });
     },
     retry: false,
+    gcTime: 0,
   });
 
   return { setup, enable, disable, regenerate };
