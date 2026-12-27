@@ -1,6 +1,7 @@
 import { Button, Card, Empty, Input, Pagination, Skeleton, Space, Spin, Tag, Typography } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import { ErrorState } from '@/shared/ui/ErrorState';
+import { visibleData } from '@/shared/api/httpError';
 import { usePublishedArticles } from '../hooks/usePublishedArticles';
 import { usePublishedSearch } from '../hooks/usePublishedSearch';
 import type { KnowledgeResultsState } from '../lib/knowledgePaths';
@@ -24,7 +25,8 @@ export function KnowledgeSearchPage({ helpPath }: KnowledgeSearchPageProps) {
   const navigate = useNavigate();
   const { filters, setFilters, search } = usePublishedSearch();
   const articles = usePublishedArticles(filters);
-  const result = articles.data;
+  // 403/404 hides a cached page; network and 5xx keep it on screen.
+  const result = visibleData(articles.data, articles.error);
   const resultsState: KnowledgeResultsState = { resultsSearch: search };
   const reload = () => { void articles.refetch(); };
   const askForHelp = helpPath ? <Button type="primary" onClick={() => navigate(helpPath)}>Tạo yêu cầu hỗ trợ</Button> : null;
