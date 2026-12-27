@@ -3,7 +3,7 @@ import { userApi } from '../api/userApi';
 import { userKeys } from '../api/userQueries';
 import type { Role } from '@/features/auth';
 import { useAuth, isStaff, sessionStore } from '@/features/auth';
-import { AppError } from '@/shared/api/httpError';
+import { AppError, visibleData } from '@/shared/api/httpError';
 import type {
   AssignRolesPayload,
   CreateAdminUserPayload,
@@ -225,9 +225,11 @@ export function useStaffDirectory() {
   const agents = useAgentDirectory();
   const admins = useUsers('Admin');
   const data = useMemo(() => {
-    if (!agents.data) return undefined;
+    const agentsData = visibleData(agents.data, agents.error);
+    if (!agentsData) return undefined;
+    const adminsData = visibleData(admins.data, admins.error);
     // Someone with both roles is listed twice but is one person.
-    return [...new Map([...agents.data, ...(admins.data ?? [])].map((entry) => [entry.userId, entry])).values()];
-  }, [agents.data, admins.data]);
+    return [...new Map([...agentsData, ...(adminsData ?? [])].map((entry) => [entry.userId, entry])).values()];
+  }, [agents.data, agents.error, admins.data, admins.error]);
   return { data, isPending: agents.isPending, error: agents.error };
 }

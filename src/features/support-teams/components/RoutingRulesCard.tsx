@@ -13,6 +13,7 @@ import {
 import type { ColumnsType } from 'antd/es/table';
 import { useAuth } from '@/features/auth';
 import { ErrorState } from '@/shared/ui/ErrorState';
+import { visibleData } from '@/shared/api/httpError';
 import { StatusTag } from '@/shared/ui/StatusTag';
 import { useCategoryRoutingRules, useTicketCategories } from '../hooks/useSupportTeams';
 import { useDeleteRoutingRule, useUpsertRoutingRule } from '../hooks/useSupportTeamWrites';
@@ -62,12 +63,14 @@ export function RoutingRulesCard({ teams, teamsLoading }: RoutingRulesCardProps)
 
   const activeTeams = useMemo(() => teams.filter((t) => t.isActive), [teams]);
 
+  const rules = visibleData(rulesQuery.data, rulesQuery.error);
+  const categories = visibleData(categoriesQuery.data, categoriesQuery.error);
   const rows = useMemo<RoutingRuleRow[]>(() => {
-    const ruleMap = new Map((rulesQuery.data ?? []).map((rule) => [rule.categoryId, rule]));
+    const ruleMap = new Map((rules ?? []).map((rule) => [rule.categoryId, rule]));
     const seen = new Set<string>();
     const combined: RoutingRuleRow[] = [];
 
-    for (const category of categoriesQuery.data ?? []) {
+    for (const category of categories ?? []) {
       seen.add(category.code);
       combined.push({
         categoryId: category.code,
@@ -77,7 +80,7 @@ export function RoutingRulesCard({ teams, teamsLoading }: RoutingRulesCardProps)
       });
     }
 
-    for (const rule of rulesQuery.data ?? []) {
+    for (const rule of rules ?? []) {
       if (seen.has(rule.categoryId)) continue;
       combined.push({
         categoryId: rule.categoryId,
@@ -88,7 +91,7 @@ export function RoutingRulesCard({ teams, teamsLoading }: RoutingRulesCardProps)
     }
 
     return combined;
-  }, [categoriesQuery.data, rulesQuery.data]);
+  }, [categories, rules]);
 
   const openEdit = (row: RoutingRuleRow, trigger?: HTMLElement | null) => {
     lastTriggerRef.current = trigger ?? null;

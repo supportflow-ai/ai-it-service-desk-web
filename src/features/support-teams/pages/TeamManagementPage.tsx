@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, Button, Empty, Spin, Tabs, Typography } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import { ErrorState } from '@/shared/ui/ErrorState';
+import { visibleData } from '@/shared/api/httpError';
 import type { SupportTeamDto } from '../model/team.types';
 import { useSupportTeams } from '../hooks/useSupportTeams';
 import { useStaffDirectory } from '@/features/users';
@@ -12,6 +13,7 @@ import { SupportTeamFormDialog } from '../components/SupportTeamFormDialog';
 /** Admin: create and edit support teams, manage members, and configure category routing rules. */
 export function TeamManagementPage() {
   const teams = useSupportTeams();
+  const teamsData = visibleData(teams.data, teams.error);
   const staff = useStaffDirectory();
   const [activeTab, setActiveTab] = useState('teams');
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -68,10 +70,10 @@ export function TeamManagementPage() {
                 {teams.isPending && !teams.error ? (
                   <div className="st-loader"><Spin /></div>
                 ) : (
-                  teams.data && (teams.data.length === 0 ? (
+                  teamsData && (teamsData.length === 0 ? (
                     <Empty description="Chưa có đội hỗ trợ nào." />
                   ) : (
-                    teams.data.map((team) => (
+                    teamsData.map((team) => (
                       <SupportTeamCard
                         key={team.id}
                         team={team}
@@ -91,7 +93,7 @@ export function TeamManagementPage() {
             label: 'Quy tắc định tuyến',
             children: (
               <RoutingRulesCard
-                teams={teams.data ?? []}
+                teams={teamsData ?? []}
                 teamsLoading={teams.isPending}
               />
             ),

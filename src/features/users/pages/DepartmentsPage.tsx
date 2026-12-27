@@ -12,7 +12,7 @@ import {
   Typography,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { normalizeError } from '@/shared/api/httpError';
+import { normalizeError, visibleData } from '@/shared/api/httpError';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import {
   useCreateDepartment,
@@ -160,7 +160,7 @@ export function DepartmentsPage() {
         <Table
           rowKey="id"
           columns={columns}
-          dataSource={departmentsQuery.data ?? []}
+          dataSource={visibleData(departmentsQuery.data, departmentsQuery.error) ?? []}
           loading={departmentsQuery.isFetching}
           scroll={{ x: 'max-content' }}
           pagination={{ pageSize: 10, showSizeChanger: false }}
