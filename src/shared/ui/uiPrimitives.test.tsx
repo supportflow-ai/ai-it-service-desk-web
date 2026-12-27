@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ConfigProvider } from 'antd';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { expect, it, vi } from 'vitest';
 import { AppError } from '../api/httpError';
 import { ActionModal, DialogActions, DialogError } from './ActionModal';
@@ -9,6 +11,10 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { ErrorState } from './ErrorState';
 import { PageLoader } from './PageLoader';
 import { StatusTag } from './StatusTag';
+
+// jsdom 28 exposes TransitionEvent, so rc-motion waits for an animationend that jsdom never fires.
+// Turn motion off the same way tests/render.tsx does for the app wrapper.
+const noMotion = (node: ReactNode) => <ConfigProvider theme={{ token: { motion: false } }}>{node}</ConfigProvider>;
 
 it('hiển thị nhãn tải và công bố trạng thái một lần', () => {
   render(<PageLoader />);
@@ -87,7 +93,7 @@ it('đóng hộp thoại bằng Escape và trả focus về nút đã mở', asy
   }
 
   const user = userEvent.setup();
-  render(<ModalExample />);
+  render(noMotion(<ModalExample />));
   const trigger = screen.getByRole('button', { name: 'Mở hộp thoại' });
   await user.tab();
   await user.keyboard('{Enter}');
@@ -103,17 +109,21 @@ it('giữ xác nhận bằng callback tách khỏi gửi form và chặn xác nh
   const onConfirm = vi.fn();
   const onClose = vi.fn();
   const view = render(
-    <ActionModal title="Thay đổi" open onClose={onClose} confirm={{ label: 'Lưu', onConfirm }}>
-      Nội dung
-    </ActionModal>,
+    noMotion(
+      <ActionModal title="Thay đổi" open onClose={onClose} confirm={{ label: 'Lưu', onConfirm }}>
+        Nội dung
+      </ActionModal>,
+    ),
   );
 
   await user.click(screen.getByRole('button', { name: 'Lưu' }));
   expect(onConfirm).toHaveBeenCalledOnce();
   view.rerender(
-    <ActionModal title="Thay đổi" open onClose={onClose} confirm={{ label: 'Lưu', onConfirm, loading: true }}>
-      Nội dung
-    </ActionModal>,
+    noMotion(
+      <ActionModal title="Thay đổi" open onClose={onClose} confirm={{ label: 'Lưu', onConfirm, loading: true }}>
+        Nội dung
+      </ActionModal>,
+    ),
   );
   await user.click(screen.getByRole('button', { name: 'Lưu' }));
   expect(onConfirm).toHaveBeenCalledOnce();
