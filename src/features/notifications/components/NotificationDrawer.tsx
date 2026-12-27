@@ -2,7 +2,7 @@ import { App as AntApp, Button, Drawer, Empty, Pagination, Segmented, Spin, Typo
 import { CheckOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { isStaff, useAuth } from '@/features/auth';
-import { normalizeError } from '@/shared/api/httpError';
+import { normalizeError, visibleData } from '@/shared/api/httpError';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { StatusTag } from '@/shared/ui/StatusTag';
 import {
@@ -52,9 +52,10 @@ export function NotificationDrawer({
   const markReadMutation = useMarkNotificationRead();
   const markAllMutation = useMarkAllNotificationsRead();
 
-  const unreadCount = listQuery.data?.unreadCount ?? fallbackUnreadCount;
-  const items = listQuery.data?.items ?? [];
-  const totalCount = listQuery.data?.totalCount ?? 0;
+  const listData = visibleData(listQuery.data, listQuery.error);
+  const unreadCount = listData?.unreadCount ?? fallbackUnreadCount;
+  const items = listData?.items ?? [];
+  const totalCount = listData?.totalCount ?? 0;
   const isStaffMember = isStaff(user);
 
   const handleFilterChange = (value: string | number) => {
