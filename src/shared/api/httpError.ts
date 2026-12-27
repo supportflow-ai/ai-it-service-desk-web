@@ -71,6 +71,21 @@ export function normalizeError(error: unknown): AppError {
   return new AppError('Có lỗi xảy ra. Vui lòng thử lại.', 'unknown');
 }
 
+/**
+ * 403/404 means the resource is no longer ours to read, so a cached copy must be hidden too.
+ * Network and 5xx failures keep the cached copy: the server never said the data is off-limits.
+ */
+export function isAccessDenied(error: unknown): boolean {
+  if (!error) return false;
+  const status = normalizeError(error).status;
+  return status === 403 || status === 404;
+}
+
+/** Query data stays visible unless the latest failure denies access to it. */
+export function visibleData<T>(data: T | undefined, error: unknown): T | undefined {
+  return isAccessDenied(error) ? undefined : data;
+}
+
 export function shouldRetryQuery(failureCount: number, error: unknown) {
   const normalized = normalizeError(error);
   return normalized.retryAfterSeconds === undefined && failureCount < 1 && (normalized.kind === 'network' || (normalized.status ?? 0) >= 500);
