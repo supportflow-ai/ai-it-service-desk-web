@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
 import { expect, it } from 'vitest';
 import { createTestWrapper } from '../../../../tests/render';
@@ -140,4 +140,27 @@ it('syncs email, otpCode, and step when navigating from /forgot-password to /res
 
   expect(await screen.findByLabelText('Mã OTP')).toHaveValue('112233');
   expect(screen.getByText('other@example.com')).toBeInTheDocument();
+});
+
+it('removes email and otpCode from the address bar and keeps a literal + in the email', async () => {
+  function LocationProbe() {
+    const location = useLocation();
+    return <output data-testid="location">{location.pathname + location.search}</output>;
+  }
+
+  const { Wrapper } = createTestWrapper();
+  render(
+    <MemoryRouter initialEntries={['/reset-password?email=test+tag@example.com&otpCode=654321']}>
+      <LocationProbe />
+      <Routes>
+        <Route path="/reset-password" element={<ForgotPasswordPage />} />
+      </Routes>
+    </MemoryRouter>,
+    { wrapper: Wrapper },
+  );
+
+  expect(await screen.findByLabelText('Mã OTP')).toHaveValue('654321');
+  expect(screen.getByText('test+tag@example.com')).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/reset-password'));
+  expect(screen.getByTestId('location').textContent).not.toContain('otpCode');
 });

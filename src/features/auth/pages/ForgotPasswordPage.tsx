@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Form, Input, Typography } from 'antd';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AuthShell } from '../components/AuthShell';
 import { useForgotPassword, useResetPassword } from '../hooks/useAuthMutations';
 import { normalizeError } from '@/shared/api/httpError';
@@ -12,36 +12,70 @@ const resetSteps: { key: 'request' | 'reset' | 'success'; label: string }[] = [
   { key: 'success', label: '3. Hoàn tất' },
 ];
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const OTP_PATTERN = /^\d{6}$/;
+
+interface ResetLink {
+  email: string;
+  otpCode: string;
+}
+
+/**
+ * Reads the reset link's query without treating a literal `+` in the email as a space.
+ * `URLSearchParams` decodes `+` to a space, so escape it before parsing.
+ */
+function parseResetLink(rawQuery: string): ResetLink {
+  if (!rawQuery) return { email: '', otpCode: '' };
+  const params = new URLSearchParams(rawQuery.replace(/\+/g, '%2B'));
+  const email = params.get('email')?.trim() ?? '';
+  const otpCode = params.get('otpCode')?.trim() ?? '';
+  return {
+    email: EMAIL_PATTERN.test(email) ? email : '',
+    otpCode: OTP_PATTERN.test(otpCode) ? otpCode : '',
+  };
+}
+
 export function ForgotPasswordPage() {
   // Opened from the reset link in the OTP email: email and otpCode arrive as search parameters.
-  const [searchParams] = useSearchParams();
-  const linkEmail = searchParams.get('email')?.trim() ?? '';
-  const linkOtpCode = searchParams.get('otpCode')?.trim() ?? '';
-  const [step, setStep] = useState<'request' | 'reset' | 'success'>(linkEmail ? 'reset' : 'request');
-  const [email, setEmail] = useState(linkEmail);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const prevLinkRef = useRef({ email: linkEmail, otpCode: linkOtpCode });
+  const location = useLocation();
   const navigate = useNavigate();
+  const rawQuery = location.search.replace(/^\?/, '');
+  const initialLink = useMemo(() => parseResetLink(rawQuery), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [step, setStep] = useState<'request' | 'reset' | 'success'>(initialLink.email ? 'reset' : 'request');
+  const [email, setEmail] = useState(initialLink.email);
+  const [linkOtpCode, setLinkOtpCode] = useState(initialLink.otpCode);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const lastQueryRef = useRef(rawQuery);
 
   useEffect(() => {
-    const prev = prevLinkRef.current;
-    if (prev.email === linkEmail && prev.otpCode === linkOtpCode) return;
-    prevLinkRef.current = { email: linkEmail, otpCode: linkOtpCode };
-    setErrorMessage(null);
-    if (linkEmail) {
-      setEmail(linkEmail);
-      setStep('reset');
-    } else {
-      setEmail('');
-      setStep('request');
+    if (!rawQuery) {
+      lastQueryRef.current = '';
+      return;
     }
-  }, [linkEmail, linkOtpCode]);
+    if (lastQueryRef.current !== rawQuery) {
+      lastQueryRef.current = rawQuery;
+      const link = parseResetLink(rawQuery);
+      setErrorMessage(null);
+      if (link.email) {
+        setEmail(link.email);
+        setLinkOtpCode(link.otpCode);
+        setStep('reset');
+      } else {
+        setEmail('');
+        setLinkOtpCode('');
+        setStep('request');
+      }
+    }
+    // The credentials were read into memory: drop them from the address bar and history.
+    navigate({ pathname: location.pathname, hash: location.hash }, { replace: true });
+  }, [rawQuery, location.pathname, location.hash, navigate]);
 
   const forgotPasswordMutation = useForgotPassword();
   const resetPasswordMutation = useResetPassword();
   const activeStepIndex = resetSteps.findIndex((item) => item.key === step);
 
   const handleRequestOtp = async (values: { email: string }) => {
+    if (forgotPasswordMutation.isPending) return;
     setErrorMessage(null);
     try {
       await forgotPasswordMutation.mutateAsync({ email: values.email });
@@ -53,6 +87,11 @@ export function ForgotPasswordPage() {
   };
 
   const handleResetPassword = async (values: { otpCode: string; newPassword: string; confirmPassword: string }) => {
+    if (resetPasswordMutation.isPending) return;
+    if (!EMAIL_PATTERN.test(email)) {
+      setErrorMessage('Email không đúng định dạng.');
+      return;
+    }
     if (values.newPassword !== values.confirmPassword) {
       setErrorMessage('Mật khẩu xác nhận không khớp.');
       return;
@@ -91,7 +130,7 @@ export function ForgotPasswordPage() {
       {errorMessage && <Alert className="sf-auth-alert" type="error" showIcon message={errorMessage} />}
 
       {step === 'request' && (
-        <Form onFinish={handleRequestOtp} layout="vertical" scrollToFirstError={{ focus: true }}>
+        <Form onFinish={handleRequestOtp} layout="vertical" scrollToFirstError={{ focus: true }} initialValues={{ email }}>
           <Typography.Paragraph className="sf-auth-subtitle">
             Nhập email tài khoản của bạn để nhận mã OTP đặt lại mật khẩu.
           </Typography.Paragraph>
@@ -125,9 +164,12 @@ export function ForgotPasswordPage() {
           <Form.Item
             name="otpCode"
             label="Mã OTP"
-            rules={[{ required: true, message: 'Vui lòng nhập mã OTP.' }]}
+            rules={[
+              { required: true, whitespace: true, message: 'Vui lòng nhập mã OTP.' },
+              { pattern: OTP_PATTERN, message: 'Mã OTP gồm đúng 6 chữ số.' },
+            ]}
           >
-            <Input placeholder="Nhập mã OTP gồm 6 chữ số" autoComplete="one-time-code" inputMode="numeric" />
+            <Input placeholder="Nhập mã OTP gồm 6 chữ số" autoComplete="one-time-code" inputMode="numeric" maxLength={6} />
           </Form.Item>
           <Form.Item
             name="newPassword"
@@ -148,6 +190,14 @@ export function ForgotPasswordPage() {
           </Form.Item>
           <Button type="primary" htmlType="submit" loading={resetPasswordMutation.isPending} block className="sf-auth-submit">
             Đặt lại mật khẩu
+          </Button>
+          <Button
+            type="link"
+            block
+            style={{ marginTop: 8 }}
+            onClick={() => { setErrorMessage(null); setLinkOtpCode(''); setStep('request'); }}
+          >
+            Dùng email khác
           </Button>
         </Form>
       )}
