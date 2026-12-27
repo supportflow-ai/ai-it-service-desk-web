@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Button, Form, Input, Space, Typography } from 'antd';
 import { describeMfaLoginError } from '../lib/loginErrorMessage';
 
 interface MfaChallengeStepProps {
   expiresInSeconds?: number;
+  /** UTC epoch milliseconds when the challenge expires; null/undefined when the server gave no limit. */
+  expiresAt?: number | null;
   pending: boolean;
   error: unknown;
   onSubmit: (payload: { code: string; useRecoveryCode: boolean }) => Promise<void>;
@@ -12,15 +14,26 @@ interface MfaChallengeStepProps {
 
 export function MfaChallengeStep({
   expiresInSeconds,
+  expiresAt,
   pending,
   error,
   onSubmit,
   onCancel,
 }: MfaChallengeStepProps) {
   const [useRecoveryCode, setUseRecoveryCode] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
   const [form] = Form.useForm<{ code: string }>();
   const errorMessage = error ? describeMfaLoginError(error) : null;
   const expiryMinutes = expiresInSeconds ? Math.max(1, Math.round(expiresInSeconds / 60)) : null;
+  const hasDeadline = typeof expiresAt === 'number';
+  const expired = hasDeadline && now >= expiresAt;
+
+  // Tick while a deadline is known so the step locks itself the moment the challenge runs out.
+  useEffect(() => {
+    if (!hasDeadline || expired) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [hasDeadline, expired]);
 
   const toggleMode = () => {
     setUseRecoveryCode((prev) => !prev);
@@ -40,15 +53,28 @@ export function MfaChallengeStep({
             : 'Nhập mã từ ứng dụng xác thực hoặc dùng mã khôi phục.'
         }
       />
+      {expired && (
+        <Alert
+          className="sf-auth-alert"
+          type="warning"
+          showIcon
+          message="Phiên xác thực MFA đã hết hạn. Vui lòng quay lại đăng nhập để nhận mã mới."
+        />
+      )}
       {errorMessage && (
         <Alert className="sf-auth-alert" type="error" showIcon message={errorMessage} />
       )}
       <Form<{ code: string }>
         form={form}
         layout="vertical"
-        disabled={pending}
+        disabled={pending || expired}
         scrollToFirstError={{ focus: true }}
         onFinish={async (values) => {
+          // A tab left open past the deadline must not send a stale challenge.
+          if (typeof expiresAt === 'number' && Date.now() >= expiresAt) {
+            setNow(Date.now());
+            return;
+          }
           await onSubmit({ code: values.code.trim(), useRecoveryCode });
         }}
       >
@@ -72,7 +98,7 @@ export function MfaChallengeStep({
             maxLength={useRecoveryCode ? 64 : 6}
           />
         </Form.Item>
-        <Button type="primary" htmlType="submit" block loading={pending} className="sf-auth-submit">
+        <Button type="primary" htmlType="submit" block loading={pending} disabled={expired} className="sf-auth-submit">
           Xác nhận đăng nhập
         </Button>
       </Form>

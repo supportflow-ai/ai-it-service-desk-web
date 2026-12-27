@@ -14,6 +14,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   // MFA challenge token stays strictly in React memory — never in storage, URL, or logs.
   const [mfaChallenge, setMfaChallenge] = useState<MfaChallenge | null>(null);
+  // Fixed UTC deadline so a long-open tab cannot submit an expired challenge.
+  const [mfaDeadline, setMfaDeadline] = useState<number | null>(null);
+  const beginMfaChallenge = (challenge: MfaChallenge) => {
+    setMfaChallenge(challenge);
+    setMfaDeadline(typeof challenge.expiresInSeconds === 'number' && challenge.expiresInSeconds > 0
+      ? Date.now() + challenge.expiresInSeconds * 1000
+      : null);
+  };
+  const endMfaChallenge = () => {
+    setMfaChallenge(null);
+    setMfaDeadline(null);
+  };
 
   useEffect(() => sessionStore.subscribe(() => {
     void queryClient.cancelQueries();
@@ -26,7 +38,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryFn: async ({ signal }) => {
       try { return await authApi.getCurrentUser(signal); }
       catch (error) {
-        if (normalizeError(error).status === 404 && session.token) await expireCurrent(session.token, session.version);
+        // 401/403/404: the server no longer accepts this session, so a cached user must not keep it alive.
+        const rejected = normalizeError(error).status;
+        if ((rejected === 401 || rejected === 403 || rejected === 404) && session.token) {
+          await expireCurrent(session.token, session.version);
+        }
         throw error;
       }
     },
@@ -86,32 +102,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(() => {
     const login = async (credentials: Parameters<typeof authApi.login>[0]) => {
       await mutateLogin(credentials);
-      setMfaChallenge(null);
+      endMfaChallenge();
       resetMfa();
     };
 
     const startLogin = async (credentials: Parameters<typeof authApi.startLogin>[0]) => {
       resetMfa();
-      setMfaChallenge(null);
+      endMfaChallenge();
       const result = await mutateStartLogin(credentials);
       if (result.status === 'authenticated') {
-        setMfaChallenge(null);
+        endMfaChallenge();
         resetMfa();
       } else if (result.status === 'mfa-required') {
-        setMfaChallenge(result.challenge);
+        beginMfaChallenge(result.challenge);
       }
       return result;
     };
 
     const loginWithMfa = async (payload: Omit<MfaLoginPayload, 'mfaChallengeToken'>) => {
       if (!mfaChallenge) throw new AppError('Phiên xác thực MFA không còn hiệu lực. Vui lòng đăng nhập lại.', 'http', 401);
+      if (mfaDeadline !== null && Date.now() >= mfaDeadline) {
+        endMfaChallenge();
+        resetMfa();
+        throw new AppError('Phiên xác thực MFA đã hết hạn. Vui lòng đăng nhập lại.', 'http', 401);
+      }
       await mutateMfa({ ...payload, mfaChallengeToken: mfaChallenge.mfaChallengeToken });
-      setMfaChallenge(null);
+      endMfaChallenge();
       resetMfa();
     };
 
     const clearMfaChallenge = () => {
-      setMfaChallenge(null);
+      endMfaChallenge();
       resetMfa();
       resetStart();
     };
@@ -122,7 +143,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     const logout = () => {
-      setMfaChallenge(null);
+      endMfaChallenge();
       resetMfa();
       resetStart();
       sessionStore.syncFromStorage();
@@ -133,7 +154,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logoutCurrent();
     };
 
-    const status = !session.token ? 'anonymous' : data ? 'authenticated'
+    // A rejected session check wins over a cached user: never render protected pages on stale data.
+    const rejected = error ? normalizeError(error).status : undefined;
+    const sessionRejected = rejected === 401 || rejected === 403 || rejected === 404;
+    const status = !session.token ? 'anonymous'
+      : sessionRejected ? 'unavailable'
+      : data ? 'authenticated'
       : isError ? 'unavailable' : 'restoring';
     const activeLoginError = loginErr ?? startErr;
 
@@ -149,6 +175,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loginPending: loginIsPending || startPending,
       loginError: activeLoginError ? normalizeError(activeLoginError) : null,
       mfaChallenge,
+      mfaDeadline,
       mfaPending: mfaIsPending,
       mfaError: mfaErr ? normalizeError(mfaErr) : null,
       login,
@@ -175,6 +202,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     startErr,
     mfaErr,
     mfaChallenge,
+    mfaDeadline,
     resetMfa,
     resetStart,
     queryClient,
