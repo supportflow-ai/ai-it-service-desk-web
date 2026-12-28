@@ -161,27 +161,34 @@ export function logoutCurrent() {
   const id = proofId(snapshot.token);
   closingId = id;
 
-  // Remove the current session synchronously so the UI cannot navigate to Login
-  // while leaving a stale credential in storage. The lock below still drains an
-  // in-flight refresh and clears a late write belonging to this same session.
-  let storageFailed = false;
+  // Clear storage synchronously before the UI transitions to Login.
+  // If storage refuses the write, surface the failure and do not pretend the
+  // persistent credential was removed.
   try {
     persist(null, null);
     publish(null, null, true);
   } catch {
-    storageFailed = true;
     publish(null, null, true, false, false, true);
+    if (closingId === id) closingId = null;
+    return;
   }
 
+  // Drain a refresh that may have started before logout and remove any late
+  // write for this same session without touching a newly established session.
   void withRefreshLock(async () => {
     const current = read();
-    if (id && proofId(current.token) === id) sessionStore.clear();
-    else if (current.token) syncFromStorage();
-    if (storageFailed) publish(snapshot.token, snapshot.refreshToken, snapshot.signedOut, snapshot.expired, !!snapshot.coordinationFailed, true);
+    if (id && proofId(current.token) === id) {
+      try {
+        sessionStore.clear();
+      } catch {
+        publish(null, null, true, false, false, true);
+        throw new Error('Failed to clear the persisted session after logout');
+      }
+    } else if (current.token) {
+      syncFromStorage();
+    }
   }).catch(() => {
-    // The synchronous removal already happened; report coordination failure
-    // without restoring the old token.
-    if (snapshot.signedOut) publish(null, null, true, false, true, storageFailed);
+    if (snapshot.signedOut) publish(null, null, true, false, true, !!snapshot.storageFailed);
   }).finally(() => {
     if (closingId === id) closingId = null;
   });
