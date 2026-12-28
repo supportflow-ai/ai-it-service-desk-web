@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { App as AntApp, Button, Card, Space, Table, Tooltip, Typography } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
-import { useAuth } from '@/features/auth';
-import type { Role } from '@/features/auth';
-import { normalizeError } from '@/shared/api/httpError';
+import { useAuth, type Role } from '@/features/auth';
+import { isAccessDenied, normalizeError, visibleData } from '@/shared/api/httpError';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { StatusTag } from '@/shared/ui/StatusTag';
 import { RoleAssignmentModal, UserDepartmentModal, UserStatusModal } from '../components/AdminUserModals';
@@ -62,8 +61,15 @@ export function AdminUsersPage() {
   const unlockUserMutation = useUnlockUser();
 
   const { error, isFetching: loading } = directory;
-  const complete = directory.isSuccess && !loading;
-  const users = directory.data?.items ?? [];
+  // 403/404 means the list is no longer ours to show, even if an older page is cached.
+  const denied = isAccessDenied(error);
+  const visible = visibleData(directory.data, error);
+  const complete = directory.isSuccess && !loading && !denied;
+  const users = visible?.items ?? [];
+  useEffect(() => {
+    if (!denied) return;
+    setCreateOpen(false); setSelectedUser(null); setDeptTarget(null); setStatusTarget(null);
+  }, [denied]);
 
   const handleCreated = (res: CreateAdminUserResponse) => {
     setCreateOpen(false);
@@ -244,7 +250,7 @@ export function AdminUsersPage() {
           dataSource={users}
           loading={loading}
           scroll={{ x: 'max-content' }}
-          pagination={{ current: page, pageSize: 20, total: directory.data?.totalCount, showSizeChanger: false, onChange: setPage }}
+          pagination={{ current: page, pageSize: 20, total: visible?.totalCount, showSizeChanger: false, onChange: setPage }}
           locale={{ emptyText: error ? 'Chưa tải được danh sách người dùng.' : 'Không tìm thấy người dùng phù hợp' }}
         />
       </Card>

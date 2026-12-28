@@ -44,6 +44,19 @@ it.each([401, 404])('ends a session rejected by /me with %i', async (status) => 
   expect(sessionStore.getSnapshot().token).toBeNull();
 });
 
+it('ends a session when a later /me check is rejected with 403 despite a cached user', async () => {
+  sessionStore.setToken(proof('C'));
+  const { Wrapper, queryClient } = createTestWrapper();
+  const auth = renderHook(useAuth, { wrapper: Wrapper });
+  await waitFor(() => expect(auth.result.current.status).toBe('authenticated'));
+  queryClient.setQueryData(['tickets', auth.result.current.sessionVersion, 'private'], 'old-account-data');
+  server.use(http.get('http://localhost/api/auth/me', () => new HttpResponse(null, { status: 403 })));
+  act(() => auth.result.current.retrySession());
+  await waitFor(() => expect(auth.result.current.status).toBe('anonymous'));
+  expect(sessionStore.getSnapshot().token).toBeNull();
+  expect(queryClient.getQueryCache().getAll().some((query) => query.queryKey[0] === 'tickets')).toBe(false);
+});
+
 it('logs in through a mutation and changes the session cache partition', async () => {
   server.use(http.post('http://localhost/api/auth/login', () => HttpResponse.json({ token: proof(), user })));
   const { Wrapper } = createTestWrapper();

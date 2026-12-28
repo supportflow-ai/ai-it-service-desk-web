@@ -1,10 +1,30 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
 import { server } from './mocks/server';
 import { sessionStore } from '@/features/auth/lib/sessionStore';
 import { configureSessionClient } from '@/app/configureSessionClient';
 import { cleanupTestQueryClients } from './queryClientRegistry';
+
+// Under parallel load a render can take longer than the 1s Testing Library default.
+// Wait up to 5s for DOM-ready signals instead of failing with a query error.
+configure({ asyncUtilTimeout: 5000 });
+
+// jsdom 28's Blob has no stream(), which Node 22's Response (used by MSW for XHR responseType "blob") calls.
+if (typeof Blob !== 'undefined' && typeof Blob.prototype.stream !== 'function') {
+  Object.defineProperty(Blob.prototype, 'stream', {
+    configurable: true,
+    writable: true,
+    value: function stream(this: Blob) {
+      return new ReadableStream<Uint8Array>({
+        start: async (controller) => {
+          controller.enqueue(new Uint8Array(await this.arrayBuffer()));
+          controller.close();
+        },
+      });
+    },
+  });
+}
 
 // jsdom has no Web Locks. Cross-tab exclusion is tested in Chromium with and without Web Locks.
 if (typeof navigator !== 'undefined' && !navigator.locks) {

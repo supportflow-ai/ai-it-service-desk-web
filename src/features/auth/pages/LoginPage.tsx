@@ -79,6 +79,7 @@ export function LoginPage() {
       {auth.mfaChallenge ? (
         <MfaChallengeStep
           expiresInSeconds={auth.mfaChallenge.expiresInSeconds}
+          expiresAt={auth.mfaDeadline}
           pending={auth.mfaPending}
           error={auth.mfaError}
           onCancel={() => auth.clearMfaChallenge()}

@@ -16,6 +16,8 @@ export interface AuthContextValue {
   loginPending: boolean;
   loginError: AppError | null;
   mfaChallenge: MfaChallenge | null;
+  /** UTC epoch milliseconds when the MFA challenge expires; null when the server gave no limit. */
+  mfaDeadline: number | null;
   mfaPending: boolean;
   mfaError: AppError | null;
   login: (credentials: LoginCredentials) => Promise<void>;

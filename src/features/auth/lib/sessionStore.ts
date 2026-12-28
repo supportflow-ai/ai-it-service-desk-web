@@ -160,13 +160,35 @@ export async function expireCurrent(token: string, version: number, failed = fal
 export function logoutCurrent() {
   const id = proofId(snapshot.token);
   closingId = id;
-  publish(null, null, true);
+
+  // Clear storage synchronously before the UI transitions to Login.
+  // If storage refuses the write, surface the failure and do not pretend the
+  // persistent credential was removed.
+  try {
+    persist(null, null);
+    publish(null, null, true);
+  } catch {
+    publish(null, null, true, false, false, true);
+    if (closingId === id) closingId = null;
+    return;
+  }
+
+  // Drain a refresh that may have started before logout and remove any late
+  // write for this same session without touching a newly established session.
   void withRefreshLock(async () => {
     const current = read();
-    if (id && proofId(current.token) === id) sessionStore.clear();
-    else if (current.token) syncFromStorage();
+    if (id && proofId(current.token) === id) {
+      try {
+        sessionStore.clear();
+      } catch {
+        publish(null, null, true, false, false, true);
+        throw new Error('Failed to clear the persisted session after logout');
+      }
+    } else if (current.token) {
+      syncFromStorage();
+    }
   }).catch(() => {
-    if (snapshot.signedOut) publish(null, null, true, false, false, true);
+    if (snapshot.signedOut) publish(null, null, true, false, true, !!snapshot.storageFailed);
   }).finally(() => {
     if (closingId === id) closingId = null;
   });

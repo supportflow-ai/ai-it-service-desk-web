@@ -4,7 +4,7 @@ import type { MenuProps } from 'antd';
 import { DownloadOutlined, ReloadOutlined } from '@ant-design/icons';
 import type { Dayjs } from 'dayjs';
 import { useSupportTeams } from '@/features/support-teams';
-import { normalizeError } from '@/shared/api/httpError';
+import { normalizeError, visibleData } from '@/shared/api/httpError';
 import { AiPerformanceCard, SlaPerformanceCard, TicketDistributionCard } from '../components/ReportSections';
 import {
   useAiPerformanceReport,
@@ -110,7 +110,7 @@ export function ReportsPage() {
           value={teamId}
           loading={teamsQuery.isPending}
           onChange={(val) => setTeamId(val)}
-          options={(teamsQuery.data ?? []).map((team) => ({ value: team.id, label: team.name }))}
+          options={(visibleData(teamsQuery.data, teamsQuery.error) ?? []).map((team) => ({ value: team.id, label: team.name }))}
         />
         {(dateRange || teamId) && (
           <Button onClick={() => { setDateRange(null); setTeamId(undefined); }}>
@@ -120,19 +120,19 @@ export function ReportsPage() {
       </div>
 
       <SlaPerformanceCard
-        data={slaQuery.data}
+        data={visibleData(slaQuery.data, slaQuery.error)}
         loading={slaQuery.isPending}
         error={slaQuery.error}
         onRetry={() => { void slaQuery.refetch(); }}
       />
       <TicketDistributionCard
-        data={distQuery.data}
+        data={visibleData(distQuery.data, distQuery.error)}
         loading={distQuery.isPending}
         error={distQuery.error}
         onRetry={() => { void distQuery.refetch(); }}
       />
       <AiPerformanceCard
-        data={aiQuery.data}
+        data={visibleData(aiQuery.data, aiQuery.error)}
         loading={aiQuery.isPending}
         error={aiQuery.error}
         onRetry={() => { void aiQuery.refetch(); }}

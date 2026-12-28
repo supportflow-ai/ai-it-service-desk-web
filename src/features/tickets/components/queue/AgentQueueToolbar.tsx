@@ -1,5 +1,6 @@
 import { Button, Input, Select, Typography } from 'antd';
 import { hasAnyRole, useAuth } from '@/features/auth';
+import { visibleData } from '@/shared/api/httpError';
 import { useSupportTeams } from '@/features/support-teams';
 import { useStaffDirectory } from '@/features/users';
 import type { AgentQueueFilters } from '../../model/ticket.types';
@@ -51,11 +52,11 @@ export function AgentQueueToolbar({ filters, totalCount, onChange }: AgentQueueT
   const teams = useSupportTeams();
   const staff = useStaffDirectory();
   const activeScope = agentQueueScopes.find((item) => item.scope === filters.scope);
-  const teamOptions = (teams.data ?? []).map((team) => ({
+  const teamOptions = (visibleData(teams.data, teams.error) ?? []).map((team) => ({
     value: team.id,
     label: team.name,
   }));
-  const assigneeOptions = (staff.data ?? []).map((entry) => ({
+  const assigneeOptions = (visibleData(staff.data, staff.error) ?? []).map((entry) => ({
     value: entry.userId,
     label: entry.fullName?.trim() || entry.userId.slice(0, 8),
   }));

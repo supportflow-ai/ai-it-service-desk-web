@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Badge, Button } from 'antd';
 import { BellOutlined } from '@ant-design/icons';
 import { useUnreadNotificationCount } from '../hooks/useNotifications';
+import { visibleData } from '@/shared/api/httpError';
 import type { NotificationFilterMode } from './NotificationDrawer';
 
 const NotificationDrawer = lazy(() =>
@@ -19,7 +20,7 @@ export function NotificationBell() {
   const restoreFocusTimerRef = useRef<number | null>(null);
 
   const unreadQuery = useUnreadNotificationCount();
-  const unreadCount = unreadQuery.data?.count ?? 0;
+  const unreadCount = visibleData(unreadQuery.data, unreadQuery.error)?.count ?? 0;
 
   const restoreFocusToBell = useCallback(() => {
     if (!shouldRestoreFocusRef.current) return;
