@@ -1,8 +1,17 @@
 import { useState } from 'react';
-import { Alert, Button, Card, Input, Popconfirm, Select, Space, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Input, Popconfirm, Select, Space, Typography } from 'antd';
 import { TicketCategory, ticketCategoryLabels } from '@/features/tickets';
+import { StatusTag } from '@/shared/ui/StatusTag';
+import type { Tone } from '@/shared/ui/StatusTag';
 import type { AgentTriageView, Impact, TriageDecision, TriageDecisionRequest, Urgency } from '../../model/ai.types';
 import { OVERRIDE_REASON_MAX_LENGTH, acceptBlockReason, decisionStatusMeta, levelOptions, validateOverride } from '../../model/suggestionDecision';
+
+const statusTones: Record<string, Tone> = {
+  gold: 'warning',
+  green: 'success',
+  blue: 'info',
+  red: 'danger',
+};
 
 const categoryOptions = Object.values(TicketCategory).map((value) => ({ value, label: ticketCategoryLabels[value] }));
 
@@ -49,14 +58,18 @@ export function AnalysisDecisionCard({ analysis, ticketRevision, blockReason, pe
     } catch { /* The panel renders the error; inputs stay so the agent can retry. */ }
   };
 
-  return <Card size="small">
-    <Space direction="vertical" style={{ width: '100%' }}>
-      <Space style={{ justifyContent: 'space-between', width: '100%' }}>
+  return <Card
+    variant="outlined"
+    size="small"
+    className="tk-ai-decision-card"
+  >
+    <Space direction="vertical" className="tk-ws-stack" size={10}>
+      <Space wrap style={{ justifyContent: 'space-between', width: '100%' }}>
         <Typography.Text strong>Quyết định của kỹ thuật viên</Typography.Text>
-        <Tag color={status.color}>{status.label}</Tag>
+        <StatusTag tone={statusTones[status.color] ?? 'neutral'} label={status.label} />
       </Space>
       {!decided && !disabled && acceptBlocked && (
-        <Alert type="info" showIcon message={acceptBlocked} />
+        <Alert type="info" showIcon className="tk-ws-alert" message={acceptBlocked} />
       )}
       {!decided && <Space wrap>
         <Button type="primary" disabled={acceptDisabled} loading={pending} onClick={() => { void decide('Accept'); }}>Chấp nhận</Button>

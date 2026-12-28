@@ -1,6 +1,12 @@
 @import './styles/tokens.css';
 @import './styles/base.css';
+@import '../shared/brand/brand.css';
 @import '../features/tickets/styles.css';
 @import '../features/knowledge/styles.css';
+@import '../features/support-teams/styles.css';
+@import '../features/users/styles.css';
+@import '../features/reports/styles.css';
+@import '../features/account/styles.css';
+@import '../features/notifications/styles.css';
 @import './pages/landing/landing.css';
 @import './styles/layout.css';

@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { useTickets } from '../../hooks/useTicketQueries';
+import { isAccessLostError } from '../../lib/ticketErrorMessage';
 import { TicketStatusTag } from '../details/TicketStatusTag';
 import { TicketStatus } from '../../model/ticket.types';
 import type { TicketDto } from '../../model/ticket.types';
@@ -29,11 +30,19 @@ function countByStatus(tickets: readonly TicketDto[]) {
   };
 }
 
-function StatCard({ value, label, color }: { value: number; label: string; color: string }) {
+function StatCard({
+  value,
+  label,
+  tone,
+}: {
+  value: number;
+  label: string;
+  tone: 'waiting' | 'progress' | 'resolved';
+}) {
   return (
-    <Card bordered style={{ borderRadius: 8, borderColor: 'var(--bd)' }}>
-      <div style={{ fontSize: 28, fontWeight: 700, color, lineHeight: 1.1 }}>{value}</div>
-      <div style={{ color: 'var(--tx2)', fontSize: 13, marginTop: 4 }}>{label}</div>
+    <Card variant="outlined" className={`tk-stat-card tk-stat-card--${tone}`}>
+      <div className="tk-stat-value">{value}</div>
+      <div className="tk-stat-label">{label}</div>
     </Card>
   );
 }
@@ -53,20 +62,23 @@ export function RequesterDashboard({ knowledgePanel }: RequesterDashboardProps) 
   const daysOfWeek = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
   const dateFormatted = `${daysOfWeek[now.getDay()]}, ${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
 
-  const tickets = ticketsQuery.data?.items ?? [];
-  const totalCount = ticketsQuery.data?.totalCount ?? 0;
+  // 401/403/404 on a refetch means cached tickets and summary counts must not stay visible.
+  const ticketData = isAccessLostError(ticketsQuery.error) ? undefined : ticketsQuery.data;
+  const tickets = ticketData?.items ?? [];
+  const totalCount = ticketData?.totalCount ?? 0;
   const counts = countByStatus(tickets);
   const recent = tickets.slice(0, RECENT_TICKETS);
 
   return (
-    <div style={{ maxWidth: 1200, margin: '0 auto' }}>
+    <div className="tk-page tk-dashboard">
       {/* Top Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24 }}>
-        <div>
-          <Title level={2} style={{ margin: 0, fontWeight: 700, color: 'var(--tx)' }}>
+      <div className="tk-page-header tk-dashboard-hero">
+        <div className="tk-page-header-copy">
+          <span className="tk-page-kicker" aria-hidden="true" />
+          <Title level={2} className="tk-page-title tk-dashboard-greeting">
             Xin chào, {user?.fullName ?? user?.email ?? 'Bạn'}
           </Title>
-          <Text style={{ color: 'var(--tx2)', fontSize: 13 }}>
+          <Text className="tk-dashboard-date">
             {dateFormatted}
           </Text>
         </div>
@@ -75,30 +87,30 @@ export function RequesterDashboard({ knowledgePanel }: RequesterDashboardProps) 
           icon={<PlusOutlined />}
           size="large"
           onClick={() => navigate('/tickets/new')}
-          style={{ borderRadius: 6, fontWeight: 500 }}
+          className="tk-dashboard-cta"
         >
           Tạo yêu cầu
         </Button>
       </div>
 
       {ticketsQuery.error && (
-        <div style={{ marginBottom: 16 }}>
+        <div className="tk-section-gap">
           <ErrorState error={ticketsQuery.error} onRetry={() => { void ticketsQuery.refetch(); }} />
         </div>
       )}
 
       {/* Stats Cards */}
       {ticketsQuery.isPending ? (
-        <Skeleton active paragraph={{ rows: 2 }} style={{ marginBottom: 28 }} />
-      ) : ticketsQuery.data && (
-        <div style={{ marginBottom: 28 }}>
+        <Skeleton active paragraph={{ rows: 2 }} className="tk-dashboard-stats" />
+      ) : ticketData && (
+        <div className="tk-dashboard-stats">
           <Row gutter={[16, 16]}>
-            <Col xs={24} sm={8}><StatCard value={counts.waiting} label="Chờ tiếp nhận" color="var(--tx)" /></Col>
-            <Col xs={24} sm={8}><StatCard value={counts.inProgress} label="Đang được xử lý" color="var(--in)" /></Col>
-            <Col xs={24} sm={8}><StatCard value={counts.resolved} label="Đã giải quyết gần đây" color="var(--ok)" /></Col>
+            <Col xs={24} sm={8}><StatCard value={counts.waiting} label="Chờ tiếp nhận" tone="waiting" /></Col>
+            <Col xs={24} sm={8}><StatCard value={counts.inProgress} label="Đang được xử lý" tone="progress" /></Col>
+            <Col xs={24} sm={8}><StatCard value={counts.resolved} label="Đã giải quyết gần đây" tone="resolved" /></Col>
           </Row>
           {totalCount > tickets.length && (
-            <Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 8 }}>
+            <Text type="secondary" className="tk-dashboard-note">
               Tính trên {tickets.length} yêu cầu gần nhất trong tổng số {totalCount}.
             </Text>
           )}
@@ -108,23 +120,23 @@ export function RequesterDashboard({ knowledgePanel }: RequesterDashboardProps) 
       {/* 2 Columns: Recent Tickets & Knowledge Base */}
       <Row gutter={[24, 24]}>
         <Col xs={24} lg={15}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-            <Title level={4} style={{ margin: 0, fontWeight: 600 }}>
+          <div className="tk-section-head">
+            <Title level={4} className="tk-section-title">
               Yêu cầu gần đây
             </Title>
-            <Button type="link" onClick={() => navigate('/requester-dashboard/tickets')} style={{ padding: 0 }}>
+            <Button type="link" onClick={() => navigate('/requester-dashboard/tickets')} className="tk-section-link">
               Xem tất cả
             </Button>
           </div>
 
           <Card
-            bordered
-            bodyStyle={{ padding: recent.length > 0 ? 0 : undefined }}
-            style={{ borderRadius: 8, borderColor: 'var(--bd)', overflow: 'hidden' }}
+            variant="outlined"
+            styles={{ body: { padding: recent.length > 0 ? 0 : undefined } }}
+            className="tk-sheet-card tk-sheet-card--table"
           >
             {ticketsQuery.isPending && <Skeleton active paragraph={{ rows: 4 }} />}
 
-            {ticketsQuery.data && recent.length === 0 && (
+            {ticketData && recent.length === 0 && (
               <Empty description="Bạn chưa có yêu cầu nào." image={Empty.PRESENTED_IMAGE_SIMPLE}>
                 <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/tickets/new')}>
                   Tạo yêu cầu đầu tiên
@@ -133,42 +145,47 @@ export function RequesterDashboard({ knowledgePanel }: RequesterDashboardProps) 
             )}
 
             {recent.length > 0 && (
-              <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-                <thead>
-                  <tr style={{ background: 'var(--sf2)', borderBottom: '1px solid var(--bd2)' }}>
-                    <th style={{ padding: '10px 14px', textAlign: 'left', fontWeight: 600, color: 'var(--tx2)' }}>Mã</th>
-                    <th style={{ padding: '10px 14px', textAlign: 'left', fontWeight: 600, color: 'var(--tx2)' }}>Tiêu đề</th>
-                    <th style={{ padding: '10px 14px', textAlign: 'left', fontWeight: 600, color: 'var(--tx2)' }}>Trạng thái</th>
-                    <th style={{ padding: '10px 14px', textAlign: 'right', fontWeight: 600, color: 'var(--tx2)' }}>Tạo lúc</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recent.map((t) => (
-                    <tr
-                      key={t.id}
-                      onClick={() => navigate(`/requester-dashboard/tickets/${t.id}`)}
-                      style={{ borderBottom: '1px solid var(--bd)', cursor: 'pointer', transition: 'background 0.2s' }}
-                    >
-                      <td style={{ padding: '12px 14px' }} className="mono">
-                        {/* The row also opens on click; this link is what keyboard and screen-reader users reach. */}
-                        <Link to={`/requester-dashboard/tickets/${t.id}`} onClick={(event) => event.stopPropagation()} aria-label={`Mở ticket ${t.ticketNumber}`}>
-                          {t.ticketNumber}
-                        </Link>
-                      </td>
-                      <td style={{ padding: '12px 14px', fontWeight: 500, color: 'var(--tx)' }}>
-                        {t.title}
-                      </td>
-                      <td style={{ padding: '12px 14px' }}>
-                        <TicketStatusTag status={t.status} />
-                      </td>
-                      <td style={{ padding: '12px 14px', textAlign: 'right', color: 'var(--tx3)' }}>
-                        {new Date(t.createdAt).toLocaleDateString('vi-VN')}
-                      </td>
+              <div className="tk-recent-scroll">
+                <table className="tk-recent-table">
+                  <thead>
+                    <tr>
+                      <th className="tk-recent-th-nowrap">Mã</th>
+                      <th>Tiêu đề</th>
+                      <th className="tk-recent-th-nowrap">Trạng thái</th>
+                      <th className="tk-recent-th-right">Tạo lúc</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {recent.map((t) => (
+                      <tr
+                        key={t.id}
+                        onClick={() => navigate(`/requester-dashboard/tickets/${t.id}`)}
+                        className="tk-recent-row"
+                      >
+                        <td className="tk-recent-td-nowrap mono">
+                          {/* The row also opens on click; this link is what keyboard and screen-reader users reach. */}
+                          <Link
+                            to={`/requester-dashboard/tickets/${t.id}`}
+                            className="tk-ticket-link"
+                            onClick={(event) => event.stopPropagation()}
+                            aria-label={`Mở ticket ${t.ticketNumber}`}
+                          >
+                            {t.ticketNumber}
+                          </Link>
+                        </td>
+                        <td className="tk-recent-td-title">
+                          {t.title}
+                        </td>
+                        <td className="tk-status-cell tk-recent-td-nowrap">
+                          <TicketStatusTag status={t.status} />
+                        </td>
+                        <td className="tk-recent-td-date tk-tabular">
+                          {new Date(t.createdAt).toLocaleDateString('vi-VN')}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
           </Card>
@@ -176,8 +193,8 @@ export function RequesterDashboard({ knowledgePanel }: RequesterDashboardProps) 
 
         {/* Right Column: Knowledge Base */}
         <Col xs={24} lg={9}>
-          <div style={{ marginBottom: 12 }}>
-            <Title level={4} style={{ margin: 0, fontWeight: 600 }}>
+          <div className="tk-section-head">
+            <Title level={4} className="tk-section-title">
               Kho tri thức
             </Title>
           </div>

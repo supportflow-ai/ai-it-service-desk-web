@@ -58,6 +58,7 @@ describe('TeamManagementPage', () => {
   });
 
   it('creates a team with the trimmed code and name', async () => {
+    const actor = userEvent.setup();
     const sent: unknown[] = [];
     renderPage([netTeam]);
     server.use(http.post('http://localhost/api/support-teams', async ({ request }) => {
@@ -65,47 +66,61 @@ describe('TeamManagementPage', () => {
       return HttpResponse.json({ ...netTeam, id: TRIAGE, code: 'SEC', name: 'Đội Bảo mật', members: [] }, { status: 201 });
     }));
     await screen.findByText('Đội Mạng');
-    await userEvent.click(screen.getByRole('button', { name: /Tạo đội/ }));
+    await actor.click(screen.getByRole('button', { name: /Tạo đội/ }));
     const dialog = await screen.findByRole('dialog');
-    await userEvent.type(within(dialog).getByLabelText('Mã đội'), ' SEC ');
-    await userEvent.type(within(dialog).getByLabelText('Tên đội'), 'Đội Bảo mật');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Tạo đội' }));
+    await actor.click(within(dialog).getByLabelText('Mã đội'));
+    await actor.paste(' SEC ');
+    await actor.click(within(dialog).getByLabelText('Tên đội'));
+    await actor.paste('Đội Bảo mật');
+    await actor.click(within(dialog).getByRole('button', { name: 'Tạo đội' }));
     await waitFor(() => expect(sent).toEqual([{ code: 'SEC', name: 'Đội Bảo mật' }]));
   });
 
   it('says the code is taken when the backend answers 409', async () => {
+    const actor = userEvent.setup();
     renderPage([netTeam]);
     server.use(http.post('http://localhost/api/support-teams', () => HttpResponse.json({ error: 'trùng' }, { status: 409 })));
     await screen.findByText('Đội Mạng');
-    await userEvent.click(screen.getByRole('button', { name: /Tạo đội/ }));
+    await actor.click(screen.getByRole('button', { name: /Tạo đội/ }));
     const dialog = await screen.findByRole('dialog');
-    await userEvent.type(within(dialog).getByLabelText('Mã đội'), 'NET');
-    await userEvent.type(within(dialog).getByLabelText('Tên đội'), 'Đội Mạng 2');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Tạo đội' }));
+    await actor.click(within(dialog).getByLabelText('Mã đội'));
+    await actor.paste('NET');
+    await actor.click(within(dialog).getByLabelText('Tên đội'));
+    await actor.paste('Đội Mạng 2');
+    await actor.click(within(dialog).getByRole('button', { name: 'Tạo đội' }));
     expect(await within(dialog).findByText('Mã đội này đã tồn tại. Hãy chọn mã khác.')).toBeInTheDocument();
   });
 
   it('deactivates a team from the edit dialog, but not the triage queue', async () => {
+    const actor = userEvent.setup();
     const sent: unknown[] = [];
+    const cardHead = (teamName: string) => {
+      const card = screen.getByText(teamName).closest<HTMLElement>('.ant-card');
+      const head = card?.querySelector<HTMLElement>('.ant-card-head');
+      if (!head) throw new Error(`Missing card header for ${teamName}`);
+      return head;
+    };
     renderPage();
     server.use(http.put(`http://localhost/api/support-teams/${NET}`, async ({ request }) => {
       sent.push(await request.json());
       return HttpResponse.json({ ...netTeam, isActive: false });
     }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Sửa đội Đội Mạng' }, { timeout: 5000 }));
+    await screen.findByText('Đội Mạng', undefined, { timeout: 5000 });
+    await actor.click(within(cardHead('Đội Mạng')).getByRole('button', { name: 'Sửa đội Đội Mạng' }));
     let dialog = await screen.findByRole('dialog');
-    await userEvent.click(within(dialog).getByRole('switch'));
+    await actor.click(within(dialog).getByRole('switch'));
     expect(within(dialog).getByText(/Đội sẽ không còn trong danh sách đội/)).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Lưu thay đổi' }));
+    await actor.click(within(dialog).getByRole('button', { name: 'Lưu thay đổi' }));
     await waitFor(() => expect(sent).toEqual([{ name: 'Đội Mạng', isActive: false }]));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
-    await userEvent.click(screen.getByRole('button', { name: 'Sửa đội Phân loại thủ công' }));
+    await actor.click(within(cardHead('Phân loại thủ công')).getByRole('button', { name: 'Sửa đội Phân loại thủ công' }));
     dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('switch')).toBeDisabled();
   });
 
   it('adds a member as lead from the staff directory', async () => {
+    const actor = userEvent.setup();
     const sent: unknown[] = [];
     renderPage([netTeam]);
     server.use(http.post(`http://localhost/api/support-teams/${NET}/members`, async ({ request }) => {
@@ -113,23 +128,30 @@ describe('TeamManagementPage', () => {
       return HttpResponse.json({ userId: 'u-2', displayName: 'Lê Văn Cường', isLead: true }, { status: 201 });
     }));
     await screen.findByText('Đội Mạng');
-    await userEvent.click(await screen.findByRole('combobox', { name: 'Thêm thành viên vào Đội Mạng' }));
-    await userEvent.click(await screen.findByText('Lê Văn Cường'));
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Đặt làm Trưởng nhóm' }));
-    await userEvent.click(screen.getByRole('button', { name: /Thêm/ }));
+    await actor.click(await screen.findByRole('combobox', { name: 'Thêm thành viên vào Đội Mạng' }));
+    await actor.click(await screen.findByText('Lê Văn Cường'));
+    await actor.click(screen.getByRole('checkbox', { name: 'Đặt làm Trưởng nhóm' }));
+    await actor.click(screen.getByRole('button', { name: /Thêm/ }));
     await waitFor(() => expect(sent).toEqual([{ userId: 'u-2', isLead: true }]));
   });
 
   it('removes a member after confirmation', async () => {
+    const actor = userEvent.setup();
     let removed = 0;
     renderPage([netTeam]);
     server.use(http.delete(`http://localhost/api/support-teams/${NET}/members/u-1`, () => {
       removed += 1;
       return new HttpResponse(null, { status: 204 });
     }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Xóa Trần Thị Bình khỏi Đội Mạng' }, { timeout: 5000 }));
+    await screen.findByText('Đội Mạng', undefined, { timeout: 5000 });
+    const memberRow = screen.getByText('Trần Thị Bình').closest<HTMLElement>('tr');
+    if (!memberRow) throw new Error('Member row is missing');
+    await actor.click(within(memberRow).getByRole('button', { name: 'Xóa Trần Thị Bình khỏi Đội Mạng' }));
     expect(removed).toBe(0);
-    await userEvent.click(await screen.findByRole('button', { name: 'Xóa' }, { timeout: 5000 }));
+    const confirmTitle = await screen.findByText('Xóa Trần Thị Bình khỏi đội?', undefined, { timeout: 5000 });
+    const popover = confirmTitle.closest<HTMLElement>('[role="tooltip"]');
+    if (!popover) throw new Error('Popconfirm tooltip is missing');
+    await actor.click(within(popover).getByRole('button', { name: 'Xóa' }));
     await waitFor(() => expect(removed).toBe(1), { timeout: 5000 });
   }, 30000);
 });

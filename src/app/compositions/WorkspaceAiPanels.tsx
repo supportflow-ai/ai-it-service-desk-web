@@ -29,9 +29,12 @@ interface WorkspaceAiPanelsProps {
  * a security boundary: whatever the panel will read, the backend must authorise.
  */
 export function WorkspaceAiPanels({ ticketId, ticketRevision, onTicketChanged }: WorkspaceAiPanelsProps) {
-  const { user, sessionVersion } = useAuth();
+  const { user, status, sessionVersion } = useAuth();
   const agentTriageEnabled = import.meta.env.VITE_ENABLE_AGENT_AI_PANEL !== 'false';
-  const showEvidence = hasAnyRole(user?.roles ?? [], routes.workspaceTicket.roles);
+  const userRoles = status === 'authenticated' ? user?.roles ?? null : null;
+  const showEvidence = hasAnyRole(userRoles ?? [], routes.workspaceTicket.roles);
+  const knowledgeSearchPath = hasAnyRole(userRoles ?? [], routes.knowledge.roles) ? routes.knowledge.path : undefined;
+  const isCurrentSession = () => sessionStore.getSnapshot().version === sessionVersion;
   return (
     <ErrorBoundary compact fallbackTitle="Không hiển thị được bảng AI">
       <Suspense fallback={null}>
@@ -40,11 +43,22 @@ export function WorkspaceAiPanels({ ticketId, ticketRevision, onTicketChanged }:
             ticketId={ticketId}
             ticketRevision={ticketRevision}
             sessionVersion={sessionVersion}
-            isCurrentSession={() => sessionStore.getSnapshot().version === sessionVersion}
+            isCurrentSession={isCurrentSession}
             onTicketChanged={onTicketChanged}
             enabled={agentTriageEnabled}
           />
-          {showEvidence && <WorkspaceRagPanel ticketId={ticketId} sources={ragSources} knowledgeSearchPath={routes.knowledge.path} />}
+          {showEvidence && (
+            <WorkspaceRagPanel
+              ticketId={ticketId}
+              ticketRevision={ticketRevision}
+              sessionVersion={sessionVersion}
+              roles={userRoles}
+              isCurrentSession={isCurrentSession}
+              enabled={showEvidence}
+              sources={ragSources}
+              knowledgeSearchPath={knowledgeSearchPath}
+            />
+          )}
         </Space>
       </Suspense>
     </ErrorBoundary>

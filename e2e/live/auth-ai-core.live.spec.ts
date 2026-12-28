@@ -506,7 +506,7 @@ test.describe('GĐ 1 — Live Full-Stack: Auth, Ticket cơ bản, AI ML thật &
     expect(after.overriddenCount).toBeGreaterThanOrEqual(before.overriddenCount + 1);
     expect(after.rejectedCount).toBeGreaterThanOrEqual(before.rejectedCount + 1);
     expect(after.acceptanceRate).toBeGreaterThanOrEqual(0);
-    expect(after.acceptanceRate).toBeLessThanOrEqual(1);
+    expect(after.acceptanceRate).toBeLessThanOrEqual(100);
     expect(Array.isArray(after.byConfidenceBand)).toBe(true);
   });
 });

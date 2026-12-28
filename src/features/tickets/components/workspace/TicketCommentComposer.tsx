@@ -25,11 +25,12 @@ const composerMessages = {
 function tabStyle(active: boolean) {
   return {
     borderRadius: 0,
-    borderBottom: active ? '2px solid var(--pr)' : '2px solid transparent',
-    color: active ? 'var(--pr)' : 'var(--tx2)',
+    borderBottom: active ? '2px solid var(--action-primary)' : '2px solid transparent',
+    color: active ? 'var(--action-primary)' : 'var(--text-muted)',
     fontWeight: 600,
     padding: '6px 14px',
     height: 'auto',
+    flexShrink: 0,
   };
 }
 
@@ -39,7 +40,7 @@ export function TicketCommentComposer({ ticketId, status, view }: TicketCommentC
   const allowInternal = canSeeInternalNotes(user, view);
   const allowPublic = canAddPublicComment({ status });
   const [selectedTab, setSelectedTab] = useState<ComposerTab>('public');
-  const [content, setContent] = useState('');
+  const [drafts, setDrafts] = useState<Record<ComposerTab, string>>({ public: '', internal: '' });
 
   const addCommentMutation = useAddComment(ticketId);
   const addInternalNoteMutation = useAddInternalNote(ticketId);
@@ -47,6 +48,7 @@ export function TicketCommentComposer({ ticketId, status, view }: TicketCommentC
   // A requester can never end up on the internal tab, even if the role changes mid-session; an
   // ended ticket only takes internal notes.
   const activeTab: ComposerTab = !allowInternal ? 'public' : !allowPublic ? 'internal' : selectedTab;
+  const content = drafts[activeTab];
   const activeMutation = activeTab === 'public' ? addCommentMutation : addInternalNoteMutation;
   const isPending = addCommentMutation.isPending || addInternalNoteMutation.isPending;
   const failure = activeMutation.isError ? describeTicketError(activeMutation.error, composerMessages) : null;
@@ -61,23 +63,33 @@ export function TicketCommentComposer({ ticketId, status, view }: TicketCommentC
 
   const handleSubmit = () => {
     if (!canSendComment(content) || isPending) return;
+    const submittedTab = activeTab;
     // Input is kept on failure so the user can retry without retyping.
-    let attempt = attempts.current[activeTab];
+    let attempt = attempts.current[submittedTab];
     if (!attempt || attempt.ticketId !== ticketId || attempt.sessionVersion !== sessionVersion) {
       attempt = { ticketId, sessionVersion, key: newIdempotencyKey() };
-      attempts.current[activeTab] = attempt;
+      attempts.current[submittedTab] = attempt;
     }
     activeMutation.mutate({ content: content.trim(), idempotencyKey: attempt.key }, {
       onSuccess: () => {
-        attempts.current = {};
-        setContent('');
+        delete attempts.current[submittedTab];
+        setDrafts((prev) => ({ ...prev, [submittedTab]: '' }));
       },
     });
   };
 
   if (!allowPublic && !allowInternal) {
     return (
-      <Card title="Soạn phản hồi" style={{ borderRadius: 8, borderColor: 'var(--bd)', background: 'var(--sf)' }}>
+      <Card
+        variant="outlined"
+        title="Soạn phản hồi"
+        style={{
+          borderRadius: 'var(--radius-lg)',
+          borderColor: 'var(--border-default)',
+          background: 'var(--surface-raised)',
+          boxShadow: 'var(--shadow-raised)',
+        }}
+      >
         <Typography.Text type="secondary">Yêu cầu đã kết thúc nên không thể gửi thêm phản hồi.</Typography.Text>
       </Card>
     );
@@ -85,8 +97,14 @@ export function TicketCommentComposer({ ticketId, status, view }: TicketCommentC
 
   return (
     <Card
+      variant="outlined"
       title="Soạn phản hồi"
-      style={{ borderRadius: 8, borderColor: 'var(--bd)', background: 'var(--sf)' }}
+      style={{
+        borderRadius: 'var(--radius-lg)',
+        borderColor: 'var(--border-default)',
+        background: 'var(--surface-raised)',
+        boxShadow: 'var(--shadow-raised)',
+      }}
     >
       {failure && (
         <Alert
@@ -98,12 +116,13 @@ export function TicketCommentComposer({ ticketId, status, view }: TicketCommentC
       )}
 
       {allowInternal && (
-        <div role="group" aria-label="Loại phản hồi" style={{ display: 'flex', borderBottom: '1px solid var(--bd)', marginBottom: 10 }}>
+        <div role="group" aria-label="Loại phản hồi" style={{ display: 'flex', flexWrap: 'wrap', gap: 4, borderBottom: '1px solid var(--border-default)', marginBottom: 10 }}>
           <Button
             type="text"
             aria-pressed={activeTab === 'public'}
             disabled={!allowPublic}
             onClick={() => switchTab('public')}
+            className="tk-queue-tab"
             style={tabStyle(activeTab === 'public')}
           >
             Phản hồi công khai
@@ -112,6 +131,7 @@ export function TicketCommentComposer({ ticketId, status, view }: TicketCommentC
             type="text"
             aria-pressed={activeTab === 'internal'}
             onClick={() => switchTab('internal')}
+            className="tk-queue-tab"
             style={tabStyle(activeTab === 'internal')}
           >
             Ghi chú nội bộ
@@ -127,7 +147,11 @@ export function TicketCommentComposer({ ticketId, status, view }: TicketCommentC
       <Input.TextArea
         rows={4}
         value={content}
-        onChange={(e) => { attempts.current = {}; setContent(e.target.value); }}
+        onChange={(e) => {
+          const nextValue = e.target.value;
+          delete attempts.current[activeTab];
+          setDrafts((prev) => ({ ...prev, [activeTab]: nextValue }));
+        }}
         disabled={isPending}
         maxLength={COMMENT_MAX_LENGTH}
         showCount
@@ -140,7 +164,6 @@ export function TicketCommentComposer({ ticketId, status, view }: TicketCommentC
               ? 'Phản hồi này đội hỗ trợ IT sẽ nhìn thấy'
               : 'Phản hồi này người yêu cầu sẽ nhìn thấy'
         }
-        style={{ borderRadius: 6 }}
       />
       {validationMessage && (
         <Typography.Text type="danger" style={{ display: 'block', fontSize: 12, marginTop: 4 }}>
@@ -156,7 +179,7 @@ export function TicketCommentComposer({ ticketId, status, view }: TicketCommentC
               loading={isPending}
               disabled={!canSendComment(content)}
               onClick={handleSubmit}
-              style={{ borderRadius: 6, background: 'var(--wn)', borderColor: 'var(--wn)' }}
+              className="tk-btn-internal"
             >
               Lưu ghi chú nội bộ
             </Button>
@@ -166,7 +189,6 @@ export function TicketCommentComposer({ ticketId, status, view }: TicketCommentC
               loading={isPending}
               disabled={!canSendComment(content)}
               onClick={handleSubmit}
-              style={{ borderRadius: 6 }}
             >
               Gửi bình luận
             </Button>

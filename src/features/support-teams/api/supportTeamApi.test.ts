@@ -63,3 +63,41 @@ it('creates, renames and deactivates a team, and adds and removes a member, at t
     'DELETE',
   ]);
 });
+
+it('reads, upserts, and deletes category routing rules and reads ticket categories', async () => {
+  const teamId = '00000000-0000-0000-0000-0000000000a2';
+  const rule = {
+    categoryId: 'NET',
+    supportTeamId: teamId,
+    supportTeamName: 'Đội Mạng',
+    supportTeamCode: 'NET',
+    isActive: true,
+    updatedAt: '2026-12-23T10:00:00Z',
+  };
+  const calls: string[] = [];
+  server.use(
+    http.get('http://localhost/api/support-teams/routing-rules', () => HttpResponse.json([rule])),
+    http.put('http://localhost/api/support-teams/routing-rules/NET', async ({ request }) => {
+      calls.push(`PUT ${JSON.stringify(await request.json())}`);
+      return HttpResponse.json({ ...rule, isActive: false });
+    }),
+    http.delete('http://localhost/api/support-teams/routing-rules/NET', () => {
+      calls.push('DELETE NET');
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.get('http://localhost/api/categories', () => HttpResponse.json([
+      { code: 'NET', name: 'Mạng nội bộ', description: 'Wi-Fi, LAN', defaultPriority: 'Medium' },
+    ])),
+  );
+
+  expect(await supportTeamApi.getRoutingRules()).toEqual([rule]);
+  expect((await supportTeamApi.upsertRoutingRule('NET', { supportTeamId: teamId, isActive: false })).isActive).toBe(false);
+  await supportTeamApi.deleteRoutingRule('NET');
+  expect(await supportTeamApi.getTicketCategories()).toEqual([
+    { code: 'NET', name: 'Mạng nội bộ', description: 'Wi-Fi, LAN', defaultPriority: 'Medium' },
+  ]);
+  expect(calls).toEqual([`PUT {"supportTeamId":"${teamId}","isActive":false}`, 'DELETE NET']);
+
+  server.use(http.get('http://localhost/api/support-teams/routing-rules', () => HttpResponse.json([{ categoryId: 'NET' }])));
+  await expect(supportTeamApi.getRoutingRules()).rejects.toMatchObject({ kind: 'invalid-response' });
+});

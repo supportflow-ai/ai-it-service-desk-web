@@ -1,6 +1,6 @@
 import { AxiosError, AxiosHeaders, CanceledError } from 'axios';
 import { describe, expect, it } from 'vitest';
-import { normalizeError, shouldRetryQuery } from './httpError';
+import { isAccessDenied, normalizeError, shouldRetryQuery, visibleData } from './httpError';
 
 function httpError(status: number, data: unknown = {}) {
   const config = { headers: new AxiosHeaders() };
@@ -53,5 +53,16 @@ describe('HTTP normalization', () => {
     expect(shouldRetryQuery(1, httpError(500))).toBe(false);
     expect(shouldRetryQuery(0, httpError(401))).toBe(false);
     expect(shouldRetryQuery(0, httpError(409))).toBe(false);
+  });
+  it('treats 403/404 as lost access and keeps cached data for network or 5xx failures', () => {
+    expect(isAccessDenied(httpError(403))).toBe(true);
+    expect(isAccessDenied(httpError(404))).toBe(true);
+    expect(isAccessDenied(httpError(503))).toBe(false);
+    expect(isAccessDenied(new AxiosError('offline'))).toBe(false);
+    expect(isAccessDenied(null)).toBe(false);
+    expect(visibleData({ items: [1] }, httpError(403))).toBeUndefined();
+    expect(visibleData({ items: [1] }, httpError(404))).toBeUndefined();
+    expect(visibleData({ items: [1] }, httpError(503))).toEqual({ items: [1] });
+    expect(visibleData({ items: [1] }, null)).toEqual({ items: [1] });
   });
 });

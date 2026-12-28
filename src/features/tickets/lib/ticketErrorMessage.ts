@@ -12,11 +12,11 @@ const defaultMessages: Partial<Record<number, string>> = {
   409: 'Ticket vừa được người khác cập nhật. Hãy tải lại trước khi thao tác tiếp.',
 };
 
-/** 403/404 on a read means the data is no longer ours to show, even if an older copy is cached. */
+/** 401/403/404 on a read means the data is no longer ours to show, even if an older copy is cached. */
 export function isAccessLostError(error: unknown) {
   if (!error) return false;
   const status = normalizeError(error).status;
-  return status === 403 || status === 404;
+  return status === 401 || status === 403 || status === 404;
 }
 
 /**

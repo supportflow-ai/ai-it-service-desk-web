@@ -56,9 +56,15 @@ export function TicketCommandView({ ticketId, allowed, isPending, pendingAction,
 
   return (
     <Card
+      variant="outlined"
       title="Thao tác xử lý"
       data-ticket-id={ticketId}
-      style={{ borderRadius: 8, borderColor: 'var(--bd)', background: 'var(--sf)' }}
+      style={{
+        borderRadius: 'var(--radius-lg)',
+        borderColor: 'var(--border-default)',
+        background: 'var(--surface-raised)',
+        boxShadow: 'var(--shadow-raised)',
+      }}
     >
       {failure && (
         <Alert
@@ -88,9 +94,8 @@ export function TicketCommandView({ ticketId, allowed, isPending, pendingAction,
               loading={pendingAction === key}
               disabled={isPending}
               onClick={confirm ? undefined : execute}
-              style={key === 'resolve'
-                ? { borderRadius: 6, background: 'var(--ok)', borderColor: 'var(--ok)' }
-                : { borderRadius: 6 }}
+              className={key === 'resolve' ? 'tk-btn-resolve' : undefined}
+              style={{ borderRadius: 'var(--radius-base)' }}
             >
               {label}
             </Button>

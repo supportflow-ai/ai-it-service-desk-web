@@ -5,7 +5,20 @@ export enum ArticleStatus {
   Archived = 2,
 }
 
-/** ArticleDto at backend dev 1506a5b (KnowledgeEndpoints). It carries no author name. */
+/** ArticleVisibility at backend 28a4e4b: Public is visible to everyone when Published; Internal is staff-only. */
+export enum ArticleVisibility {
+  Public = 0,
+  Internal = 1,
+}
+
+/** ArticleVoteSummaryDto returned by PUT/DELETE /knowledge/articles/{id}/vote. */
+export interface ArticleVoteSummaryDto {
+  helpfulCount: number;
+  notHelpfulCount: number;
+  myVote: boolean | null;
+}
+
+/** ArticleDto at backend 28a4e4b (KnowledgeEndpoints). It carries no author name. */
 export interface ArticleDto {
   id: string;
   title: string;
@@ -22,6 +35,11 @@ export interface ArticleDto {
   updatedAt: string;
   publishedAt: string | null;
   archivedAt: string | null;
+  /** Public (0) or Internal (1). Absent only in older fixtures/payloads. */
+  visibility?: ArticleVisibility;
+  helpfulCount?: number;
+  notHelpfulCount?: number;
+  myVote?: boolean | null;
 }
 
 /** ArticleVersionDto returned by GET /knowledge/articles/{id}/versions. */
@@ -43,25 +61,27 @@ export interface PagedArticleResult {
   totalPages: number;
 }
 
-/** POST /knowledge/articles and PUT /knowledge/articles/{id}/draft take these fields. */
+/** POST /knowledge/articles, PUT /knowledge/articles/{id}/draft and POST /knowledge/articles/{id}/republish take these fields. */
 export interface ArticleDraftPayload {
   title: string;
   /** Markdown. */
   content: string;
   tags: string[];
+  visibility?: ArticleVisibility;
 }
 
 /** GET /knowledge/articles: staff get every status unless one is chosen. */
 export interface ArticleListFilters {
   status: ArticleStatus | null;
+  visibility: ArticleVisibility | null;
   tag: string;
   query: string;
   page: number;
   pageSize: number;
 }
 
-/** GET /knowledge/articles/search as readers use it (TC-342): Published articles only, so no status. */
-export type PublishedSearchFilters = Omit<ArticleListFilters, 'status'>;
+/** GET /knowledge/articles/search as readers use it (TC-342): Published articles only, so no status or visibility filter. */
+export type PublishedSearchFilters = Omit<ArticleListFilters, 'status' | 'visibility'>;
 
 /**
  * One semantic search hit (TC-361): a passage of a Published article and how close it is to the

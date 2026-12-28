@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Alert, Button, Card, Form } from 'antd';
+import { ArticleVisibility } from '../../model/knowledge.types';
 import type { ArticleDraftPayload, ArticleDto } from '../../model/knowledge.types';
 import { useUpdateDraft } from '../../hooks/useArticleWrite';
 import { useArticleWritePending } from '../../hooks/useArticleWritePending';
@@ -14,6 +15,7 @@ interface ArticleDraftEditorProps {
   onReload: () => void;
   onCancel: () => void;
   onPublished: (article: ArticleDto) => void;
+  onDeleted?: () => void;
   /** When the draft was created, for the screen opened right after creating it. */
   createdAt?: string | null;
 }
@@ -23,11 +25,20 @@ const editMessages = {
   422: 'Bài viết không còn là bản nháp, có thể vừa được xuất bản, nên không sửa được nữa. Hãy tải lại để xem trạng thái mới nhất.',
 };
 
-const snapshot = (source: ArticleDto): ArticleDraftPayload => ({ title: source.title, content: source.content, tags: source.tags });
+const snapshot = (source: ArticleDto): ArticleDraftPayload => ({
+  title: source.title,
+  content: source.content,
+  tags: source.tags,
+  visibility: source.visibility ?? ArticleVisibility.Public,
+});
 
-function sameContent(values: { title?: string; content?: string; tags?: string[] }, saved: ArticleDraftPayload) {
+function sameContent(
+  values: { title?: string; content?: string; tags?: string[]; visibility?: ArticleVisibility },
+  saved: ArticleDraftPayload,
+) {
   const sameTags = normalizeTags(values.tags ?? []).join(',') === saved.tags.join(',');
-  return (values.title ?? '').trim() === saved.title && (values.content ?? '').trim() === saved.content && sameTags;
+  const sameVisibility = (values.visibility ?? ArticleVisibility.Public) === (saved.visibility ?? ArticleVisibility.Public);
+  return (values.title ?? '').trim() === saved.title && (values.content ?? '').trim() === saved.content && sameTags && sameVisibility;
 }
 
 function timeOf(iso: string) {
@@ -41,7 +52,7 @@ function timeOf(iso: string) {
  * overwritten; a background refetch never moves that revision, only this user's own save or the
  * reload they ask for after a conflict does. Typed changes stay through that reload.
  */
-export function ArticleDraftEditor({ article, onReload, onCancel, onPublished, createdAt = null }: ArticleDraftEditorProps) {
+export function ArticleDraftEditor({ article, onReload, onCancel, onPublished, onDeleted, createdAt = null }: ArticleDraftEditorProps) {
   const [form] = Form.useForm<ArticleDraftPayload>();
   const update = useUpdateDraft(article.id);
   const writing = useArticleWritePending(article.id);
@@ -55,6 +66,7 @@ export function ArticleDraftEditor({ article, onReload, onCancel, onPublished, c
     title: Form.useWatch('title', form),
     content: Form.useWatch('content', form),
     tags: Form.useWatch('tags', form),
+    visibility: Form.useWatch('visibility', form),
   };
   const unsaved = !sameContent(values, base.saved);
   useUnsavedChangesPrompt(unsaved);
@@ -80,7 +92,7 @@ export function ArticleDraftEditor({ article, onReload, onCancel, onPublished, c
     : createdAt ? `Đã tạo bản nháp lúc ${timeOf(createdAt)}.` : null;
 
   return (
-    <Card style={{ borderRadius: 8, borderColor: 'var(--bd)' }}>
+    <Card className="kb-sheet">
       {failure && (
         <Alert
           type="error"
@@ -92,7 +104,7 @@ export function ArticleDraftEditor({ article, onReload, onCancel, onPublished, c
       )}
       <ArticleEditorForm
         form={form}
-        initialValues={{ title: article.title, content: article.content, tags: article.tags }}
+        initialValues={snapshot(article)}
         pending={update.isPending || writing}
         onSubmit={save}
         onCancel={onCancel}
@@ -103,6 +115,7 @@ export function ArticleDraftEditor({ article, onReload, onCancel, onPublished, c
             expectedRevision={base.revision}
             onReload={reload}
             onPublished={onPublished}
+            onDeleted={onDeleted}
             publishBlockedReason={unsaved ? 'Lưu nháp trước khi xuất bản: chỉ nội dung đã lưu mới được xuất bản.' : null}
           />
         )}

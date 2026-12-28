@@ -22,8 +22,13 @@ export function useTriageDecision(
       return aiApi.submitTriageDecision(ticketId, request);
     },
     retry: false,
-    onSuccess: () => {
+    onSuccess: (result) => {
       if (!isActive()) return;
+      if (result.appliedToTicket && onDecided) {
+        void queryClient.invalidateQueries({ queryKey, refetchType: 'none' });
+        onDecided();
+        return;
+      }
       void queryClient.invalidateQueries({ queryKey });
       onDecided?.();
     },

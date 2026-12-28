@@ -1,8 +1,20 @@
 import { apiClient } from '@/shared/api/apiClient';
-import type { AgentQueueFilters, CreateTicketPayload, PendingTicketStatus, TransferTicketTeamPayload, UpdateTicketPayload } from '../model/ticket.types';
+import type { AgentQueueFilters, CreateTicketPayload, PendingTicketStatus, TicketStatus, TransferTicketTeamPayload, UpdateTicketPayload } from '../model/ticket.types';
 import { readTicket, readTicketPage } from './ticketCoreContract';
 
-function agentQueueParams({ scope, status, category, priority, slaStatus, sortByPriority, page, pageSize }: AgentQueueFilters) {
+function myTicketParams(page: number, pageSize: number, filters?: { query?: string; status?: TicketStatus | null }) {
+  const trimmedQuery = filters?.query?.trim() ?? '';
+  const status = filters?.status ?? null;
+  return {
+    page,
+    pageSize,
+    ...(trimmedQuery ? { query: trimmedQuery } : {}),
+    ...(status === null ? {} : { status }),
+  };
+}
+
+function agentQueueParams({ scope, status, category, priority, slaStatus, sortByPriority, query, teamId, assigneeId, page, pageSize }: AgentQueueFilters) {
+  const trimmedQuery = query.trim();
   return {
     page,
     pageSize,
@@ -12,13 +24,16 @@ function agentQueueParams({ scope, status, category, priority, slaStatus, sortBy
     ...(priority === null ? {} : { priority }),
     ...(slaStatus === null ? {} : { slaStatus }),
     ...(sortByPriority ? { sortByPriority: true } : {}),
+    ...(trimmedQuery ? { query: trimmedQuery } : {}),
+    ...(teamId ? { teamId } : {}),
+    ...(assigneeId ? { assigneeId } : {}),
   };
 }
 
 /** Only endpoints implemented at the pinned backend baseline are callable. */
 export const ticketCoreApi = {
-  async getMyTickets(page = 1, pageSize = 10, signal?: AbortSignal) {
-    const response = await apiClient.get<unknown>('/tickets/me', { params: { page, pageSize }, signal });
+  async getMyTickets(page = 1, pageSize = 10, signal?: AbortSignal, filters?: { query?: string; status?: TicketStatus | null }) {
+    const response = await apiClient.get<unknown>('/tickets/me', { params: myTicketParams(page, pageSize, filters), signal });
     return readTicketPage(response.data);
   },
   async getAgentQueue(filters: AgentQueueFilters, signal?: AbortSignal) {

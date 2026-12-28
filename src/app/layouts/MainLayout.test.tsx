@@ -1,10 +1,10 @@
 import { proof } from '../../../tests/proof';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Fragment } from 'react';
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, expect, it } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { createTestWrapper } from '../../../tests/render';
 import { server } from '../../../tests/mocks/server';
 import { user } from '../../../tests/fixtures';
@@ -31,7 +31,7 @@ function renderWithin(path: string, roles: string[], themed: boolean) {
   server.use(http.get('http://localhost/api/auth/me', () => HttpResponse.json({ ...user, roles })));
   const { Wrapper } = createTestWrapper();
   const ThemeWrapper = themed ? ThemeModeProvider : Fragment;
-  render(
+  return render(
     <ThemeWrapper>
     <MemoryRouter initialEntries={[path]}>
       <Routes>
@@ -52,7 +52,12 @@ function renderWithin(path: string, roles: string[], themed: boolean) {
   );
 }
 
-beforeEach(() => sessionStore.clear());
+beforeEach(() => {
+  sessionStore.clear();
+  server.use(
+    http.get('http://localhost/api/notifications/unread-count', () => HttpResponse.json({ count: 0 })),
+  );
+});
 
 it.each([
   [['Admin'], 'Quản trị viên'],
@@ -71,22 +76,41 @@ it('signs out to a clean login page, so the next account is not sent to this one
   expect(sessionStore.getSnapshot().token).toBeNull();
 });
 
-it('locks search and notifications, which have no backend yet', async () => {
+it('keeps search locked while unlocking the notification bell', async () => {
+  server.use(
+    http.get('http://localhost/api/notifications/unread-count', () => HttpResponse.json({ count: 3 })),
+  );
   renderAt('/agent-workspace', ['Agent']);
   expect(await screen.findByRole('textbox', { name: /Tìm kiếm/ })).toBeDisabled();
-  expect(screen.getByRole('button', { name: /Thông báo/ })).toBeDisabled();
+  expect(await screen.findByRole('button', { name: 'Thông báo (3 chưa đọc)' })).toBeEnabled();
   expect(screen.queryByText('Production')).not.toBeInTheDocument();
 });
 
 it('switches between light, dark and the system setting from the header', async () => {
+  const actor = userEvent.setup();
+  const findVisibleMenu = () => waitFor(() => {
+    const menu = document.body.querySelector<HTMLElement>('.ant-dropdown:not(.ant-dropdown-hidden) [role="menu"]');
+    if (!menu) throw new Error('Theme menu is not open');
+    return menu;
+  });
   renderWithin('/agent-workspace', ['Agent'], true);
-  await userEvent.click(await screen.findByRole('button', { name: 'Giao diện: Theo hệ thống' }));
-  await userEvent.click(await screen.findByRole('menuitem', { name: /Tối/ }));
-  expect(await screen.findByRole('button', { name: 'Giao diện: Tối' })).toBeInTheDocument();
+  await screen.findByTestId('current-roles');
+  const header = document.querySelector<HTMLElement>('.app-shell-header');
+  if (!header) throw new Error('Layout header is missing');
+  const headerQueries = within(header);
+
+  await actor.click(headerQueries.getByRole('button', { name: 'Giao diện: Theo hệ thống' }));
+  await actor.click(within(await findVisibleMenu()).getByRole('menuitem', { name: /Tối/ }));
+  const darkButton = await headerQueries.findByRole('button', { name: 'Giao diện: Tối' });
+  expect(darkButton).toBeInTheDocument();
   expect(document.documentElement.dataset.theme).toBe('dark');
-  await userEvent.click(screen.getByRole('button', { name: 'Giao diện: Tối' }));
-  await userEvent.click(await screen.findByRole('menuitem', { name: /Sáng/ }));
-  expect(await screen.findByRole('button', { name: 'Giao diện: Sáng' })).toBeInTheDocument();
+  await waitFor(() => {
+    expect(document.body.querySelector('.ant-dropdown:not(.ant-dropdown-hidden)')).toBeNull();
+  });
+
+  await actor.click(darkButton);
+  await actor.click(within(await findVisibleMenu()).getByRole('menuitem', { name: /Sáng/ }));
+  expect(await headerQueries.findByRole('button', { name: 'Giao diện: Sáng' })).toBeInTheDocument();
   expect(document.documentElement.dataset.theme).toBe('light');
   delete document.documentElement.dataset.theme;
 });
@@ -107,4 +131,60 @@ it('keeps form state on query-only navigation', async () => {
   await userEvent.type(await screen.findByLabelText('draft'), 'abc');
   await userEvent.click(screen.getByRole('link', { name: 'next' }));
   expect(screen.getByLabelText('draft')).toHaveValue('abc');
+});
+
+it('renders full SupportFlowBrand on desktop and compact brand on mobile viewport', async () => {
+  const originalMatchMedia = window.matchMedia;
+  const mockMatchMedia = (matchesNarrow: boolean) => vi.fn((query: string) => ({
+    matches: matchesNarrow && (query.includes('575.98px') || query.includes('991.98px')),
+    media: query,
+    onchange: null,
+    addListener() {},
+    removeListener() {},
+    addEventListener() {},
+    removeEventListener() {},
+    dispatchEvent: () => false,
+  }));
+
+  try {
+    window.matchMedia = mockMatchMedia(false);
+    const desktop = renderWithin('/agent-workspace', ['Agent'], true);
+    const desktopLink = await screen.findByRole('link', { name: 'SupportFlow – Trang chủ' });
+    expect(desktopLink.querySelector('.sf-brand__name--hidden')).toBeNull();
+    expect(desktopLink.querySelector('.sf-brand__mark')).not.toBeNull();
+    desktop.unmount();
+
+    window.matchMedia = mockMatchMedia(true);
+    renderWithin('/agent-workspace', ['Agent'], true);
+    const mobileLink = await screen.findByRole('link', { name: 'SupportFlow – Trang chủ' });
+    await waitFor(() => {
+      expect(mobileLink.querySelector('.sf-brand__name--hidden')).not.toBeNull();
+    });
+    expect(mobileLink.closest('.ant-layout-sider')).toHaveStyle({ width: '56px' });
+  } finally {
+    window.matchMedia = originalMatchMedia;
+  }
+});
+
+it('opens change password modal, closes on Escape, and restores focus to trigger', async () => {
+  const keyboardUser = userEvent.setup();
+  renderAt('/agent-workspace', ['Agent']);
+  const trigger = await screen.findByRole('button', { name: /Đổi mật khẩu/ });
+  await keyboardUser.click(trigger);
+  const dialog = await screen.findByRole('dialog', { name: 'Đổi mật khẩu' });
+  await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+  fireEvent.keyDown(document.activeElement ?? dialog, { key: 'Escape', code: 'Escape', keyCode: 27 });
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  await waitFor(() => expect(trigger).toHaveFocus());
+});
+
+it('signs out cleanly using the keyboard', async () => {
+  const keyboardUser = userEvent.setup();
+  renderAt('/admin-panel', ['Admin']);
+  const logoutBtn = await screen.findByRole('button', { name: /Đăng xuất/ });
+  logoutBtn.focus();
+  expect(logoutBtn).toHaveFocus();
+  await keyboardUser.keyboard('{Enter}');
+  expect(await screen.findByText('login page, state: null')).toBeInTheDocument();
+  expect(sessionStore.getSnapshot().token).toBeNull();
 });

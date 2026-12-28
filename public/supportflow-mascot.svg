@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="256" viewBox="0 0 360 256" role="img" aria-labelledby="mascot-title">
+  <title id="mascot-title">Mèo hỗ trợ IT bên laptop trên cuốn sách mở</title>
+
+  <circle cx="241" cy="72" r="43" fill="#ffdc66"/>
+  <path fill="#e7f3e7" d="M30 161c24-37 66-64 113-57 23 3 40 17 58 17 19 0 36-18 59-16 31 3 53 19 71 51l-37 32-224 14Z"/>
+  <g fill="none" stroke="#437f5d" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
+    <path d="M295 66q5-5 10 0 4-7 10-7M75 114l-4-5m12 2-1-7M298 111v-12m-6 6h12"/>
+    <path stroke-dasharray="1 5" d="M68 84c-12 6-23 18-19 32s19 16 25 25"/>
+  </g>
+
+  <g transform="translate(53 53) rotate(-11)" fill="none" stroke="#202821" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8">
+    <rect width="38" height="25" rx="5" fill="#fffefa"/>
+    <path d="m3 5 16 12L35 5M4 21l8-8m22 8-8-8"/>
+    <path stroke="#437f5d" d="M-7 9h-7m7 7h-4"/>
+  </g>
+
+  <g stroke="#202821" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#437f5d" d="M27 176c41-18 91-15 155 18 53-31 100-35 151-18l-8 14c-47 11-102 27-143 45-48-18-102-35-147-44Z"/>
+    <path fill="#e7f3e7" d="M27 170c46-18 97-8 155 21 54-29 106-39 151-21l-4 11c-52 5-101 21-147 44-47-21-96-35-151-43Z"/>
+    <path fill="#fffefa" d="M27 170c45-25 103-18 155 13 56-31 108-37 151-13-53 5-108 23-151 47-43-22-97-39-155-47Z"/>
+    <path fill="none" d="M182 183v34l1 8"/>
+    <path fill="none" stroke="#82a68d" stroke-width="1.5" d="M54 168c29-4 60 1 87 12m-74-4c23 1 41 5 56 11m82 8c24-12 57-23 86-25m-73 14c19-10 33-14 51-17"/>
+
+    <path fill="#d9ad87" d="M119 163c-15 6-31 4-35-7-4-8 4-13 10-8 5 6 12 6 20 1Z"/>
+    <path fill="#b0cdd9" d="M113 161c-5-19 2-41 18-53h39c15 12 23 27 22 49-24 17-61 17-79 4Z"/>
+    <path fill="#fffefa" d="m119 93 1-29c0-3 3-4 6-2l20 15c8-2 17-2 25 0l20-15c3-2 6 0 6 3l-1 30c8 11 8 23-1 31-18 16-64 16-81-1-9-9-7-22 5-32Z"/>
+    <path fill="#e7bfa0" stroke="none" d="m126 72 12 9-12 6Zm64 0-12 9 12 6Z"/>
+    <path fill="none" stroke="#fffefa" stroke-width="7" d="M114 107c-8-25 8-51 42-51 32 0 50 22 45 48"/>
+    <path fill="none" stroke-width="4.5" d="M114 107c-8-25 8-51 42-51 32 0 50 22 45 48"/>
+    <rect x="107" y="96" width="14" height="23" rx="7" fill="#ffdc66"/>
+    <rect x="194" y="96" width="14" height="23" rx="7" fill="#ffdc66"/>
+    <path fill="none" d="M114 119c5 8 12 12 23 10"/>
+    <rect x="136" y="126" width="9" height="4" rx="2" fill="#202821" stroke="none"/>
+    <path stroke-width="4" d="M141 104v2m33-2v2"/>
+    <path fill="none" stroke-width="1.7" d="M151 113q3 4 6 0 3 4 7 0"/>
+    <path stroke="#ca7562" stroke-width="2.6" d="M128 112h4m52 0h4"/>
+
+    <path fill="#e7f3e7" d="m135 165 65-10 58 10-4 6-80 12-39-13Z"/>
+    <path fill="#75b993" d="m174 183 12-38a5 5 0 0 1 4-4l75-10a3 3 0 0 1 3 4l-14 36Z"/>
+    <path fill="#fffefa" stroke="none" d="M224 149c1.2 4.1 2 5.2 6 5.6-4.3 1.8-5.4 2.8-7 7-.6-4-1.6-5-5.4-5.5 4-1.6 5.1-2.8 6.4-7.1Z"/>
+    <path fill="#fffefa" d="M142 161c3-6 13-9 19-4 6 7-3 12-12 11-6 0-9-3-7-7Z"/>
+
+    <path fill="#75b993" d="M290 144c-14-1-24-11-18-17 5-4 15 3 18 17Zm1 0c1-12 9-22 15-17 6 6-4 15-15 17Z"/>
+    <path fill="#ffdc66" d="M278 143h25l-4 15-17 1Z"/>
+  </g>
+</svg>

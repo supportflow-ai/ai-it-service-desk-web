@@ -1,45 +1,49 @@
-import { FormOutlined, LockOutlined, PaperClipOutlined, RightOutlined, RobotOutlined, ThunderboltOutlined, UnorderedListOutlined } from '@ant-design/icons';
+import {
+  FormOutlined,
+  LockOutlined,
+  PaperClipOutlined,
+  RightOutlined,
+  RobotOutlined,
+  UnorderedListOutlined,
+} from '@ant-design/icons';
 import type { ReactNode } from 'react';
 
-interface BentoFeature {
+interface FeatureRowItem {
   icon: ReactNode;
   title: string;
   text: string;
   tag: string;
-  featured?: boolean;
+  tone: 'info' | 'primary' | 'warning' | 'success';
 }
 
-const bentoFeatures: readonly BentoFeature[] = [
-  {
-    icon: <FormOutlined />,
-    title: 'Quản lý Ticket đa vai trò & Theo dõi tiến trình',
-    text: 'Tự phục vụ gửi yêu cầu, theo dõi tiến trình trực quan từ lúc tiếp nhận đến khi xử lý dứt điểm. Phân định rõ ràng giữa Người yêu cầu, Kỹ thuật viên và Quản trị viên.',
-    tag: 'Cốt lõi',
-    featured: true,
-  },
+const featureRows: readonly FeatureRowItem[] = [
   {
     icon: <RobotOutlined />,
-    title: 'Trợ lý AI phân loại thông minh',
-    text: 'Đề xuất danh mục và mức độ ưu tiên theo ngữ cảnh. Tuyệt đối tuân thủ cơ chế con người kiểm duyệt (Human-in-the-loop) trước khi cập nhật.',
+    title: 'Trợ lý AI gợi ý phân loại',
+    text: 'Đề xuất danh mục và mức độ ưu tiên theo nội dung sự cố. Mọi cập nhật đều do nhân viên IT kiểm duyệt trước khi áp dụng.',
     tag: 'Human-in-the-loop',
+    tone: 'info',
   },
   {
     icon: <UnorderedListOutlined />,
-    title: 'Không gian điều hành cho Kỹ thuật viên',
-    text: 'Hàng đợi tập trung phân luồng theo danh mục và mức khẩn cấp. Tiếp nhận xử lý, chuyển tiếp và cập nhật tiến độ công việc minh bạch.',
-    tag: 'Không gian làm việc',
+    title: 'Hàng đợi tập trung cho kỹ thuật viên',
+    text: 'Lọc theo trạng thái, danh mục và mức độ khẩn cấp. Nhận xử lý, phân công và chuyển nhóm tiếp nhận rõ ràng.',
+    tag: 'Điều phối',
+    tone: 'primary',
   },
   {
     icon: <LockOutlined />,
     title: 'Trao đổi và ghi chú nội bộ',
-    text: 'Bình luận công khai với người yêu cầu, tích hợp ghi chú nội bộ bảo mật chỉ kỹ thuật viên và quản trị viên nhìn thấy.',
-    tag: 'Bảo mật thông tin',
+    text: 'Tách biệt bình luận công khai với người yêu cầu và ghi chú nội bộ chỉ kỹ thuật viên, quản trị viên nhìn thấy.',
+    tag: 'Bảo mật',
+    tone: 'warning',
   },
   {
     icon: <PaperClipOutlined />,
-    title: 'Tệp đính kèm đa định dạng',
-    text: 'Đính kèm ảnh chụp màn hình, tài liệu kỹ thuật hoặc nhật ký sự cố định dạng PDF, PNG, JPG, DOCX, TXT hoặc ZIP tối đa 10 MB.',
-    tag: 'Minh chứng sự cố',
+    title: 'Tệp đính kèm rõ ràng',
+    text: 'Gửi ảnh chụp màn hình, tài liệu hoặc nhật ký sự cố (PDF, PNG, JPG, DOCX, TXT, ZIP tối đa 10 MB) ngay trên yêu cầu.',
+    tag: 'Minh chứng',
+    tone: 'success',
   },
 ];
 
@@ -47,35 +51,65 @@ export function FeaturesSection() {
   return (
     <section id="tinh-nang" className="lp-section" aria-labelledby="tinh-nang-title">
       <div className="lp-container">
-        <div className="lp-section-header">
-          <span className="lp-pill"><ThunderboltOutlined /> Nền tảng cốt lõi</span>
-          <h2 id="tinh-nang-title">Mọi thứ cho một vòng đời yêu cầu</h2>
-          <p className="lp-section-lead">Giải pháp toàn diện từ lúc gửi yêu cầu, phân loại thông minh đến khi xử lý dứt điểm.</p>
+        <div className="lp-section-head">
+          <p className="lp-kicker">Nền tảng cốt lõi</p>
+          <h2 id="tinh-nang-title">Mọi thứ cho một vòng đời yêu cầu.</h2>
+          <p className="lp-section-lead">Thiết kế tinh gọn, tập trung vào tác vụ thật của đội ngũ hỗ trợ IT nội bộ.</p>
         </div>
-        <ul className="lp-bento">
-          {bentoFeatures.map((feature) => (
-            <li
-              className={`lp-card ${feature.featured ? 'lp-bento-hero' : ''}`}
-              key={feature.title}
-            >
-              <div className="lp-card-top">
-                <span className="lp-icon" aria-hidden="true">{feature.icon}</span>
-                <span className="lp-tag-label">{feature.tag}</span>
+
+        <div className="lp-features-editorial">
+          <article className="lp-feature-spotlight">
+            <div className="lp-card-top">
+              <span className="lp-icon-box lp-tone-primary" aria-hidden="true">
+                <FormOutlined />
+              </span>
+              <span className="lp-meta-tag">Cốt lõi</span>
+            </div>
+
+            <h3>Quản lý yêu cầu đa vai trò &amp; Theo dõi tiến trình</h3>
+            <p>
+              Tự phục vụ gửi yêu cầu và theo dõi trạng thái từ lúc tiếp nhận đến khi giải quyết xong. Phân định rõ ràng
+              giữa Người yêu cầu, Kỹ thuật viên và Quản trị viên.
+            </p>
+
+            <div className="lp-spotlight-lifecycle" aria-hidden="true">
+              <div className="lp-flow-strip">
+                <span className="lp-flow-pill">1. Đã gửi</span>
+                <RightOutlined className="lp-flow-sep" />
+                <span className="lp-flow-pill lp-flow-pill-info">2. Kiểm tra</span>
+                <RightOutlined className="lp-flow-sep" />
+                <span className="lp-flow-pill lp-flow-pill-ok">3. Hoàn tất</span>
               </div>
-              <h3>{feature.title}</h3>
-              <p>{feature.text}</p>
-              {feature.featured && (
-                <div className="lp-bento-flow" aria-hidden="true">
-                  <span className="lp-flow-step">1. Đã gửi</span>
-                  <RightOutlined className="lp-flow-arrow" />
-                  <span className="lp-flow-step">2. Đang xử lý</span>
-                  <RightOutlined className="lp-flow-arrow" />
-                  <span className="lp-flow-step lp-flow-resolved">3. Đã giải quyết</span>
+              <dl className="lp-spotlight-facts">
+                <div>
+                  <dt>Tập trung</dt>
+                  <dd>Một luồng trao đổi xuyên suốt cho từng sự cố</dd>
                 </div>
-              )}
-            </li>
-          ))}
-        </ul>
+                <div>
+                  <dt>Kiểm soát</dt>
+                  <dd>Mỗi bước chuyển trạng thái đều lưu vết lịch sử</dd>
+                </div>
+              </dl>
+            </div>
+          </article>
+
+          <ul className="lp-feature-rows">
+            {featureRows.map((feature) => (
+              <li className="lp-feature-row" key={feature.title}>
+                <span className={`lp-icon-box lp-tone-${feature.tone}`} aria-hidden="true">
+                  {feature.icon}
+                </span>
+                <div className="lp-feature-row-body">
+                  <div className="lp-feature-row-head">
+                    <h3>{feature.title}</h3>
+                    <span className={`lp-meta-tag lp-meta-tag-${feature.tone}`}>{feature.tag}</span>
+                  </div>
+                  <p>{feature.text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   );

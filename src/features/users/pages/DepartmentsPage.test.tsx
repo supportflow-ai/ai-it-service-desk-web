@@ -1,6 +1,5 @@
 import { proof } from '../../../../tests/proof';
-import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, expect, it } from 'vitest';
@@ -31,6 +30,9 @@ function renderDepartmentsPage() {
 }
 
 it('lists departments, handles duplicate code 409, creates and edits a department', async () => {
+  const fill = (input: HTMLElement, value: string) => {
+    fireEvent.change(input, { target: { value } });
+  };
   let departments: { id: string; code: string; name: string; description: string | null }[] = [
     { id: 'd-1', code: 'IT', name: 'Công nghệ thông tin', description: 'Phòng IT' },
   ];
@@ -57,25 +59,21 @@ it('lists departments, handles duplicate code 409, creates and edits a departmen
   renderDepartmentsPage();
   expect(await screen.findByText('Công nghệ thông tin')).toBeInTheDocument();
 
-  await userEvent.click(screen.getByRole('button', { name: 'Thêm phòng ban' }));
-  await userEvent.type(screen.getByLabelText('Mã phòng ban'), 'IT');
-  await userEvent.type(screen.getByLabelText('Tên phòng ban'), 'Trùng mã');
-  await userEvent.click(screen.getByRole('button', { name: 'Tạo phòng ban' }));
-  expect(await screen.findByText('Mã phòng ban đã tồn tại. Vui lòng chọn mã khác.')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Thêm phòng ban' }));
+  let dialog = await screen.findByRole('dialog');
+  fill(within(dialog).getByLabelText('Mã phòng ban'), 'IT');
+  fill(within(dialog).getByLabelText('Tên phòng ban'), 'Trùng mã');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Tạo phòng ban' }));
+  expect(await within(dialog).findByText('Mã phòng ban đã tồn tại. Vui lòng chọn mã khác.')).toBeInTheDocument();
 
-  const codeInput = screen.getByLabelText('Mã phòng ban');
-  await userEvent.clear(codeInput);
-  await userEvent.type(codeInput, 'HR');
-  const nameInput = screen.getByLabelText('Tên phòng ban');
-  await userEvent.clear(nameInput);
-  await userEvent.type(nameInput, 'Nhân sự');
-  await userEvent.click(screen.getByRole('button', { name: 'Tạo phòng ban' }));
+  fill(within(dialog).getByLabelText('Mã phòng ban'), 'HR');
+  fill(within(dialog).getByLabelText('Tên phòng ban'), 'Nhân sự');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Tạo phòng ban' }));
   expect(await screen.findByText('Nhân sự')).toBeInTheDocument();
 
-  await userEvent.click(screen.getAllByRole('button', { name: 'Sửa' })[0]!);
-  const editName = screen.getByLabelText('Tên phòng ban');
-  await userEvent.clear(editName);
-  await userEvent.type(editName, 'CNTT');
-  await userEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+  fireEvent.click(screen.getAllByRole('button', { name: 'Sửa' })[0]!);
+  dialog = await screen.findByRole('dialog');
+  fill(within(dialog).getByLabelText('Tên phòng ban'), 'CNTT');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Lưu thay đổi' }));
   await waitFor(() => expect(screen.getByText('CNTT')).toBeInTheDocument());
 });

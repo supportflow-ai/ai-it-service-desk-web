@@ -19,7 +19,7 @@ it('renders CreateTicketAiPanel with fallback', async () => {
   );
 
   expect(
-    await screen.findByText('Gợi ý AI chưa được bật. Bạn vẫn có thể gửi yêu cầu bình thường.', {}, { timeout: 10000 }),
+    await screen.findByText('Nhập tiêu đề và mô tả để AI gợi ý danh mục.', {}, { timeout: 10000 }),
   ).toBeInTheDocument();
 });
 

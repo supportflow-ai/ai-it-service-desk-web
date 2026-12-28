@@ -102,4 +102,5 @@ ai-it-service-desk-claude-context-pack/
 # Graphify (generated knowledge graph)
 # ==========================================
 graphify-out/
+.codegraph/
 /prebuilt/

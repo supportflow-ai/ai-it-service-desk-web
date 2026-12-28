@@ -5,9 +5,12 @@ import { isRecord } from '@/shared/lib/guards';
 import type {
   AdminUserRow,
   AssignRolesPayload,
+  CreateAdminUserPayload,
+  CreateAdminUserResponse,
   CreateDepartmentPayload,
   DepartmentDto,
   UpdateDepartmentPayload,
+  UpdateUserDepartmentPayload,
   UpdateUserStatusPayload,
   UserDirectoryEntry,
 } from '../model/user.types';
@@ -40,23 +43,54 @@ function readUserDirectory(value: unknown): UserDirectoryEntry[] {
   return value.map(({ userId, fullName }) => ({ userId, fullName: fullName?.trim() || null }));
 }
 
+const optionalStringOrNull = (value: unknown) => value === undefined || value === null || typeof value === 'string';
+const optionalBooleanOrNull = (value: unknown) => value === undefined || value === null || typeof value === 'boolean';
+
 function isAdminRow(value: unknown): value is AdminUserRow {
   return isRecord(value) && typeof value.userId === 'string' && value.userId.length > 0
-    && (value.email === undefined || value.email === null || typeof value.email === 'string')
+    && optionalStringOrNull(value.email)
     && (value.fullName === null || typeof value.fullName === 'string')
     && (value.isActive === undefined || typeof value.isActive === 'boolean')
     && (value.isLockedOut === undefined || typeof value.isLockedOut === 'boolean')
+    && optionalStringOrNull(value.departmentId)
+    && optionalStringOrNull(value.departmentName)
+    && optionalStringOrNull(value.avatarUrl)
+    && optionalBooleanOrNull(value.emailConfirmed)
+    && optionalBooleanOrNull(value.mfaEnabled)
+    && optionalBooleanOrNull(value.mustChangePassword)
     && typeof value.version === 'string' && value.version.trim().length > 0
     && Array.isArray(value.roles) && value.roles.length > 0
     && new Set(value.roles).size === value.roles.length
     && value.roles.every((role) => role === 'Requester' || role === 'Agent' || role === 'Admin');
 }
 
+function isValidRole(role: unknown): role is 'Requester' | 'Agent' | 'Admin' {
+  return role === 'Requester' || role === 'Agent' || role === 'Admin';
+}
+
+function isCreateAdminUserResponse(value: unknown): value is CreateAdminUserResponse {
+  return isRecord(value)
+    && typeof value.userId === 'string' && value.userId.length > 0
+    && optionalStringOrNull(value.email)
+    && optionalStringOrNull(value.fullName)
+    && optionalStringOrNull(value.departmentId)
+    && typeof value.inviteQueued === 'boolean'
+    && Array.isArray(value.roles) && value.roles.length > 0
+    && value.roles.every(isValidRole);
+}
+
 export const userApi = {
-  async getAdminUsers(page: number, role: string | undefined, signal: AbortSignal, query?: string) {
+  async getAdminUsers(
+    page: number,
+    role: string | undefined,
+    signal: AbortSignal,
+    query?: string,
+    departmentId?: string,
+  ) {
     const trimmedQuery = query?.trim() || undefined;
+    const trimmedDept = departmentId?.trim() || undefined;
     const { data } = await apiClient.get<unknown>('/admin/users', {
-      params: { page, pageSize: 20, role, query: trimmedQuery },
+      params: { page, pageSize: 20, role, query: trimmedQuery, departmentId: trimmedDept },
       signal,
     });
     if (!isRecord(data) || !Array.isArray(data.items) || !data.items.every(isAdminRow)
@@ -65,6 +99,23 @@ export const userApi = {
       throw new AppError('Danh sách phân quyền không hợp lệ.', 'invalid-response');
     }
     return { items: data.items, totalCount: data.totalCount };
+  },
+  async createAdminUser(payload: CreateAdminUserPayload): Promise<CreateAdminUserResponse> {
+    const response = await apiClient.post<unknown>('/admin/users', payload);
+    if (!isCreateAdminUserResponse(response.data)) {
+      throw new AppError('Phản hồi tạo người dùng không hợp lệ.', 'invalid-response');
+    }
+    return {
+      userId: response.data.userId,
+      email: response.data.email ?? null,
+      fullName: response.data.fullName ?? null,
+      roles: response.data.roles,
+      departmentId: response.data.departmentId ?? null,
+      inviteQueued: response.data.inviteQueued,
+    };
+  },
+  async updateUserDepartment(userId: string, payload: UpdateUserDepartmentPayload): Promise<void> {
+    await apiClient.put(`/users/${encodeURIComponent(userId)}/department`, payload);
   },
   async getDepartments(signal?: AbortSignal): Promise<DepartmentDto[]> {
     const response = await apiClient.get<unknown>('/departments', { signal });

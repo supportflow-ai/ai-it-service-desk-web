@@ -168,6 +168,23 @@ export const test = base.extend<{ api: ApiFixture }>({
       });
       const triageTicket = api.tickets.find((ticket) => key === `GET /api/tickets/${ticket.id}/triage`);
       if (triageTicket) return route.fulfill({ json: triageView(triageTicket.revision) });
+      // Backend origin/dev (28a4e4b) enforces RequireAgent and returns NoEvidence when pgvector RAG is disabled or lacks evidence.
+      const ragTicket = api.tickets.find((ticket) => key === `GET /api/tickets/${ticket.id}/rag-suggestions`);
+      if (ragTicket) {
+        if (!api.roles.includes('Agent') && !api.roles.includes('Admin')) return route.fulfill({ status: 403 });
+        return route.fulfill({
+          status: 200,
+          json: {
+            outcome: 'NoEvidence',
+            answer: null,
+            citations: [],
+            model: null,
+            confidence: null,
+            score: null,
+            generatedAt: '2026-12-24T01:00:00Z',
+          },
+        });
+      }
       // A new analysis replaces the old one: fresh id, no decision yet, not stale.
       const analyzeTicket = api.tickets.find((ticket) => key === `POST /api/tickets/${ticket.id}/ai-analyze`);
       if (analyzeTicket) {
@@ -183,7 +200,9 @@ export const test = base.extend<{ api: ApiFixture }>({
         api.triageWrites.push({ key, body });
         if (api.triageDecisionStatus !== 200) return route.fulfill({ status: api.triageDecisionStatus, json: { error: 'triage decision refused' } });
         api.triage.decisionStatus = ({ 1: 'Accepted', 2: 'Overridden', 3: 'Rejected' } as Record<number, string>)[body.decision] ?? 'Pending';
-        return route.fulfill({ json: { ticketId: decisionTicket.id, decision: body.decision, appliedToTicket: body.decision !== 3, message: null } });
+        const appliedToTicket = body.decision !== 3;
+        if (appliedToTicket) decisionTicket.revision += 1;
+        return route.fulfill({ json: { ticketId: decisionTicket.id, decision: body.decision, appliedToTicket, message: null } });
       }
       if (key === 'POST /api/tickets') {
         api.createdPayload = request.postDataJSON();
@@ -261,6 +280,7 @@ export const test = base.extend<{ api: ApiFixture }>({
         statusTicket.revision += 1;
         return route.fulfill({ json: { ...statusTicket, allowedActions: allowedActionsFor(api.roles, user.userId, statusTicket) } });
       }
+      if (key === 'GET /api/notifications/unread-count') return route.fulfill({ json: { count: 0 } });
       unexpected.push(key);
       return route.fulfill({ status: 501 });
     });

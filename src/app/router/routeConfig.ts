@@ -21,8 +21,13 @@ export const routeConfig = {
   knowledgeRead: { path: '/knowledge/manage/:id', roles: ['Agent', 'Admin'] },
   knowledgeEdit: { path: '/knowledge/manage/:id/edit', roles: ['Agent', 'Admin'] },
   admin: { path: '/admin-panel', roles: ['Admin'], label: 'Quản trị hệ thống' },
+  securityAudit: { path: '/security-audit', roles: ['Admin'], label: 'Nhật ký bảo mật' },
   supportTeams: { path: '/support-teams', roles: ['Admin'], label: 'Quản lý đội hỗ trợ' },
   departments: { path: '/departments', roles: ['Admin'], label: 'Quản lý phòng ban' },
   reports: { path: '/reports', roles: ['Admin'], label: 'Báo cáo' },
+  securitySettings: { path: '/settings/security', roles: ['Requester', 'Agent', 'Admin'] },
+  verifyEmail: { path: '/verify-email', roles: [] },
   forgotPassword: { path: '/forgot-password', roles: [] },
+  // Reached from the reset link in the OTP email: email and otpCode arrive as search parameters.
+  resetPassword: { path: '/reset-password', roles: [] },
 } as const satisfies Record<string, RouteDefinition>;

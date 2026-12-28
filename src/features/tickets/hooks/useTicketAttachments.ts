@@ -5,7 +5,7 @@ import { ticketKeys } from '../api/ticketQueries';
 import { isTicketId } from '../validation/ticketId';
 import { AppError, normalizeError } from '@/shared/api/httpError';
 import { openDownloadUrl } from '../lib/openDownloadUrl';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { confirmUploadedAttachment, isRetryableConfirmError, uploadAttachment } from '../lib/uploadAttachment';
 import type { UnconfirmedUpload } from '../lib/uploadAttachment';
 import { validateAttachmentFile, validateTicketCapacity } from '../validation/attachmentRules';
@@ -27,22 +27,45 @@ interface DownloadRequest {
 
 export function useAttachmentDownload(ticketId: string) {
   const { sessionVersion } = useAuth();
+  const inFlightRef = useRef<Set<string>>(new Set());
+  const [downloadingKeys, setDownloadingKeys] = useState<ReadonlySet<string>>(() => new Set());
   const mutation = useMutation({
     mutationKey: ['tickets', sessionVersion, 'download-attachment', ticketId],
     mutationFn: async ({ storageKey }: DownloadRequest) => {
-      const result = await ticketAttachmentApi.getAttachmentDownloadUrl(ticketId, storageKey);
-      if (sessionStore.getSnapshot().version !== sessionVersion) {
-        throw new AppError('Đã hủy yêu cầu của phiên cũ.', 'canceled');
+      inFlightRef.current.add(storageKey);
+      setDownloadingKeys((prev) => {
+        const next = new Set(prev);
+        next.add(storageKey);
+        return next;
+      });
+      try {
+        const result = await ticketAttachmentApi.getAttachmentDownloadUrl(ticketId, storageKey);
+        if (sessionStore.getSnapshot().version !== sessionVersion) {
+          throw new AppError('Đã hủy yêu cầu của phiên cũ.', 'canceled');
+        }
+        return result;
+      } finally {
+        inFlightRef.current.delete(storageKey);
+        setDownloadingKeys((prev) => {
+          if (!prev.has(storageKey)) return prev;
+          const next = new Set(prev);
+          next.delete(storageKey);
+          return next;
+        });
       }
-      return result;
     },
     retry: false,
     onSuccess: (result, { fileName }) => openDownloadUrl(result.downloadUrl, fileName),
   });
 
   return {
-    download: (request: DownloadRequest) => mutation.mutate(request),
+    download: (request: DownloadRequest) => {
+      if (inFlightRef.current.has(request.storageKey)) return;
+      inFlightRef.current.add(request.storageKey);
+      mutation.mutate(request);
+    },
     downloadingKey: mutation.isPending ? mutation.variables.storageKey : null,
+    downloadingKeys,
     error: mutation.error,
     clearError: mutation.reset,
   };
@@ -109,6 +132,7 @@ export function useUploadAttachment(ticketId: string) {
    * ticket already has, for its quota; without them only the backend can refuse a full ticket.
    */
   const upload = (file: File, attached: readonly { fileSizeBytes: number }[] = []) => {
+    if (mutation.isPending || confirmAgain.isPending) return;
     mutation.reset();
     confirmAgain.reset();
     setUnconfirmed(null);
