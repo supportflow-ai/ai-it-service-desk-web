@@ -160,13 +160,25 @@ export async function expireCurrent(token: string, version: number, failed = fal
 export function logoutCurrent() {
   const id = proofId(snapshot.token);
   closingId = id;
-  publish(null, null, true);
+
+  // Remove the current session synchronously so the UI cannot navigate to Login
+  // while leaving a stale credential in storage. The lock below still drains an
+  // in-flight refresh and clears a late write belonging to this same session.
+  try {
+    persist(null, null);
+    publish(null, null, true);
+  } catch {
+    publish(null, null, true, false, false, true);
+  }
+
   void withRefreshLock(async () => {
     const current = read();
     if (id && proofId(current.token) === id) sessionStore.clear();
     else if (current.token) syncFromStorage();
   }).catch(() => {
-    if (snapshot.signedOut) publish(null, null, true, false, false, true);
+    // The synchronous removal already happened; report coordination failure
+    // without restoring the old token.
+    if (snapshot.signedOut) publish(null, null, true, false, true, false);
   }).finally(() => {
     if (closingId === id) closingId = null;
   });
