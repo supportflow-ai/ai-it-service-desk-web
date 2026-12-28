@@ -164,10 +164,12 @@ export function logoutCurrent() {
   // Remove the current session synchronously so the UI cannot navigate to Login
   // while leaving a stale credential in storage. The lock below still drains an
   // in-flight refresh and clears a late write belonging to this same session.
+  let storageFailed = false;
   try {
     persist(null, null);
     publish(null, null, true);
   } catch {
+    storageFailed = true;
     publish(null, null, true, false, false, true);
   }
 
@@ -175,10 +177,11 @@ export function logoutCurrent() {
     const current = read();
     if (id && proofId(current.token) === id) sessionStore.clear();
     else if (current.token) syncFromStorage();
+    if (storageFailed) publish(null, null, true, false, false, true);
   }).catch(() => {
     // The synchronous removal already happened; report coordination failure
     // without restoring the old token.
-    if (snapshot.signedOut) publish(null, null, true, false, true, false);
+    if (snapshot.signedOut) publish(null, null, true, false, true, storageFailed);
   }).finally(() => {
     if (closingId === id) closingId = null;
   });
