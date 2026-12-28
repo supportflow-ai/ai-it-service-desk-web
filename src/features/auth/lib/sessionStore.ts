@@ -177,7 +177,7 @@ export function logoutCurrent() {
     const current = read();
     if (id && proofId(current.token) === id) sessionStore.clear();
     else if (current.token) syncFromStorage();
-    if (storageFailed) publish(null, null, true, false, false, true);
+    if (storageFailed) publish(snapshot.token, snapshot.refreshToken, snapshot.signedOut, snapshot.expired, !!snapshot.coordinationFailed, true);
   }).catch(() => {
     // The synchronous removal already happened; report coordination failure
     // without restoring the old token.
