@@ -1,7 +1,7 @@
 import { hasAnyRole, isStaff } from '@/features/auth';
 import type { User } from '@/features/auth';
 import { TicketStatus } from './ticket.types';
-import type { TicketAllowedActions, TicketDto } from './ticket.types';
+import type { TicketAllowedActions, TicketAttachmentDto, TicketDto } from './ticket.types';
 import { isTerminalStatus } from './ticketStatus';
 
 // These are UI eligibility checks only. The server still authorizes each request.
@@ -121,4 +121,14 @@ export function canAddPublicComment(ticket: Pick<TicketDto, 'status'>) {
 
 export function canAttachFiles(ticket: Pick<TicketDto, 'status'>) {
   return !isTerminalStatus(ticket.status);
+}
+
+/** Matches DeleteTicketAttachmentUseCase: only the uploader or an Admin may delete an attachment. */
+export function canDeleteAttachment(user: User | null, attachment: Pick<TicketAttachmentDto, 'uploadedBy'>) {
+  return !!user && (hasAnyRole(user.roles, ['Admin']) || attachment.uploadedBy === user.userId);
+}
+
+/** Matches TriageTicketUseCase + Ticket.EnsureCanTriage(): staff only, before Resolved/Closed/Cancelled. */
+export function canManualTriageTicket(user: User | null, ticket: Pick<TicketDto, 'status'>, view: TicketView) {
+  return view === 'workspace' && isStaff(user) && !isTerminalStatus(ticket.status) && ticket.status !== TicketStatus.Resolved;
 }

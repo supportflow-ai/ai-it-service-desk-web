@@ -247,3 +247,49 @@ it('keeps files of an ended ticket downloadable but takes no new ones', async ()
   expect(screen.queryByTestId('attachment-input')).not.toBeInTheDocument();
   expect(screen.getByText(/Ticket đã kết thúc: không đính kèm thêm được/)).toBeInTheDocument();
 });
+
+it('lets the uploader delete an attachment after confirmation and refreshes the list', async () => {
+  const deleted: string[] = [];
+  stored = [attachment];
+  server.use(
+    http.delete(`http://localhost/api/tickets/${ticketA.id}/attachments/:attachmentId`, ({ params }) => {
+      deleted.push(String(params.attachmentId));
+      stored = [];
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  renderSection();
+  await userEvent.click(await screen.findByRole('button', { name: 'Xóa log.txt' }));
+  expect(deleted).toEqual([]);
+  await userEvent.click(await screen.findByRole('button', { name: 'Xóa' }));
+  await waitFor(() => expect(deleted).toEqual([attachment.id]));
+  expect(await screen.findByText('Tệp đính kèm (0)')).toBeInTheDocument();
+});
+
+it('lets an admin delete another user attachment, while hiding delete from non-uploader', async () => {
+  const otherAttachment = { ...attachment, uploadedBy: '00000000-0000-0000-0000-000000000099' };
+  stored = [otherAttachment];
+  renderSection();
+  expect(await screen.findByText('log.txt')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Xóa log.txt' })).not.toBeInTheDocument();
+
+  server.use(
+    http.get('http://localhost/api/auth/me', () => HttpResponse.json({ ...user, roles: ['Admin'] })),
+  );
+  renderSection();
+  expect(await screen.findByRole('button', { name: 'Xóa log.txt' })).toBeEnabled();
+});
+
+it('shows an error alert when deleting an attachment is rejected', async () => {
+  stored = [attachment];
+  server.use(
+    http.delete(`http://localhost/api/tickets/${ticketA.id}/attachments/${attachment.id}`, () => (
+      HttpResponse.json({ error: 'Forbidden' }, { status: 403 })
+    )),
+  );
+  renderSection();
+  await userEvent.click(await screen.findByRole('button', { name: 'Xóa log.txt' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Xóa' }));
+  expect(await screen.findByText(/Không xóa được tệp\./)).toBeInTheDocument();
+  expect(screen.getByText(/Chỉ người tải lên hoặc quản trị viên/)).toBeInTheDocument();
+});
