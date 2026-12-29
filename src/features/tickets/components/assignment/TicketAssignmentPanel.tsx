@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { visibleData } from '@/shared/api/httpError';
 import { TicketAssignmentView } from './TicketAssignmentView';
 import { useAuth } from '@/features/auth';
 import type { TicketDto } from '../../model/ticket.types';
@@ -41,7 +42,8 @@ export function TicketAssignmentPanel({ ticket, onReload }: TicketAssignmentPane
   const allowTransfer = canTransferTicketTeam(ticket);
   const assigningTo = assignMutation.isPending ? assignMutation.variables?.agentId : undefined;
   const currentTeamName = useSupportTeamLabel(ticket.supportTeamId);
-  const agentOptions = (agents.data ?? []).map((entry) => ({
+  const visibleAgents = visibleData(agents.data, agents.error) ?? [];
+  const agentOptions = visibleAgents.map((entry) => ({
     value: entry.userId,
     label: agentName(entry),
     disabled: entry.userId === ticket.assignedToId,
