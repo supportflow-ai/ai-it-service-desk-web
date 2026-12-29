@@ -161,7 +161,7 @@ test('Admin workspace preserves UI with commands and live timeline', async ({ pa
   expect([...api.requests].sort()).toEqual([
     'GET /api/auth/me', 'GET /api/notifications/unread-count', `GET /api/tickets/${ticketA.id}`, 'GET /api/departments', 'GET /api/support-teams', 'GET /api/users?role=Admin', 'GET /api/users?role=Agent',
     `GET /api/tickets/${ticketA.id}/timeline`, `GET /api/tickets/${ticketA.id}/attachments`, `GET /api/tickets/${ticketA.id}/triage`,
-    `GET /api/tickets/${ticketA.id}/rag-suggestions`,
+    `GET /api/tickets/${ticketA.id}/rag-suggestions`, `GET /api/tickets/${ticketA.id}/similar?limit=5`,
   ].sort());
 });
 

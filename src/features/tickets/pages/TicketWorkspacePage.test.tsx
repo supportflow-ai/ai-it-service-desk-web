@@ -6,7 +6,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, expect, it } from 'vitest';
 import { createTestWrapper } from '../../../../tests/render';
 import { server } from '../../../../tests/mocks/server';
-import { agentDirectory, namedAgent, ticketA, user, timelineItemA } from '../../../../tests/fixtures';
+import { agentDirectory, namedAgent, ticketA, ticketB, user, timelineItemA } from '../../../../tests/fixtures';
 import { allowedActionsFor } from '../../../../tests/allowedActions';
 import { sessionStore } from '@/features/auth';
 import { TicketStatus } from '../model/ticket.types';
@@ -15,13 +15,14 @@ import { TicketWorkspacePage } from './TicketWorkspacePage';
 let requests: string[] = [];
 
 function renderAt(ticketId: string) {
-  const { Wrapper } = createTestWrapper();
+  const { Wrapper, queryClient } = createTestWrapper();
   render(
     <MemoryRouter initialEntries={[`/agent-workspace/tickets/${ticketId}`]}>
       <Routes><Route path="/agent-workspace/tickets/:id" element={<TicketWorkspacePage />} /></Routes>
     </MemoryRouter>,
     { wrapper: Wrapper },
   );
+  return queryClient;
 }
 
 /** The ticket as the backend sends it to an Agent; `lead` makes that agent the lead of the ticket's team. */
@@ -290,4 +291,47 @@ it('preserves the operation key on network failure and renews it on edits and su
   await waitFor(() => expect(input).toHaveValue(''));
   expect(keys).toHaveLength(4);
   expect(new Set(keys).size).toBe(3);
+});
+
+it('displays similar tickets with links and hides them if access is later denied', async () => {
+  let denied = false;
+  server.use(
+    http.get(`http://localhost/api/tickets/${ticketA.id}`, () => HttpResponse.json(withActions(ticketA))),
+    http.get(`http://localhost/api/tickets/${ticketA.id}/timeline`, () => HttpResponse.json([])),
+    http.get(`http://localhost/api/tickets/${ticketA.id}/similar`, () => (
+      denied ? new HttpResponse(null, { status: 403 }) : HttpResponse.json([{ ...ticketB, priority: 'P2' }])
+    )),
+  );
+  const queryClient = renderAt(ticketA.id);
+  expect(await screen.findByText(ticketB.title)).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: ticketB.ticketNumber })).toHaveAttribute('href', `/agent-workspace/tickets/${ticketB.id}`);
+
+  denied = true;
+  await queryClient.invalidateQueries();
+  await waitFor(() => expect(screen.queryByText(ticketB.title)).not.toBeInTheDocument());
+});
+
+it('lets staff manually triage impact and urgency from the ticket info card', async () => {
+  const sent: unknown[] = [];
+  let priority = ticketA.priority;
+  server.use(
+    http.get(`http://localhost/api/tickets/${ticketA.id}`, () => HttpResponse.json(withActions({ ...ticketA, priority }))),
+    http.get(`http://localhost/api/tickets/${ticketA.id}/timeline`, () => HttpResponse.json([])),
+    http.post(`http://localhost/api/tickets/${ticketA.id}/triage`, async ({ request }) => {
+      sent.push(await request.json());
+      priority = 'P1';
+      return HttpResponse.json(withActions({ ...ticketA, impact: 'High', urgency: 'High', priority: 'P1' }));
+    }),
+  );
+  renderAt(ticketA.id);
+  await userEvent.click(await screen.findByRole('button', { name: 'Phân loại thủ công' }));
+  const dialog = await screen.findByRole('dialog');
+  await userEvent.click(within(dialog).getByRole('combobox', { name: 'Mức ảnh hưởng' }));
+  await userEvent.click(screen.getAllByText('Cao')[0]!);
+  await userEvent.click(within(dialog).getByRole('combobox', { name: 'Mức khẩn cấp' }));
+  const highOptions = screen.getAllByText('Cao');
+  await userEvent.click(highOptions[highOptions.length - 1]!);
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Lưu phân loại' }));
+  await waitFor(() => expect(sent).toEqual([{ impact: 2, urgency: 2, expectedRevision: ticketA.revision }]));
+  await waitFor(() => expect(sidebarField('Ưu tiên')).toHaveTextContent('P1 · Khẩn cấp'));
 });

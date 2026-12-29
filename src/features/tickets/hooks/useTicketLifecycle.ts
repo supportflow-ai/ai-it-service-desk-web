@@ -1,14 +1,28 @@
 import { describeCommandError } from '../lib/ticketCommandError';
 import { ticketCoreApi } from '../api/ticketCoreApi';
 import { useTicketStateWritePending, useTicketWrite } from './useTicketWrite';
-import type { PendingTicketStatus } from '../model/ticket.types';
+import type { PendingTicketStatus, TriageTicketPayload } from '../model/ticket.types';
 
 export function useClaimTicket(ticketId: string) {
   return useTicketWrite({ ticketId, action: 'claim', write: (expectedRevision: number) => ticketCoreApi.claimTicket(ticketId, expectedRevision), change: 'state' });
 }
 
+export interface ResolveTicketVariables {
+  expectedRevision: number;
+  resolutionNote?: string;
+}
+
 export function useResolveTicket(ticketId: string) {
-  return useTicketWrite({ ticketId, action: 'resolve', write: (expectedRevision: number) => ticketCoreApi.resolveTicket(ticketId, expectedRevision), change: 'state' });
+  return useTicketWrite({
+    ticketId,
+    action: 'resolve',
+    write: (variables: number | ResolveTicketVariables) => (
+      typeof variables === 'number'
+        ? ticketCoreApi.resolveTicket(ticketId, variables)
+        : ticketCoreApi.resolveTicket(ticketId, variables.expectedRevision, variables.resolutionNote)
+    ),
+    change: 'state',
+  });
 }
 
 export function useCloseTicket(ticketId: string) {
@@ -43,6 +57,15 @@ export function useResumeTicket(ticketId: string) {
   return useTicketWrite({ ticketId, action: 'resume', write: (expectedRevision: number) => ticketCoreApi.resumeTicket(ticketId, expectedRevision), change: 'state' });
 }
 
+export function useTriageTicket(ticketId: string) {
+  return useTicketWrite({
+    ticketId,
+    action: 'triage',
+    write: (payload: TriageTicketPayload) => ticketCoreApi.triageTicket(ticketId, payload),
+    change: 'state',
+  });
+}
+
 export function useTicketLifecycle(ticketId: string, revision: number) {
   const actions = {
     claim: useClaimTicket(ticketId),
@@ -68,9 +91,13 @@ export function useTicketLifecycle(ticketId: string, revision: number) {
     isPending: useTicketStateWritePending(ticketId),
     failure: failed ? describeCommandError(failed, actions[failed].error) : null,
     reset,
-    run(command: Exclude<Action, 'pend'>, onSettled?: () => void) {
+    run(command: Exclude<Action, 'pend' | 'resolve'>, onSettled?: () => void) {
       reset(command);
       actions[command].mutate(revision, onSettled ? { onSettled } : undefined);
+    },
+    resolve(resolutionNote?: string, onSettled?: () => void) {
+      reset('resolve');
+      actions.resolve.mutate({ expectedRevision: revision, resolutionNote }, onSettled ? { onSettled } : undefined);
     },
     pend(status: PendingTicketStatus, onSettled: () => void) {
       reset('pend');

@@ -18,6 +18,7 @@ import { TicketAssignmentPanel } from '../components/assignment/TicketAssignment
 import { TicketTimeline } from '../components/workspace/TicketTimeline';
 import { TicketCommentComposer } from '../components/workspace/TicketCommentComposer';
 import { TicketCommandPanel } from '../components/workspace/TicketCommandPanel';
+import { TicketSimilarPanel } from '../components/workspace/TicketSimilarPanel';
 import { TicketAttachmentSection } from '../components/attachments/TicketAttachmentSection';
 
 interface TicketWorkspacePageProps {
@@ -94,9 +95,10 @@ export function TicketWorkspacePage({ aiPanel }: TicketWorkspacePageProps = {}) 
                 {aiPanel({ ticket: ticket.data, reload })}
               </div>
             )}
-            <TicketWorkspaceSidebar ticket={ticket.data} />
+            <TicketWorkspaceSidebar ticket={ticket.data} onReload={reload} />
             <TicketSlaSection sla={ticket.data.sla} />
             <TicketAssignmentPanel ticket={ticket.data} onReload={reload} />
+            <TicketSimilarPanel ticketId={ticket.data.id} />
           </Space>
         </aside>
       </div>

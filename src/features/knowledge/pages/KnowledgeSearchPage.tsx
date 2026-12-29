@@ -2,7 +2,7 @@ import { Button, Card, Empty, Input, Pagination, Skeleton, Space, Spin, Tag, Typ
 import { useNavigate } from 'react-router-dom';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { visibleData } from '@/shared/api/httpError';
-import { usePublishedArticles } from '../hooks/usePublishedArticles';
+import { useKnowledgeTags, usePublishedArticles } from '../hooks/usePublishedArticles';
 import { usePublishedSearch } from '../hooks/usePublishedSearch';
 import type { KnowledgeResultsState } from '../lib/knowledgePaths';
 import { ARTICLE_PAGE_SIZES, articleListEmptyKind, defaultArticleListFilters } from '../model/articleList';
@@ -25,6 +25,8 @@ export function KnowledgeSearchPage({ helpPath }: KnowledgeSearchPageProps) {
   const navigate = useNavigate();
   const { filters, setFilters, search } = usePublishedSearch();
   const articles = usePublishedArticles(filters);
+  const tagsQuery = useKnowledgeTags();
+  const availableTags = (visibleData(tagsQuery.data, tagsQuery.error) ?? []).slice(0, 12);
   // 403/404 hides a cached page; network and 5xx keep it on screen.
   const result = visibleData(articles.data, articles.error);
   const resultsState: KnowledgeResultsState = { resultsSearch: search };
@@ -91,6 +93,24 @@ export function KnowledgeSearchPage({ helpPath }: KnowledgeSearchPageProps) {
           </>
         )}
       </div>
+
+      {availableTags.length > 0 && (
+        <Space wrap size={[6, 6]} style={{ marginBottom: 16 }} aria-label="Tag phổ biến">
+          {availableTags.map((tag) => {
+            const active = filters.tag === tag.name;
+            return (
+              <Button
+                key={tag.name}
+                size="small"
+                type={active ? 'primary' : 'default'}
+                onClick={() => setFilters({ ...filters, tag: active ? '' : tag.name, page: 1 })}
+              >
+                {tag.name} ({tag.articleCount})
+              </Button>
+            );
+          })}
+        </Space>
+      )}
 
       {articles.error && <div><ErrorState error={articles.error} onRetry={reload} /></div>}
 

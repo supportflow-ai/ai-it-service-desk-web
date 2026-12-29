@@ -1,7 +1,7 @@
 import { AppError } from '@/shared/api/httpError';
 import { isRecord } from '@/shared/lib/guards';
 import { ArticleStatus, ArticleVisibility } from '../model/knowledge.types';
-import type { ArticleDto, ArticleVersionDto, ArticleVoteSummaryDto, PagedArticleResult } from '../model/knowledge.types';
+import type { ArticleDto, ArticleVersionDto, ArticleVoteSummaryDto, PagedArticleResult, TagSummaryDto } from '../model/knowledge.types';
 
 function isCount(value: unknown, min: number): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= min;
@@ -76,6 +76,19 @@ function isArticleVersion(value: unknown): value is ArticleVersionDto {
 export function readArticleVersions(value: unknown): ArticleVersionDto[] {
   if (!Array.isArray(value) || !value.every(isArticleVersion)) {
     throw new AppError('Phản hồi lịch sử phiên bản bài viết không hợp lệ.', 'invalid-response');
+  }
+  return value;
+}
+
+function isTagSummary(value: unknown): value is TagSummaryDto {
+  return isRecord(value)
+    && typeof value.name === 'string'
+    && isCount(value.articleCount, 0);
+}
+
+export function readKnowledgeTags(value: unknown): TagSummaryDto[] {
+  if (!Array.isArray(value) || !value.every(isTagSummary)) {
+    throw new AppError('Phản hồi danh sách tag không hợp lệ.', 'invalid-response');
   }
   return value;
 }

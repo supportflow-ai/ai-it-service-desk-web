@@ -1,6 +1,13 @@
 import { apiClient } from '@/shared/api/apiClient';
-import type { AgentQueueFilters, CreateTicketPayload, PendingTicketStatus, TicketStatus, TransferTicketTeamPayload, UpdateTicketPayload } from '../model/ticket.types';
-import { readTicket, readTicketPage } from './ticketCoreContract';
+import { TriageLevel } from '../model/ticket.types';
+import type { AgentQueueFilters, CreateTicketPayload, PendingTicketStatus, TicketStatus, TransferTicketTeamPayload, TriageTicketPayload, UpdateTicketPayload } from '../model/ticket.types';
+import { readSlaPolicies, readTicket, readTicketList, readTicketPage } from './ticketCoreContract';
+
+const triageLevelCode: Record<TriageLevel, number> = {
+  [TriageLevel.Low]: 0,
+  [TriageLevel.Medium]: 1,
+  [TriageLevel.High]: 2,
+};
 
 function myTicketParams(page: number, pageSize: number, filters?: { query?: string; status?: TicketStatus | null }) {
   const trimmedQuery = filters?.query?.trim() ?? '';
@@ -44,6 +51,14 @@ export const ticketCoreApi = {
     const response = await apiClient.get<unknown>(`/tickets/${encodeURIComponent(id)}`, { signal });
     return readTicket(response.data);
   },
+  async getSimilarTickets(id: string, limit = 5, signal?: AbortSignal) {
+    const response = await apiClient.get<unknown>(`/tickets/${encodeURIComponent(id)}/similar`, { params: { limit }, signal });
+    return readTicketList(response.data);
+  },
+  async getSlaPolicies(signal?: AbortSignal) {
+    const response = await apiClient.get<unknown>('/sla-policies', { signal });
+    return readSlaPolicies(response.data);
+  },
   /** The same key with the same content returns the ticket already created instead of a duplicate. */
   async createTicket(payload: CreateTicketPayload, idempotencyKey: string) {
     const response = await apiClient.post<unknown>('/tickets', payload, { headers: { 'Idempotency-Key': idempotencyKey } });
@@ -72,8 +87,14 @@ export const ticketCoreApi = {
     const response = await apiClient.post<unknown>(`/tickets/${encodeURIComponent(ticketId)}/claim`, undefined, { params: { expectedRevision } });
     return readTicket(response.data);
   },
-  async resolveTicket(ticketId: string, expectedRevision: number) {
-    const response = await apiClient.post<unknown>(`/tickets/${encodeURIComponent(ticketId)}/resolve`, undefined, { params: { expectedRevision } });
+  async resolveTicket(ticketId: string, expectedRevision: number, resolutionNote?: string) {
+    const trimmedNote = resolutionNote?.trim();
+    const body = trimmedNote ? { resolutionNote: trimmedNote } : undefined;
+    const response = await apiClient.post<unknown>(
+      `/tickets/${encodeURIComponent(ticketId)}/resolve`,
+      body,
+      { params: { expectedRevision } },
+    );
     return readTicket(response.data);
   },
   /** InProgress to PendingUser or PendingExternal; the status and revision go in the body. */
@@ -96,6 +117,15 @@ export const ticketCoreApi = {
   },
   async cancelTicket(ticketId: string, expectedRevision: number) {
     const response = await apiClient.post<unknown>(`/tickets/${encodeURIComponent(ticketId)}/cancel`, undefined, { params: { expectedRevision } });
+    return readTicket(response.data);
+  },
+  /** Manual triage by Agent/Admin: sets Impact and Urgency and recomputes Priority/SLA. */
+  async triageTicket(ticketId: string, payload: TriageTicketPayload) {
+    const response = await apiClient.post<unknown>(`/tickets/${encodeURIComponent(ticketId)}/triage`, {
+      impact: triageLevelCode[payload.impact],
+      urgency: triageLevelCode[payload.urgency],
+      expectedRevision: payload.expectedRevision,
+    });
     return readTicket(response.data);
   },
 };
