@@ -1,9 +1,10 @@
 import { AppError } from '@/shared/api/httpError';
 import { isRecord } from '@/shared/lib/guards';
-import { TicketCategory, TicketPriority, TicketStatus } from '../model/ticket.types';
+import { TicketCategory, TicketPriority, TicketStatus, TriageLevel } from '../model/ticket.types';
 import type {
   PagedTicketResult,
   SlaClockDto,
+  SlaPolicyDto,
   SlaSummaryDto,
   TicketAllowedActions,
   TicketDto,
@@ -48,6 +49,10 @@ function isTicket(value: unknown): value is TicketDto {
     && typeof value.revision === 'number' && Number.isInteger(value.revision) && value.revision >= 0
     && (value.priority === undefined || value.priority === null
       || Object.values(TicketPriority).some((priority) => priority === value.priority))
+    && (value.impact === undefined || value.impact === null
+      || Object.values(TriageLevel).some((level) => level === value.impact))
+    && (value.urgency === undefined || value.urgency === null
+      || Object.values(TriageLevel).some((level) => level === value.urgency))
     && (value.sla === undefined || value.sla === null || isSla(value.sla))
     && (value.allowedActions === undefined || value.allowedActions === null || isAllowedActions(value.allowedActions));
 }
@@ -110,4 +115,25 @@ export function readTicketPage(value: unknown): PagedTicketResult {
     throw new AppError('Phản hồi danh sách ticket không hợp lệ.', 'invalid-response');
   }
   return { items: value.items.map(normalizeTicket), page: value.page, pageSize: value.pageSize, totalCount: value.totalCount };
+}
+
+export function readTicketList(value: unknown): TicketDto[] {
+  if (!Array.isArray(value) || !value.every(isTicket)) {
+    throw new AppError('Phản hồi danh sách ticket tương tự không hợp lệ.', 'invalid-response');
+  }
+  return value.map(normalizeTicket);
+}
+
+function isSlaPolicy(value: unknown): value is SlaPolicyDto {
+  return isRecord(value)
+    && Object.values(TicketPriority).some((priority) => priority === value.priority)
+    && typeof value.firstResponseMinutes === 'number' && Number.isInteger(value.firstResponseMinutes) && value.firstResponseMinutes > 0
+    && typeof value.resolutionMinutes === 'number' && Number.isInteger(value.resolutionMinutes) && value.resolutionMinutes > 0;
+}
+
+export function readSlaPolicies(value: unknown): SlaPolicyDto[] {
+  if (!Array.isArray(value) || !value.every(isSlaPolicy)) {
+    throw new AppError('Phản hồi chính sách SLA không hợp lệ.', 'invalid-response');
+  }
+  return value;
 }

@@ -142,6 +142,7 @@ it('sends the revision the user acted on with every status and assignment comman
   await ticketCoreApi.unassignTicket(ticketA.id, 12);
   await ticketCoreApi.claimTicket(ticketA.id, 13);
   await ticketCoreApi.resolveTicket(ticketA.id, 14);
+  await ticketCoreApi.resolveTicket(ticketA.id, 14, '  Đã cấp lại chứng chỉ VPN  ');
   await ticketCoreApi.closeTicket(ticketA.id, 15);
   await ticketCoreApi.reopenTicket(ticketA.id, 16);
   await ticketCoreApi.cancelTicket(ticketA.id, 17);
@@ -150,6 +151,7 @@ it('sends the revision the user acted on with every status and assignment comman
     'unassign?expectedRevision=12 ',
     'claim?expectedRevision=13 ',
     'resolve?expectedRevision=14 ',
+    'resolve?expectedRevision=14 {"resolutionNote":"Đã cấp lại chứng chỉ VPN"}',
     'close?expectedRevision=15 ',
     'reopen?expectedRevision=16 ',
     'cancel?expectedRevision=17 ',
@@ -230,5 +232,30 @@ it('pauses a ticket with the status and revision in the body, and resumes it wit
     'pending? {"status":3,"expectedRevision":21}',
     'pending? {"status":9,"expectedRevision":22}',
     'resume?expectedRevision=23 ',
+  ]);
+});
+
+it('reads similar tickets, sends manual triage codes, and reads SLA policies', async () => {
+  const triageBodies: unknown[] = [];
+  server.use(
+    http.get(`http://localhost/api/tickets/${ticketA.id}/similar`, ({ request }) => {
+      expect(new URL(request.url).searchParams.get('limit')).toBe('5');
+      return HttpResponse.json([ticketB]);
+    }),
+    http.post(`http://localhost/api/tickets/${ticketA.id}/triage`, async ({ request }) => {
+      triageBodies.push(await request.json());
+      return HttpResponse.json({ ...ticketA, impact: 'High', urgency: 'Medium', priority: 'P2' });
+    }),
+    http.get('http://localhost/api/sla-policies', () => HttpResponse.json([
+      { priority: 'P1', firstResponseMinutes: 60, resolutionMinutes: 240 },
+    ])),
+  );
+
+  expect(await ticketCoreApi.getSimilarTickets(ticketA.id, 5)).toEqual([ticketB]);
+  const triaged = await ticketCoreApi.triageTicket(ticketA.id, { impact: 'High', urgency: 'Medium', expectedRevision: 3 });
+  expect(triaged.priority).toBe('P2');
+  expect(triageBodies).toEqual([{ impact: 2, urgency: 1, expectedRevision: 3 }]);
+  expect(await ticketCoreApi.getSlaPolicies()).toEqual([
+    { priority: 'P1', firstResponseMinutes: 60, resolutionMinutes: 240 },
   ]);
 });
