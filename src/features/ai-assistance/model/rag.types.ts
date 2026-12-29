@@ -64,3 +64,29 @@ export interface RagSourceAdapter {
   /** A passage as one tidy line of plain text, cut to `maxLength`. */
   excerpt: (markdown: string, maxLength: number) => string;
 }
+
+export type RagClientErrorKind =
+  | 'unauthorized'
+  | 'forbidden'
+  | 'not-found'
+  | 'invalid-ticket-id'
+  | 'invalid-response'
+  | 'timeout'
+  | 'network'
+  | 'unavailable';
+
+/** Explicit client-layer state for GET /api/tickets/{id}/rag-suggestions (P6A → P6B contract). */
+export type RagClientState =
+  | { kind: 'disabled' }
+  | { kind: 'loading' }
+  | { kind: 'no-evidence'; reason: 'abstained' | 'uncited'; generatedAt: string | null }
+  | { kind: 'answer'; view: RagSuggestionView; answer: string; citations: RagCitation[] }
+  | { kind: 'unauthorized'; canRetry: false; message: string }
+  | { kind: 'forbidden'; canRetry: false; message: string }
+  | { kind: 'not-found'; canRetry: false; message: string }
+  | {
+    kind: 'error';
+    errorKind: Exclude<RagClientErrorKind, 'unauthorized' | 'forbidden' | 'not-found'>;
+    canRetry: boolean;
+    message: string;
+  };

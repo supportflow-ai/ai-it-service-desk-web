@@ -25,11 +25,12 @@ const composerMessages = {
 function tabStyle(active: boolean) {
   return {
     borderRadius: 0,
-    borderBottom: active ? '2px solid var(--pr)' : '2px solid transparent',
-    color: active ? 'var(--pr)' : 'var(--tx2)',
+    borderBottom: active ? '2px solid var(--action-primary)' : '2px solid transparent',
+    color: active ? 'var(--action-primary)' : 'var(--text-muted)',
     fontWeight: 600,
     padding: '6px 14px',
     height: 'auto',
+    flexShrink: 0,
   };
 }
 
@@ -79,7 +80,16 @@ export function TicketCommentComposer({ ticketId, status, view }: TicketCommentC
 
   if (!allowPublic && !allowInternal) {
     return (
-      <Card title="Soạn phản hồi" style={{ borderRadius: 8, borderColor: 'var(--bd)', background: 'var(--sf)' }}>
+      <Card
+        variant="outlined"
+        title="Soạn phản hồi"
+        style={{
+          borderRadius: 'var(--radius-lg)',
+          borderColor: 'var(--border-default)',
+          background: 'var(--surface-raised)',
+          boxShadow: 'var(--shadow-raised)',
+        }}
+      >
         <Typography.Text type="secondary">Yêu cầu đã kết thúc nên không thể gửi thêm phản hồi.</Typography.Text>
       </Card>
     );
@@ -87,8 +97,14 @@ export function TicketCommentComposer({ ticketId, status, view }: TicketCommentC
 
   return (
     <Card
+      variant="outlined"
       title="Soạn phản hồi"
-      style={{ borderRadius: 8, borderColor: 'var(--bd)', background: 'var(--sf)' }}
+      style={{
+        borderRadius: 'var(--radius-lg)',
+        borderColor: 'var(--border-default)',
+        background: 'var(--surface-raised)',
+        boxShadow: 'var(--shadow-raised)',
+      }}
     >
       {failure && (
         <Alert
@@ -100,12 +116,13 @@ export function TicketCommentComposer({ ticketId, status, view }: TicketCommentC
       )}
 
       {allowInternal && (
-        <div role="group" aria-label="Loại phản hồi" style={{ display: 'flex', borderBottom: '1px solid var(--bd)', marginBottom: 10 }}>
+        <div role="group" aria-label="Loại phản hồi" style={{ display: 'flex', flexWrap: 'wrap', gap: 4, borderBottom: '1px solid var(--border-default)', marginBottom: 10 }}>
           <Button
             type="text"
             aria-pressed={activeTab === 'public'}
             disabled={!allowPublic}
             onClick={() => switchTab('public')}
+            className="tk-queue-tab"
             style={tabStyle(activeTab === 'public')}
           >
             Phản hồi công khai
@@ -114,6 +131,7 @@ export function TicketCommentComposer({ ticketId, status, view }: TicketCommentC
             type="text"
             aria-pressed={activeTab === 'internal'}
             onClick={() => switchTab('internal')}
+            className="tk-queue-tab"
             style={tabStyle(activeTab === 'internal')}
           >
             Ghi chú nội bộ
@@ -146,7 +164,6 @@ export function TicketCommentComposer({ ticketId, status, view }: TicketCommentC
               ? 'Phản hồi này đội hỗ trợ IT sẽ nhìn thấy'
               : 'Phản hồi này người yêu cầu sẽ nhìn thấy'
         }
-        style={{ borderRadius: 6 }}
       />
       {validationMessage && (
         <Typography.Text type="danger" style={{ display: 'block', fontSize: 12, marginTop: 4 }}>
@@ -162,7 +179,7 @@ export function TicketCommentComposer({ ticketId, status, view }: TicketCommentC
               loading={isPending}
               disabled={!canSendComment(content)}
               onClick={handleSubmit}
-              style={{ borderRadius: 6, background: 'var(--wn)', borderColor: 'var(--wn)' }}
+              className="tk-btn-internal"
             >
               Lưu ghi chú nội bộ
             </Button>
@@ -172,7 +189,6 @@ export function TicketCommentComposer({ ticketId, status, view }: TicketCommentC
               loading={isPending}
               disabled={!canSendComment(content)}
               onClick={handleSubmit}
-              style={{ borderRadius: 6 }}
             >
               Gửi bình luận
             </Button>

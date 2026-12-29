@@ -1,0 +1,334 @@
+/* ==========================================================================
+ * Users & Departments Administration — Soft UI Evolution (Futami S1)
+ * Scoped under .ua-page and .ua-modal. Zero raw hex literals.
+ * ========================================================================== */
+.ua-page {
+  --ua-r-surface: 20px;
+  --ua-r-organic: 22px 14px 20px 12px;
+  --ua-r-panel: 16px;
+  --ua-r-inset: 12px;
+  --ua-r-control: 10px;
+  --ua-r-soft-tag: 8px;
+
+  --ua-surface-sheet: var(--surface-raised);
+  --ua-surface-hero: linear-gradient(
+    158deg,
+    color-mix(in srgb, var(--surface-subtle) 72%, var(--surface-raised)) 0%,
+    var(--surface-raised) 58%
+  );
+  --ua-surface-nest: color-mix(in srgb, var(--surface-subtle) 82%, var(--surface-page));
+  --ua-border-hairline: color-mix(in srgb, var(--border-default) 64%, transparent);
+  --ua-border-soft: color-mix(in srgb, var(--border-default) 44%, transparent);
+
+  --ua-shadow-float:
+    0 1px 2px color-mix(in srgb, var(--palette-ink) 4%, transparent),
+    0 10px 28px -12px color-mix(in srgb, var(--palette-ink) 9%, transparent);
+  --ua-shadow-soft:
+    0 1px 2px color-mix(in srgb, var(--palette-ink) 3%, transparent),
+    0 6px 18px -10px color-mix(in srgb, var(--palette-ink) 6%, transparent);
+  --ua-shadow-btn: 0 2px 6px -2px color-mix(in srgb, var(--palette-ink) 12%, transparent);
+
+  max-width: 1160px;
+  margin: 0 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.ua-page--narrow {
+  max-width: 1040px;
+}
+
+:root[data-theme="dark"] .ua-page {
+  --ua-surface-hero: linear-gradient(
+    158deg,
+    color-mix(in srgb, var(--surface-elevated) 92%, var(--surface-subtle)) 0%,
+    var(--surface-raised) 62%
+  );
+  --ua-surface-nest: color-mix(in srgb, var(--surface-subtle) 88%, var(--surface-raised));
+  --ua-border-hairline: color-mix(in srgb, var(--border-default) 82%, transparent);
+  --ua-border-soft: color-mix(in srgb, var(--border-default) 56%, transparent);
+
+  --ua-shadow-float:
+    inset 0 1px 0 color-mix(in srgb, var(--text-primary) 5%, transparent),
+    0 12px 30px -14px rgb(0 0 0 / 52%);
+  --ua-shadow-soft:
+    inset 0 1px 0 color-mix(in srgb, var(--text-primary) 4%, transparent),
+    0 6px 18px -10px rgb(0 0 0 / 40%);
+  --ua-shadow-btn: 0 2px 8px -2px rgb(0 0 0 / 38%);
+}
+
+/* Softened controls */
+.ua-page .ant-btn,
+.ua-modal .ant-btn {
+  border-radius: var(--ua-r-control);
+  transition:
+    background-color var(--motion-base) var(--ease-fluid),
+    border-color var(--motion-base) var(--ease-fluid),
+    color var(--motion-base) var(--ease-fluid),
+    box-shadow var(--motion-base) var(--ease-fluid);
+}
+
+.ua-page .ant-btn-default:not(.ant-btn-primary):not(.ant-btn-variant-solid):not(.ant-btn-dangerous):not(:disabled),
+.ua-modal .ant-btn-default:not(.ant-btn-primary):not(.ant-btn-variant-solid):not(.ant-btn-dangerous):not(:disabled) {
+  border-color: var(--ua-border-hairline);
+  background: var(--ua-surface-sheet);
+}
+
+.ua-page .ant-btn-default:not(.ant-btn-primary):not(.ant-btn-variant-solid):not(.ant-btn-dangerous):not(:disabled):hover,
+.ua-modal .ant-btn-default:not(.ant-btn-primary):not(.ant-btn-variant-solid):not(.ant-btn-dangerous):not(:disabled):hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+.ua-page .ant-btn-primary:not(:disabled),
+.ua-modal .ant-btn-primary:not(:disabled) {
+  box-shadow: var(--ua-shadow-btn);
+}
+
+.ua-page .ant-input,
+.ua-page .ant-input-affix-wrapper,
+.ua-page .ant-input-search .ant-input-group-addon .ant-btn,
+.ua-modal .ant-input,
+.ua-modal .ant-input-affix-wrapper {
+  border-radius: var(--ua-r-control);
+}
+
+.ua-page .ant-input-search .ant-input-affix-wrapper {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.ua-page .ant-input-search .ant-input-group-addon .ant-btn {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.ua-page :where(a[href], button, input, select, textarea, [tabindex]):focus-visible,
+.ua-page :is(button, a).ant-btn:not(:disabled):focus-visible,
+.ua-modal :where(a[href], button, input, select, textarea, [tabindex]):focus-visible,
+.ua-modal :is(button, a).ant-btn:not(:disabled):focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+/* Organic editorial hero header */
+.ua-hero {
+  border-radius: var(--ua-r-organic);
+  border: var(--border-width) solid var(--ua-border-hairline);
+  background: var(--ua-surface-hero);
+  box-shadow: var(--ua-shadow-float);
+  padding: var(--space-5) var(--space-6);
+}
+
+.ua-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.ua-hero-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ua-hero-title-wrap::before {
+  content: "";
+  display: inline-block;
+  width: 20px;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--action-primary);
+  flex-shrink: 0;
+}
+
+.ua-hero-title.ant-typography {
+  margin: 0;
+  font-weight: 700;
+  font-size: clamp(1.25rem, 1.8vw, 1.55rem);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.ua-hero-desc.ant-typography {
+  margin: var(--space-2) 0 0;
+  max-width: 68ch;
+  font-size: var(--font-size-base);
+}
+
+/* Primary floating data sheet */
+.ua-sheet.ant-card {
+  border-radius: var(--ua-r-surface);
+  border: var(--border-width) solid var(--ua-border-hairline);
+  background: var(--ua-surface-sheet);
+  box-shadow: var(--ua-shadow-float);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.ua-sheet .ant-card-head {
+  padding: 4px var(--space-6);
+  border-bottom: var(--border-width) solid var(--ua-border-soft);
+  background: transparent;
+}
+
+.ua-sheet .ant-card-body {
+  padding: var(--space-5) var(--space-6);
+}
+
+/* Borderless recessed toolbar strip */
+.ua-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--ua-r-inset);
+  background: var(--ua-surface-nest);
+  border: var(--border-width) solid transparent;
+  min-width: 0;
+}
+
+:root[data-theme="dark"] .ua-page .ua-toolbar {
+  border-color: var(--ua-border-soft);
+}
+
+.ua-toolbar-search {
+  flex: 1 1 220px;
+  width: 100%;
+  max-width: 300px;
+  min-width: 0;
+}
+
+.ua-toolbar-dept {
+  flex: 1 1 180px;
+  width: 100%;
+  max-width: 240px;
+  min-width: 0;
+}
+
+.ua-toolbar-roles.ant-radio-group {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 6px;
+  max-width: 100%;
+}
+
+.ua-toolbar-roles .ant-radio-button-wrapper:first-child {
+  border-start-start-radius: var(--ua-r-control);
+  border-end-start-radius: var(--ua-r-control);
+}
+
+.ua-toolbar-roles .ant-radio-button-wrapper:last-child {
+  border-start-end-radius: var(--ua-r-control);
+  border-end-end-radius: var(--ua-r-control);
+}
+
+/* Soft table inside sheet */
+.ua-sheet .status-tag {
+  border-radius: var(--ua-r-soft-tag);
+  padding: 2px 8px;
+}
+
+.ua-code-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--ua-r-soft-tag);
+  background: var(--ua-surface-nest);
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+}
+
+.ua-sheet .ant-table {
+  background: transparent;
+}
+
+.ua-sheet .ant-table-thead > tr > th {
+  background: var(--ua-surface-nest);
+  border-bottom: var(--border-width) solid var(--ua-border-soft);
+  color: var(--text-muted);
+  font-weight: var(--weight-semibold);
+  font-size: var(--font-size-sm);
+}
+
+.ua-sheet .ant-table-thead > tr > th:first-child {
+  border-start-start-radius: var(--ua-r-inset);
+}
+
+.ua-sheet .ant-table-thead > tr > th:last-child {
+  border-start-end-radius: var(--ua-r-inset);
+}
+
+.ua-sheet .ant-table-tbody > tr > td {
+  border-bottom: var(--border-width) solid var(--ua-border-soft);
+  font-variant-numeric: tabular-nums;
+  transition: background-color var(--motion-fast) var(--ease-fluid);
+}
+
+.ua-sheet .ant-table-tbody > tr:hover > td {
+  background: var(--surface-hover);
+}
+
+.ua-sheet .ant-table-tbody > tr:last-child > td {
+  border-bottom: 0;
+}
+
+/* Scoped portal modal styling */
+.ua-modal .ant-modal-content {
+  border-radius: 16px;
+  border: var(--border-width) solid color-mix(in srgb, var(--border-default) 70%, transparent);
+  box-shadow: var(--shadow-overlay);
+}
+
+.ua-sheet .ant-table-thead > tr > th::before {
+  background-color: var(--ua-border-soft) !important;
+}
+
+.ua-sheet .ant-table-wrapper .ant-table-placeholder,
+.ua-sheet .ant-table-wrapper .ant-table-placeholder .ant-table-cell,
+.ua-sheet .ant-table-wrapper .ant-table-placeholder .ant-empty-description,
+.ua-page .ant-empty-description {
+  color: var(--text-subtle);
+}
+
+@media (max-width: 575.98px) {
+  .ua-page {
+    --ua-r-surface: 16px;
+    --ua-r-organic: 18px 12px 16px 10px;
+    --ua-r-panel: 14px;
+    --ua-r-inset: 11px;
+    gap: var(--space-4);
+  }
+
+  .ua-hero {
+    padding: var(--space-4);
+  }
+
+  .ua-sheet .ant-card-head {
+    padding-inline: var(--space-4);
+  }
+
+  .ua-sheet .ant-card-body {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .ua-toolbar {
+    padding: var(--space-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ua-page .ant-btn,
+  .ua-page .ant-table-tbody > tr > td,
+  .ua-modal .ant-btn {
+    transition: none !important;
+    transform: none !important;
+  }
+}

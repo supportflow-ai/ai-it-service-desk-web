@@ -49,7 +49,7 @@ export function TicketAttachmentView({
     <Card
       title={
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <PaperClipOutlined style={{ color: 'var(--pr)' }} />
+          <PaperClipOutlined style={{ color: 'var(--action-primary)' }} />
           <span>Tệp đính kèm ({items.length})</span>
         </div>
       }
@@ -70,7 +70,6 @@ export function TicketAttachmentView({
             loading={upload.isUploading}
             disabled={upload.isConfirming}
             onClick={() => fileInputRef.current?.click()}
-            style={{ borderRadius: 6 }}
           >
             Đính kèm tệp
           </Button>
@@ -78,7 +77,13 @@ export function TicketAttachmentView({
       ) : (
         <Typography.Text type="secondary" style={{ fontSize: 12 }}>Ticket đã kết thúc: không đính kèm thêm được</Typography.Text>
       )}
-      style={{ borderRadius: 8, borderColor: 'var(--bd)', background: 'var(--sf)' }}
+      variant="outlined"
+      style={{
+        borderRadius: 'var(--radius-lg)',
+        borderColor: 'var(--border-default)',
+        background: 'var(--surface-raised)',
+        boxShadow: 'var(--shadow-raised)',
+      }}
     >
       {loadError && (
         <div style={{ marginBottom: 12 }}>
@@ -149,16 +154,18 @@ export function TicketAttachmentView({
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: 8,
                 padding: '8px 12px',
-                background: 'var(--sf2)',
-                borderRadius: 6,
-                border: '1px solid var(--bd)',
+                background: 'var(--surface-subtle)',
+                borderRadius: 'var(--radius-base)',
+                border: '1px solid var(--border-default)',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <PaperClipOutlined style={{ color: 'var(--pr)' }} />
-                <span style={{ fontWeight: 500, color: 'var(--tx)' }}>{att.fileName}</span>
-                <span style={{ color: 'var(--tx3)', fontSize: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: '1 1 180px' }}>
+                <PaperClipOutlined style={{ color: 'var(--action-primary)', flexShrink: 0 }} />
+                <span style={{ fontWeight: 500, color: 'var(--text-primary)', overflowWrap: 'anywhere', minWidth: 0 }}>{att.fileName}</span>
+                <span style={{ color: 'var(--text-subtle)', fontSize: 12, whiteSpace: 'nowrap' }}>
                   ({formatFileSize(att.fileSizeBytes)})
                 </span>
               </div>

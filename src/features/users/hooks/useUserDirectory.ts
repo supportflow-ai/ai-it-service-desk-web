@@ -3,11 +3,13 @@ import { userApi } from '../api/userApi';
 import { userKeys } from '../api/userQueries';
 import type { Role } from '@/features/auth';
 import { useAuth, isStaff, sessionStore } from '@/features/auth';
-import { AppError } from '@/shared/api/httpError';
+import { AppError, visibleData } from '@/shared/api/httpError';
 import type {
   AssignRolesPayload,
+  CreateAdminUserPayload,
   CreateDepartmentPayload,
   UpdateDepartmentPayload,
+  UpdateUserDepartmentPayload,
   UpdateUserStatusPayload,
 } from '../model/user.types';
 import { useMemo } from 'react';
@@ -31,13 +33,66 @@ export function useDepartments() {
   });
 }
 
-export function useAdminUsers(page: number, role?: Role, query?: string) {
+export function useAdminUsers(page: number, role?: Role, query?: string, departmentId?: string) {
   const { sessionVersion, status, user } = useAuth();
   const normalizedQuery = query?.trim() || '';
+  const normalizedDepartmentId = departmentId?.trim() || '';
   return useQuery({
-    queryKey: ['auth', 'users', sessionVersion, 'admin-page', page, role ?? 'all', normalizedQuery],
-    queryFn: ({ signal }) => userApi.getAdminUsers(page, role, signal, normalizedQuery || undefined),
+    queryKey: ['auth', 'users', sessionVersion, 'admin-page', page, role ?? 'all', normalizedQuery, normalizedDepartmentId],
+    queryFn: ({ signal }) => userApi.getAdminUsers(
+      page,
+      role,
+      signal,
+      normalizedQuery || undefined,
+      normalizedDepartmentId || undefined,
+    ),
     enabled: status === 'authenticated' && !!user?.roles.includes('Admin'),
+  });
+}
+
+export function useCreateAdminUser() {
+  const queryClient = useQueryClient();
+  const { sessionVersion } = useAuth();
+
+  return useMutation({
+    mutationFn: async (payload: CreateAdminUserPayload) => {
+      if (sessionStore.getSnapshot().version !== sessionVersion) {
+        throw new AppError('Đã hủy yêu cầu của phiên cũ.', 'canceled');
+      }
+      const result = await userApi.createAdminUser(payload);
+      if (sessionStore.getSnapshot().version !== sessionVersion) {
+        throw new AppError('Đã hủy yêu cầu của phiên cũ.', 'canceled');
+      }
+      return result;
+    },
+    retry: false,
+    onSuccess: async () => {
+      if (sessionStore.getSnapshot().version !== sessionVersion) return;
+      await queryClient.invalidateQueries({ queryKey: ['auth', 'users', sessionVersion] });
+    },
+  });
+}
+
+export function useUpdateUserDepartment() {
+  const queryClient = useQueryClient();
+  const { sessionVersion } = useAuth();
+
+  return useMutation({
+    mutationFn: async ({ userId, payload }: { userId: string; payload: UpdateUserDepartmentPayload }) => {
+      if (sessionStore.getSnapshot().version !== sessionVersion) {
+        throw new AppError('Đã hủy yêu cầu của phiên cũ.', 'canceled');
+      }
+      const result = await userApi.updateUserDepartment(userId, payload);
+      if (sessionStore.getSnapshot().version !== sessionVersion) {
+        throw new AppError('Đã hủy yêu cầu của phiên cũ.', 'canceled');
+      }
+      return result;
+    },
+    retry: false,
+    onSuccess: async () => {
+      if (sessionStore.getSnapshot().version !== sessionVersion) return;
+      await queryClient.invalidateQueries({ queryKey: ['auth', 'users', sessionVersion] });
+    },
   });
 }
 
@@ -170,9 +225,11 @@ export function useStaffDirectory() {
   const agents = useAgentDirectory();
   const admins = useUsers('Admin');
   const data = useMemo(() => {
-    if (!agents.data) return undefined;
+    const agentsData = visibleData(agents.data, agents.error);
+    if (!agentsData) return undefined;
+    const adminsData = visibleData(admins.data, admins.error);
     // Someone with both roles is listed twice but is one person.
-    return [...new Map([...agents.data, ...(admins.data ?? [])].map((entry) => [entry.userId, entry])).values()];
-  }, [agents.data, admins.data]);
+    return [...new Map([...agentsData, ...(adminsData ?? [])].map((entry) => [entry.userId, entry])).values()];
+  }, [agents.data, agents.error, admins.data, admins.error]);
   return { data, isPending: agents.isPending, error: agents.error };
 }

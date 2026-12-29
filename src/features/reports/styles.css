@@ -1,0 +1,380 @@
+/* ==========================================================================
+ * Reports & Analytics Dashboard — Soft UI Evolution (Futami S1)
+ * Scoped under .rp-page. Zero raw hex literals: derives from S1 tokens.
+ * ========================================================================== */
+.rp-page {
+  --rp-r-surface: 20px;
+  --rp-r-organic: 22px 14px 20px 12px;
+  --rp-r-organic-alt: 15px 22px 13px 20px;
+  --rp-r-panel: 16px;
+  --rp-r-inset: 12px;
+  --rp-r-control: 10px;
+  --rp-r-soft-tag: 8px;
+
+  --rp-surface-sheet: var(--surface-raised);
+  --rp-surface-hero: linear-gradient(
+    158deg,
+    color-mix(in srgb, var(--surface-subtle) 72%, var(--surface-raised)) 0%,
+    var(--surface-raised) 58%
+  );
+  --rp-surface-nest: color-mix(in srgb, var(--surface-subtle) 82%, var(--surface-page));
+  --rp-surface-ai-wash: linear-gradient(
+    168deg,
+    color-mix(in srgb, var(--accent-soft) 68%, var(--surface-raised)) 0%,
+    color-mix(in srgb, var(--note) 32%, var(--surface-raised)) 28%,
+    var(--surface-raised) 58%
+  );
+
+  --rp-border-hairline: color-mix(in srgb, var(--border-default) 64%, transparent);
+  --rp-border-soft: color-mix(in srgb, var(--border-default) 44%, transparent);
+  --rp-border-warm: color-mix(in srgb, var(--noteb) 54%, transparent);
+  --rp-border-danger-soft: color-mix(in srgb, var(--status-danger-text) 42%, transparent);
+
+  --rp-shadow-float:
+    0 1px 2px color-mix(in srgb, var(--palette-ink) 4%, transparent),
+    0 10px 28px -12px color-mix(in srgb, var(--palette-ink) 9%, transparent);
+  --rp-shadow-soft:
+    0 1px 2px color-mix(in srgb, var(--palette-ink) 3%, transparent),
+    0 6px 18px -10px color-mix(in srgb, var(--palette-ink) 6%, transparent);
+  --rp-shadow-btn: 0 2px 6px -2px color-mix(in srgb, var(--palette-ink) 12%, transparent);
+
+  max-width: 1320px;
+  margin: 0 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+:root[data-theme="dark"] .rp-page {
+  --rp-surface-hero: linear-gradient(
+    158deg,
+    color-mix(in srgb, var(--surface-elevated) 92%, var(--surface-subtle)) 0%,
+    var(--surface-raised) 62%
+  );
+  --rp-surface-nest: color-mix(in srgb, var(--surface-subtle) 88%, var(--surface-raised));
+  --rp-surface-ai-wash: linear-gradient(
+    168deg,
+    color-mix(in srgb, var(--accent-soft) 72%, var(--surface-raised)) 0%,
+    color-mix(in srgb, var(--note) 30%, var(--surface-raised)) 28%,
+    var(--surface-raised) 60%
+  );
+  --rp-border-hairline: color-mix(in srgb, var(--border-default) 82%, transparent);
+  --rp-border-soft: color-mix(in srgb, var(--border-default) 56%, transparent);
+  --rp-border-warm: color-mix(in srgb, var(--noteb) 62%, transparent);
+
+  --rp-shadow-float:
+    inset 0 1px 0 color-mix(in srgb, var(--text-primary) 5%, transparent),
+    0 12px 30px -14px rgb(0 0 0 / 52%);
+  --rp-shadow-soft:
+    inset 0 1px 0 color-mix(in srgb, var(--text-primary) 4%, transparent),
+    0 6px 18px -10px rgb(0 0 0 / 40%);
+  --rp-shadow-btn: 0 2px 8px -2px rgb(0 0 0 / 38%);
+}
+
+/* Softened controls */
+.rp-page .ant-btn {
+  border-radius: var(--rp-r-control);
+  transition:
+    background-color var(--motion-base) var(--ease-fluid),
+    border-color var(--motion-base) var(--ease-fluid),
+    color var(--motion-base) var(--ease-fluid),
+    box-shadow var(--motion-base) var(--ease-fluid);
+}
+
+.rp-page .ant-btn-default:not(.ant-btn-primary):not(.ant-btn-variant-solid):not(.ant-btn-dangerous):not(:disabled) {
+  border-color: var(--rp-border-hairline);
+  background: var(--rp-surface-sheet);
+}
+
+.rp-page .ant-btn-default:not(.ant-btn-primary):not(.ant-btn-variant-solid):not(.ant-btn-dangerous):not(:disabled):hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+.rp-page .ant-btn-primary:not(:disabled) {
+  box-shadow: var(--rp-shadow-btn);
+}
+
+.rp-page .ant-picker,
+.rp-page .ant-select-selector {
+  border-radius: var(--rp-r-control) !important;
+  border-color: var(--rp-border-hairline) !important;
+  background: var(--rp-surface-sheet) !important;
+}
+
+.rp-page :where(a[href], button, input, select, textarea, [tabindex]):focus-visible,
+.rp-page :is(button, a).ant-btn:not(:disabled):focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+/* Organic editorial hero header */
+.rp-hero {
+  border-radius: var(--rp-r-organic);
+  border: var(--border-width) solid var(--rp-border-hairline);
+  background: var(--rp-surface-hero);
+  box-shadow: var(--rp-shadow-float);
+  padding: var(--space-5) var(--space-6);
+}
+
+.rp-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.rp-hero-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.rp-hero-title-wrap::before {
+  content: "";
+  display: inline-block;
+  width: 20px;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--action-primary);
+  flex-shrink: 0;
+}
+
+.rp-hero-title.ant-typography {
+  margin: 0;
+  font-weight: 700;
+  font-size: clamp(1.25rem, 1.8vw, 1.55rem);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.rp-hero-desc.ant-typography {
+  margin: var(--space-2) 0 0;
+  max-width: 68ch;
+  font-size: var(--font-size-base);
+}
+
+/* Borderless recessed filter strip */
+.rp-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--rp-r-inset);
+  background: var(--rp-surface-nest);
+  border: var(--border-width) solid transparent;
+  min-width: 0;
+}
+
+:root[data-theme="dark"] .rp-page .rp-filter-bar {
+  border-color: var(--rp-border-soft);
+}
+
+.rp-filter-range {
+  width: 100%;
+  max-width: 280px;
+  min-width: 0;
+}
+
+.rp-filter-team {
+  width: 100%;
+  max-width: 260px;
+  min-width: 0;
+}
+
+/* SLA primary floating sheet */
+.rp-sla-card.ant-card {
+  border-radius: var(--rp-r-surface);
+  border: var(--border-width) solid var(--rp-border-hairline);
+  background: var(--rp-surface-sheet);
+  box-shadow: var(--rp-shadow-float);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.rp-dist-card.ant-card {
+  border-radius: var(--rp-r-panel);
+  border: var(--border-width) solid var(--rp-border-hairline);
+  background: var(--rp-surface-sheet);
+  box-shadow: var(--rp-shadow-soft);
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Signature asymmetric warm Futami wash echoing Ticket Workspace AI Proposal Card */
+.rp-ai-card.ant-card {
+  border-radius: var(--rp-r-organic-alt);
+  border: var(--border-width) solid var(--rp-border-warm);
+  background: var(--rp-surface-ai-wash);
+  box-shadow: var(--rp-shadow-float);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.rp-sla-card .ant-card-head,
+.rp-dist-card .ant-card-head,
+.rp-ai-card .ant-card-head {
+  padding: 4px var(--space-6);
+  border-bottom: var(--border-width) solid var(--rp-border-soft);
+  background: transparent;
+}
+
+.rp-ai-card .ant-card-head {
+  border-bottom: 0;
+}
+
+.rp-sla-card .ant-card-body,
+.rp-dist-card .ant-card-body,
+.rp-ai-card .ant-card-body {
+  padding: var(--space-5) var(--space-6);
+}
+
+/* Borderless recessed KPI wells */
+.rp-kpi {
+  height: 100%;
+  padding: 14px var(--space-4);
+  border-radius: var(--rp-r-inset);
+  background: var(--rp-surface-nest);
+  border: var(--border-width) solid transparent;
+  min-width: 0;
+}
+
+.rp-kpi--breached {
+  background: var(--status-danger-bg);
+  border-color: var(--rp-border-danger-soft);
+}
+
+.rp-kpi .ant-statistic-title {
+  font-size: var(--font-size-sm);
+  color: var(--text-subtle);
+  margin-bottom: 4px;
+}
+
+.rp-kpi .ant-statistic-content {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* Soft subtable panels inside distribution card */
+.rp-subtable {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--rp-r-inset);
+  background: var(--rp-surface-nest);
+  border: var(--border-width) solid transparent;
+  height: 100%;
+  min-width: 0;
+}
+
+:root[data-theme="dark"] .rp-page .rp-subtable {
+  border-color: var(--rp-border-soft);
+}
+
+.rp-subtable-title.ant-typography {
+  display: block;
+  margin-bottom: var(--space-2);
+}
+
+.rp-page .status-tag {
+  border-radius: var(--rp-r-soft-tag);
+  padding: 2px 8px;
+}
+
+.rp-page .ant-table {
+  background: transparent;
+}
+
+.rp-page .ant-table-thead > tr > th {
+  background: color-mix(in srgb, var(--surface-subtle) 64%, var(--surface-raised));
+  border-bottom: var(--border-width) solid var(--rp-border-soft);
+  color: var(--text-muted);
+  font-weight: var(--weight-semibold);
+  font-size: var(--font-size-sm);
+}
+
+.rp-page .ant-table-thead > tr > th:first-child {
+  border-start-start-radius: var(--rp-r-soft-tag);
+}
+
+.rp-page .ant-table-thead > tr > th:last-child {
+  border-start-end-radius: var(--rp-r-soft-tag);
+}
+
+.rp-page .ant-table-tbody > tr > td {
+  border-bottom: var(--border-width) solid var(--rp-border-soft);
+  font-variant-numeric: tabular-nums;
+  transition: background-color var(--motion-fast) var(--ease-fluid);
+}
+
+.rp-page .ant-table-tbody > tr:hover > td {
+  background: var(--surface-hover);
+}
+
+.rp-page .ant-table-tbody > tr:last-child > td {
+  border-bottom: 0;
+}
+
+.rp-ai-card .rp-kpi {
+  background: color-mix(in srgb, var(--surface-raised) 76%, var(--rp-surface-nest));
+}
+
+:root[data-theme="dark"] .rp-ai-card .rp-kpi {
+  background: color-mix(in srgb, var(--surface-elevated) 84%, var(--rp-surface-nest));
+}
+
+.rp-page .ant-table-thead > tr > th::before {
+  background-color: var(--rp-border-soft) !important;
+}
+
+.rp-page .ant-table-wrapper .ant-table-placeholder,
+.rp-page .ant-table-wrapper .ant-table-placeholder .ant-table-cell,
+.rp-page .ant-table-wrapper .ant-table-placeholder .ant-empty-description,
+.rp-page .ant-empty-description {
+  color: var(--text-subtle);
+}
+
+@media (max-width: 575.98px) {
+  .rp-page {
+    --rp-r-surface: 16px;
+    --rp-r-organic: 18px 12px 16px 10px;
+    --rp-r-organic-alt: 12px 18px 11px 16px;
+    --rp-r-panel: 14px;
+    --rp-r-inset: 11px;
+    gap: var(--space-4);
+  }
+
+  .rp-hero {
+    padding: var(--space-4);
+  }
+
+  .rp-filter-bar {
+    padding: var(--space-3);
+  }
+
+  .rp-sla-card .ant-card-head,
+  .rp-dist-card .ant-card-head,
+  .rp-ai-card .ant-card-head {
+    padding-inline: var(--space-4);
+  }
+
+  .rp-sla-card .ant-card-body,
+  .rp-dist-card .ant-card-body,
+  .rp-ai-card .ant-card-body {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .rp-subtable {
+    padding: var(--space-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-page .ant-btn,
+  .rp-page .ant-table-tbody > tr > td {
+    transition: none !important;
+    transform: none !important;
+  }
+}

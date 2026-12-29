@@ -1,4 +1,5 @@
 import { ActionModal, DialogActions, DialogError } from '@/shared/ui/ActionModal';
+import { StatusTag } from '@/shared/ui/StatusTag';
 import { useState } from 'react';
 import { Alert, Button, Form, Input, Select, Space, Tag, Typography } from 'antd';
 import { BulbOutlined, SwapOutlined } from '@ant-design/icons';
@@ -31,7 +32,7 @@ export function TicketTransferDialog({ ticket, open, onClose, onReload }: Ticket
     <ActionModal
       title={
         <Space>
-          <SwapOutlined style={{ color: 'var(--pr)' }} />
+          <SwapOutlined style={{ color: 'var(--action-primary)' }} />
           <span>Điều phối & Chuyển đội xử lý</span>
         </Space>
       }
@@ -106,21 +107,21 @@ function TicketTransferForm({ ticket, onClose, onReload }: Omit<TicketTransferDi
       )}
 
       {/* Thông tin đội hiện tại & Gợi ý định tuyến theo danh mục */}
-      <div style={{ background: 'var(--sf2)', padding: '10px 14px', borderRadius: 6, marginBottom: 16 }}>
+      <div style={{ background: 'var(--surface-subtle)', border: '1px solid var(--border-default)', padding: '10px 14px', borderRadius: 'var(--radius-base)', marginBottom: 16 }}>
         <Space direction="vertical" size={4} style={{ width: '100%' }}>
           <div>
             <Typography.Text type="secondary" style={{ fontSize: 13 }}>Đội đang phụ trách: </Typography.Text>
-            <Tag color="default" style={{ fontWeight: 500 }}>{currentTeamName}</Tag>
+            <Tag style={{ fontWeight: 500 }}>{currentTeamName}</Tag>
           </div>
 
           {suggestedTeam && (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
               <Space size={6} wrap>
-                <BulbOutlined style={{ color: '#faad14' }} />
+                <BulbOutlined style={{ color: 'var(--accent-ink)' }} />
                 <Typography.Text style={{ fontSize: 13 }}>
                   Gợi ý theo danh mục <strong>{ticketCategoryLabels[ticket.categoryId]}</strong>:
                 </Typography.Text>
-                <Tag color="cyan">{suggestedTeam.name}</Tag>
+                <StatusTag tone="info" label={suggestedTeam.name} />
               </Space>
               {canApplySuggestion && (
                 <Button size="small" type="link" onClick={applySuggestedTeam} style={{ padding: 0 }}>

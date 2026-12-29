@@ -13,6 +13,25 @@ export type AddTeamMemberRequest = {
   "isLead"?: boolean;
 };
 
+export type AdminCreateUserRequest = {
+  "email"?: string | null;
+  "fullName"?: string | null;
+  "phoneNumber"?: string | null;
+  "departmentId"?: string | null;
+  "roles"?: Array<string> | null;
+  "initialPassword"?: string | null;
+  "sendInvite"?: boolean;
+};
+
+export type AdminCreateUserResponse = {
+  "userId"?: string | null;
+  "email"?: string | null;
+  "fullName"?: string | null;
+  "roles"?: Array<string> | null;
+  "departmentId"?: string | null;
+  "inviteQueued"?: boolean;
+};
+
 export type AdminUserPage = {
   "items"?: Array<AdminUserRow> | null;
   "page"?: number;
@@ -28,6 +47,12 @@ export type AdminUserRow = {
   "email"?: string | null;
   "isActive"?: boolean;
   "isLockedOut"?: boolean;
+  "departmentId"?: string | null;
+  "departmentName"?: string | null;
+  "avatarUrl"?: string | null;
+  "emailConfirmed"?: boolean | null;
+  "mfaEnabled"?: boolean | null;
+  "mustChangePassword"?: boolean | null;
 };
 
 export type AgentTriageView = {
@@ -101,6 +126,10 @@ export type ArticleDto = {
   "updatedAt"?: string;
   "publishedAt"?: string | null;
   "archivedAt"?: string | null;
+  "visibility"?: (ArticleVisibility);
+  "helpfulCount"?: number;
+  "notHelpfulCount"?: number;
+  "myVote"?: boolean | null;
 };
 
 export type ArticleStatus = 0 | 1 | 2;
@@ -115,6 +144,18 @@ export type ArticleVersionDto = {
   "publishedAt"?: string;
 };
 
+export type ArticleVisibility = 0 | 1;
+
+export type ArticleVoteRequest = {
+  "isHelpful"?: boolean;
+};
+
+export type ArticleVoteSummaryDto = {
+  "helpfulCount"?: number;
+  "notHelpfulCount"?: number;
+  "myVote"?: boolean | null;
+};
+
 export type AssignRolesRequest = {
   "roles"?: Array<string> | null;
   "expectedVersion"?: string | null;
@@ -126,9 +167,41 @@ export type AssignTicketRequest = {
 };
 
 export type AuthSessionResponse = {
-  "token": string;
+  "token"?: string | null;
   "refreshToken"?: string | null;
-  "user": (UserInfo);
+  "user"?: (UserInfo) | null;
+  "requiresEmailVerification"?: boolean | null;
+  "requiresMfa"?: boolean | null;
+  "mfaChallengeToken"?: string | null;
+  "mfaChallengeExpiresInSeconds"?: number | null;
+};
+
+export type AvatarConfirmRequest = {
+  "storageKey"?: string | null;
+  "contentType"?: string | null;
+  "sizeBytes"?: number;
+};
+
+export type AvatarUploadRequest = {
+  "fileName"?: string | null;
+  "contentType"?: string | null;
+  "sizeBytes"?: number;
+};
+
+export type AvatarUploadUrlResponse = {
+  "uploadUrl"?: string | null;
+  "storageKey"?: string | null;
+  "expirySeconds"?: number;
+  "requiredHeaders"?: Record<string, string> | null;
+};
+
+export type CategoryRoutingRuleDto = {
+  "categoryId"?: string | null;
+  "supportTeamId"?: string;
+  "supportTeamName"?: string | null;
+  "supportTeamCode"?: string | null;
+  "isActive"?: boolean;
+  "updatedAt"?: string;
 };
 
 export type ChangePasswordRequest = {
@@ -160,6 +233,7 @@ export type CreateDraftArticleRequest = {
   "title"?: string | null;
   "content"?: string | null;
   "tags"?: Array<string> | null;
+  "visibility"?: (ArticleVisibility) | null;
 };
 
 export type CreateSupportTeamRequest = {
@@ -209,12 +283,62 @@ export type LoginRequest = {
   "password": string | null;
 };
 
+export type MarkAllReadResponse = {
+  "updatedCount"?: number;
+};
+
+export type MarkNotificationReadResponse = {
+  "id"?: string;
+  "isRead"?: boolean;
+};
+
+export type MfaCodeRequest = {
+  "code"?: string | null;
+};
+
+export type MfaDisableRequest = {
+  "currentPassword"?: string | null;
+  "code"?: string | null;
+  "useRecoveryCode"?: boolean;
+};
+
+export type MfaLoginRequest = {
+  "mfaChallengeToken"?: string | null;
+  "code"?: string | null;
+  "useRecoveryCode"?: boolean;
+};
+
+export type MfaSetupResponse = {
+  "secret"?: string | null;
+  "otpAuthUri"?: string | null;
+};
+
+export type NotificationDto = {
+  "id"?: string;
+  "eventType"?: string | null;
+  "title"?: string | null;
+  "body"?: string | null;
+  "entityType"?: string | null;
+  "entityId"?: string | null;
+  "isRead"?: boolean;
+  "readAt"?: string | null;
+  "createdAt"?: string;
+};
+
 export type PagedArticleResult = {
   "items"?: Array<ArticleDto> | null;
   "page"?: number;
   "pageSize"?: number;
   "totalCount"?: number;
   "totalPages"?: number;
+};
+
+export type PagedNotificationsResult = {
+  "items"?: Array<NotificationDto> | null;
+  "page"?: number;
+  "pageSize"?: number;
+  "totalCount"?: number;
+  "unreadCount"?: number;
 };
 
 export type PagedTicketResult = {
@@ -253,8 +377,14 @@ export type RagSuggestionView = {
   "generatedAt"?: string | null;
 };
 
+export type RecoveryCodesResponse = {
+  "recoveryCodes"?: Array<string> | null;
+};
+
 export type RefreshAuthRequest = {
   "refreshToken"?: string | null;
+  "ipAddress"?: string | null;
+  "deviceInfo"?: string | null;
 };
 
 export type RegisterRequest = {
@@ -269,6 +399,7 @@ export type RepublishArticleRequest = {
   "content"?: string | null;
   "tags"?: Array<string> | null;
   "expectedRevision"?: number | null;
+  "visibility"?: (ArticleVisibility) | null;
 };
 
 export type RequesterTriageView = {
@@ -277,6 +408,10 @@ export type RequesterTriageView = {
   "categoryConfidence"?: (ConfidenceBand) | null;
   "requiresManualTriage"?: boolean;
   "failureReason"?: string | null;
+};
+
+export type ResendVerificationRequest = {
+  "email"?: string | null;
 };
 
 export type ResetPasswordRequest = {
@@ -292,6 +427,39 @@ export type ResolveTicketRequest = {
 
 export type RevokeTokenRequest = {
   "refreshToken"?: string | null;
+};
+
+export type SecurityAuditLogPage = {
+  "items"?: Array<SecurityAuditLogRow> | null;
+  "page"?: number;
+  "pageSize"?: number;
+  "totalCount"?: number;
+};
+
+export type SecurityAuditLogRow = {
+  "id"?: string;
+  "eventType"?: string | null;
+  "actorUserId"?: string | null;
+  "targetUserId"?: string | null;
+  "outcome"?: string | null;
+  "ipAddress"?: string | null;
+  "userAgent"?: string | null;
+  "detailCode"?: string | null;
+  "createdAt"?: string;
+};
+
+export type SessionInfo = {
+  "sessionId"?: string;
+  "ipAddress"?: string | null;
+  "deviceInfo"?: string | null;
+  "createdAt"?: string;
+  "lastUsedAt"?: string;
+  "expiresAt"?: string;
+  "isCurrent"?: boolean;
+};
+
+export type SessionRevokeResponse = {
+  "revoked"?: number;
 };
 
 export type SlaClockSummaryDto = {
@@ -457,9 +625,19 @@ export type TriageTicketRequest = {
   "expectedRevision"?: number | null;
 };
 
+export type UnarchiveArticleRequest = {
+  "expectedRevision"?: number | null;
+};
+
+export type UnreadCountResponse = {
+  "count"?: number;
+};
+
 export type UpdateCurrentUserProfileRequest = {
   "fullName"?: string | null;
   "phoneNumber"?: string | null;
+  "avatarUrl"?: string | null;
+  "clearAvatar"?: boolean;
 };
 
 export type UpdateDepartmentRequest = {
@@ -472,6 +650,7 @@ export type UpdateDraftArticleRequest = {
   "content"?: string | null;
   "tags"?: Array<string> | null;
   "expectedRevision"?: number | null;
+  "visibility"?: (ArticleVisibility) | null;
 };
 
 export type UpdateSupportTeamRequest = {
@@ -484,6 +663,10 @@ export type UpdateTicketRequest = {
   "description"?: string | null;
   "categoryId"?: string | null;
   "expectedRevision"?: number | null;
+};
+
+export type UpdateUserDepartmentRequest = {
+  "departmentId"?: string | null;
 };
 
 export type UpdateUserStatusRequest = {
@@ -499,6 +682,11 @@ export type UploadUrlResult = {
   "requiredHeaders"?: Record<string, string> | null;
 };
 
+export type UpsertCategoryRoutingRuleRequest = {
+  "supportTeamId"?: string;
+  "isActive"?: boolean;
+};
+
 export type Urgency = 0 | 1 | 2;
 
 export type UserInfo = {
@@ -507,9 +695,20 @@ export type UserInfo = {
   "fullName"?: string | null;
   "phoneNumber"?: string | null;
   "roles"?: Array<string> | null;
+  "departmentId"?: string | null;
+  "departmentName"?: string | null;
+  "avatarUrl"?: string | null;
+  "emailConfirmed"?: boolean | null;
+  "mfaEnabled"?: boolean | null;
+  "mustChangePassword"?: boolean | null;
 };
 
 export type UserSummaryResponse = {
   "userId": string;
   "fullName"?: string | null;
+};
+
+export type VerifyEmailRequest = {
+  "email"?: string | null;
+  "code"?: string | null;
 };

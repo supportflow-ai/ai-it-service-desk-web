@@ -4,7 +4,7 @@ import { ticketCoreApi } from '../api/ticketCoreApi';
 import { ticketKeys } from '../api/ticketQueries';
 import { isTicketId } from '../validation/ticketId';
 import { ticketCommentApi } from '../api/ticketCommentApi';
-import type { AgentQueueFilters } from '../model/ticket.types';
+import type { AgentQueueFilters, TicketStatus } from '../model/ticket.types';
 
 export function useTicket(id: string) {
   const { sessionVersion, status } = useAuth();
@@ -15,11 +15,11 @@ export function useTicket(id: string) {
   });
 }
 
-export function useTickets(page: number, pageSize: number) {
+export function useTickets(page: number, pageSize: number, filters?: { query?: string; status?: TicketStatus | null }) {
   const { sessionVersion, status } = useAuth();
   return useQuery({
-    queryKey: ticketKeys.list(sessionVersion, page, pageSize),
-    queryFn: ({ signal }) => ticketCoreApi.getMyTickets(page, pageSize, signal),
+    queryKey: ticketKeys.list(sessionVersion, page, pageSize, filters),
+    queryFn: ({ signal }) => ticketCoreApi.getMyTickets(page, pageSize, signal, filters),
     enabled: status === 'authenticated',
   });
 }

@@ -1,7 +1,8 @@
-import { Alert, Button, Card, Empty, Space, Tag, Typography } from 'antd';
-import { CheckCircleOutlined, RobotOutlined, WarningOutlined } from '@ant-design/icons';
+import { Alert, Button, Card, Empty, Space, Typography } from 'antd';
+import { RobotOutlined, WarningOutlined } from '@ant-design/icons';
 import type { TicketCategory } from '@/features/tickets';
 import { ticketCategoryLabels } from '@/features/tickets';
+import { StatusTag } from '@/shared/ui/StatusTag';
 import type { RequesterTriageView } from '../../model/ai.types';
 import { TriageOutcome } from '../../model/ai.types';
 import { needsReview } from '../../model/triageDisplay';
@@ -21,7 +22,8 @@ interface Props {
   onApplyCategory?: (category: TicketCategory) => void;
 }
 
-const title = <Space size={6}><RobotOutlined style={{ color: 'var(--pr)' }} />Gợi ý AI</Space>;
+const title = <Space size={6}><RobotOutlined style={{ color: 'var(--action-primary)' }} />Gợi ý AI</Space>;
+const cardClassName = 'tk-ai-draft-card';
 
 /**
  * Requester-safe AI suggestion panel.
@@ -32,17 +34,18 @@ const title = <Space size={6}><RobotOutlined style={{ color: 'var(--pr)' }} />G�
  */
 export function RequesterAIPanel({ result, loading, awaitingInput, isError, selectedCategory, onApplyCategory }: Props) {
   if (loading) {
-    return <Card size="small" title={title} loading />;
+    return <Card variant="outlined" className={cardClassName} size="small" title={title} loading />;
   }
 
   // A real error (e.g. backend rejected the request) is not "AI is off": show it as an error
   // so a genuine bug can never masquerade as the intentional disabled state.
   if (isError) {
     return (
-      <Card size="small" title={title}>
+      <Card variant="outlined" className={cardClassName} size="small" title={title}>
         <Alert
           type="error"
           showIcon
+          className="tk-ai-alert"
           message="Không lấy được gợi ý AI do lỗi hệ thống. Bạn vẫn có thể gửi yêu cầu bình thường."
         />
       </Card>
@@ -51,7 +54,7 @@ export function RequesterAIPanel({ result, loading, awaitingInput, isError, sele
 
   if (!result) {
     return (
-      <Card size="small" title={title}>
+      <Card variant="outlined" className={cardClassName} size="small" title={title}>
         <Empty
           description={awaitingInput
             ? 'Nhập tiêu đề và mô tả để AI gợi ý danh mục.'
@@ -65,43 +68,46 @@ export function RequesterAIPanel({ result, loading, awaitingInput, isError, sele
   // Fallback states — AI unavailable/timeout/error
   if (result.outcome !== TriageOutcome.Success) {
     return (
-      <Card size="small" title={title}>
-        <Alert type="info" showIcon message="Gợi ý AI tạm thời không khả dụng. Bạn vẫn có thể tiếp tục gửi yêu cầu." />
+      <Card variant="outlined" className={cardClassName} size="small" title={title}>
+        <Alert type="info" showIcon className="tk-ai-alert" message="Gợi ý AI tạm thời không khả dụng. Bạn vẫn có thể tiếp tục gửi yêu cầu." />
       </Card>
     );
   }
 
   return (
-    <Card size="small" title={title}>
-      <Space direction="vertical" style={{ width: '100%' }}>
+    <Card variant="outlined" className={cardClassName} size="small" title={title}>
+      <Space direction="vertical" className="tk-ai-draft-stack" size={12}>
         {result.requiresManualTriage && (
           <Alert
             type="warning"
             showIcon
+            className="tk-ai-alert"
             icon={<WarningOutlined />}
             message="Có thể là sự cố bảo mật: kỹ thuật viên sẽ phân loại thủ công."
           />
         )}
 
         {result.suggestedCategory && (
-          <div>
-            <div style={{ marginBottom: 4 }}>
-              <Text type="secondary">Danh mục gợi ý: </Text>
-              <Tag color="processing">{ticketCategoryLabels[result.suggestedCategory]}</Tag>
-              <ConfidenceTag band={result.categoryConfidence} />
+          <div className="tk-ai-draft-well">
+            <div className="tk-ai-draft-row">
+              <Text type="secondary" className="tk-ai-draft-label">Danh mục gợi ý: </Text>
+              <Space size={[6, 6]} wrap>
+                <StatusTag tone="info" label={ticketCategoryLabels[result.suggestedCategory]} />
+                <ConfidenceTag band={result.categoryConfidence} />
+              </Space>
             </div>
             {/* Requester-safe: a band, never the score (TriageViewProjections). */}
             {needsReview(result.categoryConfidence) && (
-              <div style={{ marginBottom: 4 }}>
-                <Text type="secondary" style={{ fontSize: 12 }}>
+              <div className="tk-ai-draft-unsure">
+                <Text type="secondary" className="tk-ai-draft-note">
                   AI chưa chắc chắn về danh mục này; kỹ thuật viên sẽ kiểm tra lại.
                 </Text>
               </div>
             )}
             {onApplyCategory && (
-              <div style={{ marginTop: 8 }}>
+              <div className="tk-ai-draft-action">
                 {selectedCategory === result.suggestedCategory ? (
-                  <Tag color="success" icon={<CheckCircleOutlined />}>Đã chọn danh mục này</Tag>
+                  <StatusTag tone="success" label="Đã chọn danh mục này" />
                 ) : (
                   <Button
                     size="small"
@@ -117,7 +123,7 @@ export function RequesterAIPanel({ result, loading, awaitingInput, isError, sele
           </div>
         )}
 
-        <Text type="secondary" style={{ fontSize: 12 }}>
+        <Text type="secondary" className="tk-ai-draft-note">
           Đây chỉ là gợi ý của AI. Kỹ thuật viên sẽ xem xét và chốt danh mục.
         </Text>
       </Space>

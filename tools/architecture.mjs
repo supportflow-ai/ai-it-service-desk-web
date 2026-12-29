@@ -4,6 +4,9 @@ import fs from 'node:fs';
 
 export const featureDependencies = {
   auth: [],
+  account: ['auth'],
+  audit: ['auth', 'account'],
+  notifications: ['auth'],
   users: ['auth'],
   'support-teams': ['auth', 'users'],
   tickets: ['auth', 'users', 'support-teams'],

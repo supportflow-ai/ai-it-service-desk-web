@@ -1,4 +1,5 @@
 import { Alert, Card, Space } from 'antd';
+import { ArrowLeftOutlined } from '@ant-design/icons';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
 import { ErrorState } from '@/shared/ui/ErrorState';
@@ -37,27 +38,59 @@ export function TicketDetailPage() {
   if (user && canOpenWorkspace(user) && ticket.data.requesterId !== user.userId) {
     return <Navigate to={workspaceTicketPath(ticket.data.id)} replace />;
   }
-  return <Space direction="vertical" style={{ width: '100%' }} size={16}>
-    <Card>
-      <div style={{ marginBottom: 8 }}><Link to={listPath}>Quay lại danh sách</Link></div>
-      {ticket.error && <ErrorState error={ticket.error} onRetry={reload} />}
-      <TicketHeader ticket={ticket.data} /><TicketMetadata ticket={ticket.data} />
-    </Card>
-    {/* The requester's own view (PRD US-021): owner commands and public data only, whoever is viewing. */}
-    <TicketCommandPanel ticket={ticket.data} onReload={reload} view="requester" />
-    {failedUploads.length > 0 && (
-      <Alert
-        type="warning"
-        showIcon
-        closable={{ closeIcon: true, 'aria-label': 'Đóng thông báo' }}
-        // Dropping the state keeps the notice from coming back on a reload.
-        onClose={() => navigate(location.pathname, { replace: true, state: null })}
-        message="Yêu cầu đã được gửi, nhưng chưa đính kèm được một số tệp"
-        description={`${failedUploads.join(', ')}. Hãy đính kèm lại ở mục Tệp đính kèm bên dưới.`}
-      />
-    )}
-    <TicketAttachmentSection key={ticket.data.id} ticketId={ticket.data.id} status={ticket.data.status} />
-    <TicketTimeline ticketId={ticket.data.id} view="requester" />
-    <TicketCommentComposer key={`composer-${ticket.data.id}`} ticketId={ticket.data.id} status={ticket.data.status} view="requester" />
-  </Space>;
+  return (
+    <div className="tk-page tk-detail-page">
+      <nav className="tk-breadcrumb" aria-label="Điều hướng yêu cầu">
+        <Link to={listPath} className="tk-back-link">
+          <ArrowLeftOutlined aria-hidden="true" />
+          <span>Quay lại danh sách</span>
+        </Link>
+        <span className="tk-breadcrumb-sep" aria-hidden="true">/</span>
+        <span className="mono tk-breadcrumb-id">{ticket.data.ticketNumber}</span>
+      </nav>
+
+      <Space direction="vertical" className="tk-detail-stack" size={20}>
+        {ticket.error && (
+          <div className="tk-detail-banner">
+            <ErrorState error={ticket.error} onRetry={reload} />
+          </div>
+        )}
+
+        <Card variant="outlined" className="tk-detail-header-card">
+          <TicketHeader ticket={ticket.data} />
+          <TicketMetadata ticket={ticket.data} />
+        </Card>
+
+        {/* The requester's own view (PRD US-021): owner commands and public data only, whoever is viewing. */}
+        <div className="tk-detail-command-band">
+          <TicketCommandPanel ticket={ticket.data} onReload={reload} view="requester" />
+        </div>
+
+        {failedUploads.length > 0 && (
+          <Alert
+            type="warning"
+            showIcon
+            className="tk-alert tk-detail-banner"
+            closable={{ closeIcon: true, 'aria-label': 'Đóng thông báo' }}
+            // Dropping the state keeps the notice from coming back on a reload.
+            onClose={() => navigate(location.pathname, { replace: true, state: null })}
+            message="Yêu cầu đã được gửi, nhưng chưa đính kèm được một số tệp"
+            description={`${failedUploads.join(', ')}. Hãy đính kèm lại ở mục Tệp đính kèm bên dưới.`}
+          />
+        )}
+
+        <div className="tk-detail-attachments-band">
+          <TicketAttachmentSection key={ticket.data.id} ticketId={ticket.data.id} status={ticket.data.status} />
+        </div>
+
+        <div className="tk-detail-timeline-band">
+          <TicketTimeline ticketId={ticket.data.id} view="requester" />
+        </div>
+
+        <div className="tk-detail-composer-band">
+          <TicketCommentComposer key={`composer-${ticket.data.id}`} ticketId={ticket.data.id} status={ticket.data.status} view="requester" />
+        </div>
+      </Space>
+    </div>
+  );
 }

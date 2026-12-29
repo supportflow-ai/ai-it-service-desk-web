@@ -8,6 +8,7 @@ import {
   plainExcerpt,
   ragCitationLimits,
 } from '../../model/ragDisplay';
+import { isValidArticleId, sanitizeSourceLink } from './ragSafety';
 
 interface Props {
   citations: readonly RagCitation[];
@@ -21,8 +22,8 @@ function CitationMeta({ citation }: { citation: RagCitation }) {
   ].filter(Boolean);
   return (
     <Space size={8} wrap className="meta">
-      {parts.length > 0 && <span>{parts.join(' · ')}</span>}
-      {citation.score !== null && (
+      {parts.length > 0 && <span style={{ overflowWrap: 'anywhere' }}>{parts.join(' · ')}</span>}
+      {citation.score !== null && Number.isFinite(citation.score) && (
         <Tooltip title="Điểm mô hình dùng để xếp hạng nguồn, không phải xác suất đúng.">
           <span tabIndex={0}>Điểm mô hình: {formatModelScore(citation.score)}</span>
         </Tooltip>
@@ -42,23 +43,46 @@ export function RagCitationList({ citations, sources }: Props) {
       <Typography.Text strong>Nguồn tham chiếu ({citations.length})</Typography.Text>
       <ol style={{ listStyle: 'none', margin: '8px 0 0', padding: 0, display: 'grid', gap: 8 }}>
         {citations.map((citation, index) => {
+          const title = citation.title?.trim() || 'Nguồn không có tiêu đề';
           const section = citationSectionLabel(citation.section);
-          const link = sources?.link(citation) ?? null;
-          const excerpt = (sources?.excerpt ?? plainExcerpt)(citation.snippet, ragCitationLimits.snippet);
+          const link = isValidArticleId(citation.articleId)
+            ? sanitizeSourceLink(sources?.link(citation) ?? null)
+            : null;
+          const rawSnippet = typeof citation.snippet === 'string' ? citation.snippet : '';
+          const excerpt = (sources?.excerpt ?? plainExcerpt)(rawSnippet, ragCitationLimits.snippet);
           return (
             <li key={`${citation.articleId}-${citation.section ?? ''}-${index}`}>
-              <Card size="small" style={{ borderRadius: 8, borderColor: 'var(--bd)' }}>
-                <div style={{ fontWeight: 600 }}>
+              <Card
+                variant="outlined"
+                size="small"
+                className="tk-ai-citation-card"
+              >
+                <div style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
                   <span aria-hidden="true">[{index + 1}] </span>
                   {link
-                    ? <Link to={link.to} state={link.state} aria-label={`Mở bài ${citation.title} tại mục ${section}`}>{citation.title}</Link>
-                    : citation.title}
+                    ? (
+                      <Link
+                        to={link.to}
+                        state={link.state}
+                        style={{ overflowWrap: 'anywhere' }}
+                        aria-label={`Mở bài ${title} tại mục ${section}`}
+                      >
+                        {title}
+                      </Link>
+                    )
+                    : title}
                 </div>
-                <div className="meta" style={{ marginTop: 2 }}>Mục: {section}</div>
-                {excerpt && <Typography.Paragraph style={{ margin: '6px 0 0', fontSize: 13 }}>{excerpt}</Typography.Paragraph>}
+                <div className="meta" style={{ marginTop: 2, overflowWrap: 'anywhere' }}>Mục: {section}</div>
+                {excerpt && (
+                  <Typography.Paragraph style={{ margin: '6px 0 0', fontSize: 13, overflowWrap: 'anywhere' }}>
+                    {excerpt}
+                  </Typography.Paragraph>
+                )}
                 <div style={{ marginTop: 6 }}><CitationMeta citation={citation} /></div>
                 {!link && (
-                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>Không mở được bài viết nguồn này.</Typography.Text>
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    Không mở được bài viết nguồn này.
+                  </Typography.Text>
                 )}
               </Card>
             </li>

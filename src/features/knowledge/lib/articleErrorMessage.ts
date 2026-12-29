@@ -6,14 +6,15 @@ export interface ArticleErrorView {
   reloadable: boolean;
 }
 
-// Status codes of the Knowledge endpoints at backend dev 1506a5b: 422 is a lifecycle rule (not a
-// Draft, not Published), 409 an outdated revision.
+// Status codes of the Knowledge endpoints at backend 28a4e4b: 409 is an outdated revision or
+// invalid state transition, 422 a legacy lifecycle rule, 503 a transient write/index lock.
 const defaultMessages: Partial<Record<number, string>> = {
-  400: 'Nội dung bài viết chưa hợp lệ. Vui lòng kiểm tra tiêu đề, nội dung và tags.',
+  400: 'Nội dung bài viết chưa hợp lệ. Vui lòng kiểm tra tiêu đề, nội dung, phạm vi và tags.',
   403: 'Bạn không có quyền thực hiện thao tác này với bài viết.',
   404: 'Không tìm thấy bài viết.',
-  409: 'Bài viết vừa được người khác cập nhật. Hãy tải lại trước khi thao tác tiếp.',
+  409: 'Bài viết vừa được người khác cập nhật hoặc trạng thái đã thay đổi. Hãy tải lại trước khi thao tác tiếp.',
   422: 'Trạng thái bài viết đã thay đổi, có thể đã được xuất bản hoặc lưu trữ. Hãy tải lại để xem trạng thái mới nhất.',
+  503: 'Hệ thống đang bận xử lý bài viết. Vui lòng thử lại sau ít giây.',
 };
 
 /** 403/404 on a read means the article is no longer ours to show, even if a copy is cached. */

@@ -11,15 +11,21 @@ it('preserves every pinned numeric status', () => {
   expect(TicketStatus.Resolved).toBe(4);
   expect(TicketStatus.Cancelled).toBe(6);
 });
-it('sends server paging and preserves response metadata', async () => {
+it('sends server paging, optional query and status, and preserves response metadata', async () => {
   const result = { items: [ticketA], page: 2, pageSize: 5, totalCount: 12 };
+  const seen: Record<string, string>[] = [];
   server.use(http.get('http://localhost/api/tickets/me', ({ request }) => {
-    const url = new URL(request.url);
-    expect(url.searchParams.get('page')).toBe('2');
-    expect(url.searchParams.get('pageSize')).toBe('5');
+    seen.push(Object.fromEntries(new URL(request.url).searchParams));
     return HttpResponse.json(result);
   }));
   expect(await ticketCoreApi.getMyTickets(2, 5)).toEqual(result);
+  await ticketCoreApi.getMyTickets(1, 10, undefined, { query: '  VPN lỗi  ', status: TicketStatus.InProgress });
+  await ticketCoreApi.getMyTickets(1, 10, undefined, { query: '   ', status: null });
+  expect(seen).toEqual([
+    { page: '2', pageSize: '5' },
+    { page: '1', pageSize: '10', query: 'VPN lỗi', status: '2' },
+    { page: '1', pageSize: '10' },
+  ]);
 });
 it('creates a Submitted ticket using the exact existing payload and the idempotency key', async () => {
   const payload = { title: ticketA.title, categoryId: 'NET' as const, description: ticketA.description };
@@ -42,10 +48,48 @@ it('sends agent queue filters and omits the ones that are not set', async () => 
     seen.push(Object.fromEntries(new URL(request.url).searchParams));
     return HttpResponse.json({ items: [ticketA], page: 1, pageSize: 10, totalCount: 1 });
   }));
-  await ticketCoreApi.getAgentQueue({ scope: 'unassigned', status: TicketStatus.Submitted, category: 'NET', priority: 'P1', slaStatus: 'Breached', sortByPriority: true, page: 2, pageSize: 20 });
-  await ticketCoreApi.getAgentQueue({ scope: 'all', status: null, category: null, priority: null, slaStatus: null, sortByPriority: false, page: 1, pageSize: 10 });
+  const teamId = '00000000-0000-0000-0000-0000000000a1';
+  const assigneeId = '00000000-0000-0000-0000-0000000000b1';
+  await ticketCoreApi.getAgentQueue({
+    scope: 'unassigned',
+    status: TicketStatus.Submitted,
+    category: 'NET',
+    priority: 'P1',
+    slaStatus: 'Breached',
+    sortByPriority: true,
+    query: '  máy in  ',
+    teamId,
+    assigneeId,
+    page: 2,
+    pageSize: 20,
+  });
+  await ticketCoreApi.getAgentQueue({
+    scope: 'all',
+    status: null,
+    category: null,
+    priority: null,
+    slaStatus: null,
+    sortByPriority: false,
+    query: '   ',
+    teamId: null,
+    assigneeId: null,
+    page: 1,
+    pageSize: 10,
+  });
   expect(seen).toEqual([
-    { page: '2', pageSize: '20', scope: 'unassigned', status: '1', category: 'NET', priority: 'P1', slaStatus: 'Breached', sortByPriority: 'true' },
+    {
+      page: '2',
+      pageSize: '20',
+      scope: 'unassigned',
+      status: '1',
+      category: 'NET',
+      priority: 'P1',
+      slaStatus: 'Breached',
+      sortByPriority: 'true',
+      query: 'máy in',
+      teamId,
+      assigneeId,
+    },
     { page: '1', pageSize: '10' },
   ]);
 });
@@ -135,7 +179,19 @@ it('reads the SLA summary the backend evaluated, in the detail and in the queue'
     http.get('http://localhost/api/tickets/queue', () => HttpResponse.json({ items: [{ ...ticketA, sla }, ticketB], page: 1, pageSize: 10, totalCount: 2 })),
   );
   expect((await ticketCoreApi.getTicketById(ticketA.id)).sla).toEqual(sla);
-  const queue = await ticketCoreApi.getAgentQueue({ scope: 'all', status: null, category: null, priority: null, slaStatus: null, sortByPriority: false, page: 1, pageSize: 10 });
+  const queue = await ticketCoreApi.getAgentQueue({
+    scope: 'all',
+    status: null,
+    category: null,
+    priority: null,
+    slaStatus: null,
+    sortByPriority: false,
+    query: '',
+    teamId: null,
+    assigneeId: null,
+    page: 1,
+    pageSize: 10,
+  });
   expect(queue.items[0]?.sla?.overallStatus).toBe('AtRisk');
   // No SLA from the backend stays absent: the client never invents one.
   expect(queue.items[1]?.sla).toBeUndefined();

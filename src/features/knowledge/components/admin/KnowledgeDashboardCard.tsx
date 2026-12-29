@@ -1,6 +1,7 @@
 import { Button, Card, Input, Skeleton, Typography } from 'antd';
 import { Link, useNavigate } from 'react-router-dom';
 import { usePublishedArticles } from '../../hooks/usePublishedArticles';
+import { visibleData } from '@/shared/api/httpError';
 import { formatArticleDate } from '../../lib/formatArticleDate';
 import { KNOWLEDGE_PATH, publishedArticlePath } from '../../lib/knowledgePaths';
 import { toPublishedSearch } from '../../lib/knowledgeSearch';
@@ -13,7 +14,7 @@ const latest: PublishedSearchFilters = { ...defaultArticleListFilters, pageSize:
 export function KnowledgeDashboardCard() {
   const navigate = useNavigate();
   const articles = usePublishedArticles(latest);
-  const items = articles.data?.items;
+  const items = visibleData(articles.data, articles.error)?.items;
 
   const search = (value: string) => {
     const query = toPublishedSearch({ ...defaultArticleListFilters, query: value.trim() }).toString();
@@ -21,7 +22,7 @@ export function KnowledgeDashboardCard() {
   };
 
   return (
-    <Card bordered style={{ borderRadius: 8, borderColor: 'var(--bd)' }}>
+    <Card variant="outlined" style={{ borderRadius: 'var(--radius-lg)', borderColor: 'var(--border-default)', minWidth: 0 }}>
       <Input.Search
         aria-label="Tìm bài viết hướng dẫn"
         allowClear
@@ -42,8 +43,8 @@ export function KnowledgeDashboardCard() {
         {items && items.length > 0 && (
           <ul aria-label="Bài viết mới" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
             {items.map((article) => (
-              <li key={article.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--bd)' }}>
-                <Link to={publishedArticlePath(article.id)} style={{ fontWeight: 500 }}>{article.title}</Link>
+              <li key={article.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--border-default)' }}>
+                <Link to={publishedArticlePath(article.id)} style={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{article.title}</Link>
                 <div className="meta">Xuất bản {formatArticleDate(article.publishedAt ?? article.updatedAt, false)}</div>
               </li>
             ))}
