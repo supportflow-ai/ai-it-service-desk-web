@@ -53,6 +53,11 @@ export interface ArticleVersionDto {
   publishedAt: string;
 }
 
+export interface TagSummaryDto {
+  name: string;
+  articleCount: number;
+}
+
 export interface PagedArticleResult {
   items: ArticleDto[];
   page: number;
