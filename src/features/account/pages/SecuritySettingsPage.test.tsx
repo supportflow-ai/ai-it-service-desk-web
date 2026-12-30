@@ -72,6 +72,7 @@ describe('SecuritySettingsPage', () => {
 
     expect(await screen.findByTestId('recovery-codes-panel')).toBeInTheDocument();
     expect(screen.getByText('REC-1111')).toBeInTheDocument();
+    expect(screen.getByText(/thiết bị dùng chung/i)).toBeInTheDocument();
     expect(localStorage.getItem('sd.session') ?? '').not.toContain('REC-1111');
     expect(localStorage.getItem('sd.session') ?? '').not.toContain('MOCK-TOTP-0000');
 

@@ -41,7 +41,7 @@ export function RecoveryCodesPanel({ codes, onAcknowledge }: RecoveryCodesPanelP
         type="warning"
         showIcon
         message="Chỉ hiển thị một lần duy nhất"
-        description="Hệ thống không lưu trữ mã khôi phục ở dạng đọc được và sẽ không hiển thị lại sau khi bạn đóng mục này. Hãy sao chép hoặc tải xuống ngay."
+        description="Hệ thống không lưu trữ mã khôi phục ở dạng đọc được và sẽ không hiển thị lại sau khi bạn đóng mục này. Không sao chép hay tải tệp mã về máy tính công cộng hoặc thiết bị dùng chung."
       />
       <ul className="sf-account-code-grid" aria-label="Danh sách mã khôi phục MFA">
         {codes.map((code) => (
