@@ -54,6 +54,23 @@ export interface LiveSession {
   user: LiveUser;
 }
 
+interface RegisterResponse extends Omit<LiveSession, 'token'> {
+  token: string | null;
+  requiresEmailVerification?: boolean;
+}
+
+interface MailpitMessageSummary {
+  ID?: string;
+  Subject?: string;
+  Snippet?: string;
+  To?: Array<{ Address?: string }>;
+}
+
+interface MailpitMessageDetail {
+  Text?: string;
+  HTML?: string;
+}
+
 export interface LiveTicket {
   id: string;
   ticketNumber: string;
@@ -384,9 +401,62 @@ export async function registerTempUser(
     },
   });
   expect(res.status(), `POST /api/auth/register thất bại cho "${tag}" (HTTP ${res.status()})`).toBe(201);
-  const session = (await res.json()) as LiveSession;
-  expect(typeof session.token).toBe('string');
-  return { session, email, password };
+  const regBody = (await res.json()) as RegisterResponse;
+  if (typeof regBody.token === 'string') {
+    return { session: { ...regBody, token: regBody.token }, email, password };
+  }
+
+  expect(regBody.requiresEmailVerification).toBe(true);
+  const mailpitUrl = (process.env.E2E_MAILPIT_URL ?? 'http://127.0.0.1:8025').replace(/\/$/, '');
+  const deadline = Date.now() + 20_000;
+  let verificationMessage: MailpitMessageSummary | undefined;
+  let mailpitError = '';
+
+  while (Date.now() < deadline && !verificationMessage) {
+    try {
+      const messagesResponse = await request.get(`${mailpitUrl}/api/v1/messages`, { timeout: 2_000 });
+      if (!messagesResponse.ok()) {
+        mailpitError = `Mailpit returned HTTP ${messagesResponse.status()}`;
+      } else {
+        mailpitError = '';
+        const messages = (await messagesResponse.json()) as { messages?: MailpitMessageSummary[] };
+        verificationMessage = messages.messages?.find((message) => {
+          const recipientMatches = message.To?.some((recipient) => recipient.Address?.toLowerCase() === email);
+          const verificationContent = message.Subject || message.Snippet || '';
+          return recipientMatches && /verif|xác thực|xac thuc/i.test(verificationContent);
+        });
+      }
+    } catch (error) {
+      mailpitError = error instanceof Error ? error.message : String(error);
+    }
+
+    if (!verificationMessage) await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+
+  if (!verificationMessage?.ID) {
+    throw new Error(
+      `No email verification message arrived for ${email} within 20 seconds. Check E2E_MAILPIT_URL and that ServiceDesk.Worker is running.${mailpitError ? ` Last Mailpit error: ${mailpitError}` : ''}`,
+    );
+  }
+
+  const detailResponse = await request.get(`${mailpitUrl}/api/v1/message/${verificationMessage.ID}`);
+  expect(detailResponse.status(), 'Mailpit message detail request failed').toBe(200);
+  const detail = (await detailResponse.json()) as MailpitMessageDetail;
+  const code = detail.Text?.match(/\b\d{6}\b/)?.[0] ?? detail.HTML?.match(/\b\d{6}\b/)?.[0];
+  expect(code, `No six-digit verification code found in the Mailpit message for ${email}`).toBeTruthy();
+
+  const verifyResponse = await request.post(apiUrl('/api/auth/verify-email'), {
+    data: { email, code },
+  });
+  expect(verifyResponse.status(), 'POST /api/auth/verify-email failed').toBe(200);
+
+  const loginResponse = await request.post(apiUrl('/api/auth/login'), {
+    data: { email, password },
+  });
+  expect(loginResponse.status(), 'POST /api/auth/login failed after email verification').toBe(200);
+  const loginSession = (await loginResponse.json()) as LiveSession;
+  expect(typeof loginSession.token).toBe('string');
+  return { session: loginSession, email, password };
 }
 
 /** Sinh mã ngắn viết hoa duy nhất cho Department / SupportTeam. */
