@@ -180,3 +180,55 @@ it('completes MFA login with TOTP or recovery code and shows safe message on wro
   });
 });
 
+it.each([
+  { label: 'protocol-relative', pathname: '//evil.com' },
+  { label: 'backslash after slash', pathname: '/\\evil.com' },
+  { label: 'parent traversal', pathname: '/tickets/../admin' },
+  { label: 'external URL', pathname: 'https://evil.com' },
+])('ignores unsafe redirect target ($label) and lands on home after sign-in', async ({ pathname }) => {
+  const signedInUser = { userId: 'u', email: 'an@example.com', fullName: null, roles: ['Requester'] };
+  server.use(
+    http.post('http://localhost/api/auth/login', () => HttpResponse.json({ token: proof(), user: signedInUser })),
+    http.get('http://localhost/api/auth/me', () => HttpResponse.json(signedInUser)),
+  );
+  const { Wrapper } = createTestWrapper();
+  render(
+    <MemoryRouter initialEntries={[{ pathname: '/login', state: { from: { pathname, search: '?tab=1', hash: '#top' } } }]}>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/" element={<p>home page</p>} />
+        <Route path="*" element={<p>other page</p>} />
+      </Routes>
+    </MemoryRouter>,
+    { wrapper: Wrapper },
+  );
+
+  const actor = userEvent.setup();
+  await signIn(actor, getAuthCard());
+  expect(await screen.findByText('home page')).toBeInTheDocument();
+  expect(screen.queryByText('other page')).not.toBeInTheDocument();
+});
+
+it('redirects to a safe internal path with search and hash after sign-in', async () => {
+  const signedInUser = { userId: 'u', email: 'an@example.com', fullName: null, roles: ['Requester'] };
+  server.use(
+    http.post('http://localhost/api/auth/login', () => HttpResponse.json({ token: proof(), user: signedInUser })),
+    http.get('http://localhost/api/auth/me', () => HttpResponse.json(signedInUser)),
+  );
+  const { Wrapper } = createTestWrapper();
+  render(
+    <MemoryRouter initialEntries={[{ pathname: '/login', state: { from: { pathname: '/tickets', search: '?page=2', hash: '#list' } } }]}>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/" element={<p>home page</p>} />
+        <Route path="/tickets" element={<p>tickets page</p>} />
+      </Routes>
+    </MemoryRouter>,
+    { wrapper: Wrapper },
+  );
+
+  const actor = userEvent.setup();
+  await signIn(actor, getAuthCard());
+  expect(await screen.findByText('tickets page')).toBeInTheDocument();
+});
+
