@@ -1,4 +1,7 @@
+import { isSafeInternalPath } from '@/shared/lib/safePath';
 import type { RagSourceLink } from '../../model/rag.types';
+
+export { isSafeInternalPath };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RAG_ALLOWED_ROLES = new Set(['Agent', 'Admin']);
@@ -6,23 +9,6 @@ const RAG_ALLOWED_ROLES = new Set(['Agent', 'Admin']);
 /** Checks that a citation articleId matches UUID format before constructing or rendering a link. */
 export function isValidArticleId(value: unknown): value is string {
   return typeof value === 'string' && UUID_PATTERN.test(value);
-}
-
-/**
- * Allows only relative in-app paths starting with a single `/`.
- * Rejects protocol-relative URLs (`//`), scheme URLs (`javascript:`, `https:`),
- * backslashes, control characters, and `..` traversal segments.
- */
-export function isSafeInternalPath(path: unknown): path is string {
-  if (typeof path !== 'string' || path.length === 0) return false;
-  if (!path.startsWith('/') || path.startsWith('//')) return false;
-  if (path.includes('\\')) return false;
-  for (let i = 0; i < path.length; i += 1) {
-    const code = path.charCodeAt(i);
-    if (code <= 0x1f || code === 0x7f) return false;
-  }
-  const pathname = path.split(/[?#]/, 1)[0] ?? '';
-  return !pathname.split('/').includes('..');
 }
 
 /** Returns the link only when its router destination is a safe internal path. */

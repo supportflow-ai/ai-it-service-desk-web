@@ -13,6 +13,7 @@ import {
 } from '../lib/loginErrorMessage';
 import { normalizeError } from '@/shared/api/httpError';
 import { isRecord } from '@/shared/lib/guards';
+import { resolveSafeFromLocation } from '@/shared/lib/safePath';
 
 export function LoginPage() {
   const auth = useAuth();
@@ -25,13 +26,7 @@ export function LoginPage() {
 
   const state: unknown = location.state;
   const passwordChanged = isRecord(state) && state.passwordChanged === true;
-  const fromPath = isRecord(state) && isRecord(state.from) && typeof state.from.pathname === 'string'
-    && state.from.pathname.startsWith('/') && !state.from.pathname.startsWith('//') ? state.from.pathname : '/';
-  const fromSearch = isRecord(state) && isRecord(state.from) && typeof state.from.search === 'string'
-    && state.from.search.startsWith('?') ? state.from.search : '';
-  const fromHash = isRecord(state) && isRecord(state.from) && typeof state.from.hash === 'string'
-    && state.from.hash.startsWith('#') ? state.from.hash : '';
-  const from = fromPath === '/' ? '/' : `${fromPath}${fromSearch}${fromHash}`;
+  const from = resolveSafeFromLocation(state);
   const loginError = unverifiedEmail
     ? EMAIL_NOT_VERIFIED_MESSAGE
     : auth.loginError ? describeLoginError(auth.loginError) : null;
