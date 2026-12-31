@@ -113,4 +113,34 @@ describe('RoutingRulesCard', () => {
     await actor.click(await screen.findByRole('button', { name: 'Thử lại' }));
     await waitFor(() => expect(attempts).toBe(2));
   });
+
+  it('sends expectedRevision when editing an existing routing rule and explains 409 conflicts', async () => {
+    const actor = userEvent.setup();
+    const sent: unknown[] = [];
+    server.use(
+      http.get('http://localhost/api/support-teams/routing-rules', () => HttpResponse.json([
+        {
+          categoryId: 'NET',
+          supportTeamId: NET,
+          supportTeamName: 'Đội Mạng',
+          supportTeamCode: 'NET',
+          isActive: true,
+          updatedAt: '2026-12-23T10:00:00Z',
+          revision: 4,
+        },
+      ])),
+      http.put('http://localhost/api/support-teams/routing-rules/NET', async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json({ title: 'Conflict', status: 409 }, { status: 409 });
+      }),
+    );
+
+    renderCard(['Admin']);
+    await screen.findByText('Đang áp dụng');
+    await actor.click(screen.getByRole('button', { name: 'Cấu hình định tuyến NET' }));
+    const dialog = await screen.findByRole('dialog');
+    await actor.click(within(dialog).getByRole('button', { name: 'Lưu quy tắc' }));
+    await waitFor(() => expect(sent).toEqual([{ supportTeamId: NET, isActive: true, expectedRevision: 4 }]));
+    expect(await within(dialog).findByText('Quy tắc định tuyến đã được cập nhật ở nơi khác. Danh sách đã được làm mới, vui lòng mở lại để sửa.')).toBeInTheDocument();
+  });
 });

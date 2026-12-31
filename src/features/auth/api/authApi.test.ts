@@ -22,6 +22,21 @@ it('sends anonymous email/password login and accepts nullable fullName and optio
   });
 });
 
+it('sends X-Web-Session: 1 on MFA login verification', async () => {
+  sessionStore.setToken(proof('C'));
+  server.use(http.post('http://localhost/api/auth/login/mfa', async ({ request }) => {
+    expect(request.headers.get('x-web-session')).toBe('1');
+    expect(request.headers.get('authorization')).toBeNull();
+    expect(await request.json()).toEqual({ mfaChallengeToken: 'challenge-token', code: '123456', useRecoveryCode: false });
+    return HttpResponse.json({ token: proof(), refreshToken: proof('B'), user });
+  }));
+  expect(await authApi.loginMfa({ mfaChallengeToken: 'challenge-token', code: '123456', useRecoveryCode: false })).toEqual({
+    token: proof(),
+    refreshToken: proof('B'),
+    user,
+  });
+});
+
 it('keeps an existing session on a failed anonymous login', async () => {
   sessionStore.setToken(proof('C'));
   server.use(http.post('http://localhost/api/auth/login', () => new HttpResponse(null, { status: 401 })));

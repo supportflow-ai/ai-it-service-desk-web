@@ -198,6 +198,12 @@ export interface TimelineItemDto {
   createdAt: string;
 }
 
+export interface TicketTimelineQuery {
+  beforeCreatedAt?: string;
+  beforeId?: string;
+  limit?: number;
+}
+
 export interface AddCommentPayload {
   idempotencyKey: string;
   content: string;
