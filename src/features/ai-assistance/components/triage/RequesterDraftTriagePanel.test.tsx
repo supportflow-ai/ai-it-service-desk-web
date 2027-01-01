@@ -23,9 +23,11 @@ it('shows empty tip when title and description are too short', () => {
 
 it('sends both trimmed draft fields and renders the suggested category', async () => {
   let payload: unknown;
+  let selectedProfile: string | null = null;
   server.use(
     http.post('http://localhost/api/ai/classify-draft', async ({ request }) => {
       payload = await request.json();
+      selectedProfile = request.headers.get('X-SupportFlow-Classifier');
       return HttpResponse.json(mockDraftView);
     }),
   );
@@ -44,7 +46,26 @@ it('sends both trimmed draft fields and renders the suggested category', async (
     title: 'Không thể kết nối VPN',
     description: 'Lỗi authentication timeout khi kết nối từ xa',
   });
+  expect(selectedProfile).toBe('rule');
   expect(screen.getByText('Độ tin cậy: Cao')).toBeInTheDocument();
+});
+
+it('allows the requester to choose ML and sends only the profile name to Backend', async () => {
+  let selectedProfile: string | null = null;
+  server.use(http.post('http://localhost/api/ai/classify-draft', ({ request }) => {
+    selectedProfile = request.headers.get('X-SupportFlow-Classifier');
+    return HttpResponse.json(mockDraftView);
+  }));
+  const { Wrapper } = createTestWrapper();
+  render(
+    <RequesterDraftTriagePanel title="Không thể kết nối VPN" description="Lỗi kết nối VPN từ xa" />,
+    { wrapper: Wrapper },
+  );
+
+  await userEvent.click(screen.getByRole('combobox', { name: 'Bộ phân loại AI' }));
+  await userEvent.click(await screen.findByText('ML (thử nghiệm)'));
+  await screen.findByText('VPN');
+  expect(selectedProfile).toBe('ml');
 });
 
 it('calls onApplyCategory when apply button is clicked', async () => {
