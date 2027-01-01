@@ -1,7 +1,9 @@
+import { useState } from 'react';
+import { Button, Select, Space, Typography } from 'antd';
 import { AgentReviewPanel } from '../review/AgentReviewPanel';
 import { useTicketAIAnalysis } from '../../hooks/useTicketAIAnalysis';
 import { useTriageDecision } from '../../hooks/useSuggestionDecision';
-import type { TriageDecisionRequest } from '../../model/ai.types';
+import type { AiClassifierProfile, TriageDecisionRequest } from '../../model/ai.types';
 
 interface WorkspaceTriagePanelProps {
   ticketId: string;
@@ -13,12 +15,14 @@ interface WorkspaceTriagePanelProps {
   sessionVersion?: number;
   /** Returns false once the user has switched or ended the session. */
   isCurrentSession?: () => boolean;
-  /**
-   * Whether the AI triage endpoints are used. Off by default: until the backend contract is
-   * confirmed against a running backend, no request is sent (AGENTS.md §13).
-   */
+  /** Whether the AI triage endpoints are used. Off by default. */
   enabled?: boolean;
 }
+
+const profileOptions = [
+  { label: 'Rule', value: 'rule' },
+  { label: 'ML (thử nghiệm)', value: 'ml' },
+];
 
 /** The AI slot of the agent workspace: the latest analysis of the ticket and the agent's decision on it. */
 export function WorkspaceTriagePanel({
@@ -29,7 +33,9 @@ export function WorkspaceTriagePanel({
   isCurrentSession,
   enabled = false,
 }: WorkspaceTriagePanelProps) {
-  const { data, isLoading, error, refetch, reanalyze, isReanalyzing, reanalyzeError } = useTicketAIAnalysis(ticketId, enabled, sessionVersion, isCurrentSession, ticketRevision);
+  const [classifierProfile, setClassifierProfile] = useState<AiClassifierProfile>('rule');
+  const { data, isLoading, error, refetch, reanalyze, isReanalyzing, reanalyzeError } =
+    useTicketAIAnalysis(ticketId, enabled, sessionVersion, isCurrentSession, ticketRevision, classifierProfile);
   const decision = useTriageDecision(ticketId, onTicketChanged, sessionVersion, isCurrentSession, ticketRevision);
 
   if (!enabled) {
@@ -37,19 +43,33 @@ export function WorkspaceTriagePanel({
   }
 
   return (
-    <AgentReviewPanel
-      key={ticketId}
-      result={data ?? null}
-      ticketRevision={ticketRevision}
-      loading={isLoading}
-      error={error}
-      onRetry={() => { void refetch(); }}
-      onDecision={(request: TriageDecisionRequest) => decision.mutateAsync(request)}
-      decisionPending={decision.isPending}
-      decisionError={decision.error}
-      onReanalyze={() => reanalyze()}
-      reanalyzing={isReanalyzing}
-      reanalyzeError={reanalyzeError}
-    />
+    <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+      <Space size="small" align="center" wrap>
+        <Typography.Text type="secondary">Bộ phân loại AI</Typography.Text>
+        <Select
+          aria-label="Bộ phân loại AI"
+          size="small"
+          value={classifierProfile}
+          options={profileOptions}
+          onChange={(value: AiClassifierProfile) => setClassifierProfile(value)}
+          style={{ minWidth: 150 }}
+        />
+        <Button size="small" type="primary" loading={isReanalyzing} onClick={() => reanalyze()}>
+          Phân tích theo profile
+        </Button>
+      </Space>
+      <AgentReviewPanel
+        key={ticketId}
+        result={data ?? null}
+        ticketRevision={ticketRevision}
+        loading={isLoading}
+        error={error}
+        onRetry={() => { void refetch(); }}
+        onDecision={(request: TriageDecisionRequest) => decision.mutateAsync(request)}
+        decisionPending={decision.isPending}
+        decisionError={decision.error}
+        reanalyzeError={reanalyzeError}
+      />
+    </Space>
   );
 }
