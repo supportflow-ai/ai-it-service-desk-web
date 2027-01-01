@@ -154,4 +154,21 @@ describe('TeamManagementPage', () => {
     await actor.click(within(popover).getByRole('button', { name: 'Xóa' }));
     await waitFor(() => expect(removed).toBe(1), { timeout: 5000 });
   }, 30000);
+
+  it('sends expectedRevision when updating a team and shows a conflict message on 409', async () => {
+    const actor = userEvent.setup();
+    const sent: unknown[] = [];
+    const versionedTeam = { ...netTeam, revision: 7 };
+    renderPage([versionedTeam]);
+    server.use(http.put(`http://localhost/api/support-teams/${NET}`, async ({ request }) => {
+      sent.push(await request.json());
+      return HttpResponse.json({ title: 'Conflict', status: 409, detail: 'stale revision' }, { status: 409 });
+    }));
+    await screen.findByText('Đội Mạng');
+    await actor.click(screen.getByRole('button', { name: 'Sửa đội Đội Mạng' }));
+    const dialog = await screen.findByRole('dialog');
+    await actor.click(within(dialog).getByRole('button', { name: 'Lưu thay đổi' }));
+    await waitFor(() => expect(sent).toEqual([{ name: 'Đội Mạng', isActive: true, expectedRevision: 7 }]));
+    expect(await within(dialog).findByText('Thông tin đội đã được cập nhật ở nơi khác. Danh sách đã được làm mới, vui lòng mở lại để sửa.')).toBeInTheDocument();
+  });
 });

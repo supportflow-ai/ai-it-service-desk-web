@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useAuth } from '@/features/auth';
+import { isStaff, useAuth } from '@/features/auth';
 import { ticketCoreApi } from '../api/ticketCoreApi';
 import { ticketKeys } from '../api/ticketQueries';
 import { isTicketId } from '../validation/ticketId';
@@ -39,5 +39,24 @@ export function useAgentQueue(filters: AgentQueueFilters) {
     queryKey: ticketKeys.queue(sessionVersion, filters),
     queryFn: ({ signal }) => ticketCoreApi.getAgentQueue(filters, signal),
     enabled: status === 'authenticated',
+  });
+}
+
+export function useSimilarTickets(ticketId: string, limit = 5) {
+  const { sessionVersion, status, user } = useAuth();
+  return useQuery({
+    queryKey: ticketKeys.similar(sessionVersion, ticketId, limit),
+    queryFn: ({ signal }) => ticketCoreApi.getSimilarTickets(ticketId, limit, signal),
+    enabled: status === 'authenticated' && isStaff(user) && isTicketId(ticketId),
+  });
+}
+
+export function useSlaPolicies(enabled = true) {
+  const { sessionVersion, status, user } = useAuth();
+  return useQuery({
+    queryKey: ticketKeys.slaPolicies(sessionVersion),
+    queryFn: ({ signal }) => ticketCoreApi.getSlaPolicies(signal),
+    enabled: enabled && status === 'authenticated' && isStaff(user),
+    staleTime: 10 * 60 * 1000,
   });
 }

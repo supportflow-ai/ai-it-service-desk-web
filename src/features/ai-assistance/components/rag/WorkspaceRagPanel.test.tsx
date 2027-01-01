@@ -125,6 +125,37 @@ describe('WorkspaceRagPanel', () => {
     expect(screen.getByText('article detail page')).toBeInTheDocument();
   });
 
+  it('strips Markdown heading markers at line starts and after ": " while preserving plain text, ticket refs, URL fragments, and escaped HTML', async () => {
+    const raw = [
+      '- Hướng dẫn VPN (Triệu chứng): ## Triệu chứng',
+      'Không kết nối được Ticket #123. Xem https://example.com/a#b.',
+      '',
+      '## Cách xử lý',
+      '### Bước 1',
+      '<img src=x onerror=alert(1)>',
+    ].join('\n');
+    server.use(
+      http.get('http://localhost/api/tickets/:id/rag-suggestions', () => HttpResponse.json(answeredPayload(raw))),
+    );
+    const { container } = renderWorkspacePanel({ enabled: true, roles: ['Agent'], sessionVersion: 1, ticketRevision: 4 });
+
+    const paragraph = await screen.findByText((_content, node) =>
+      node?.tagName === 'DIV'
+      && node.classList.contains('ant-typography')
+      && (node.textContent ?? '').includes('Hướng dẫn VPN (Triệu chứng): Triệu chứng'));
+    expect(paragraph.textContent).toBe([
+      '- Hướng dẫn VPN (Triệu chứng): Triệu chứng',
+      'Không kết nối được Ticket #123. Xem https://example.com/a#b.',
+      '',
+      'Cách xử lý',
+      'Bước 1',
+      '<img src=x onerror=alert(1)>',
+    ].join('\n'));
+    expect(paragraph.textContent).not.toContain('##');
+    expect(paragraph.textContent).not.toContain('###');
+    expect(container.querySelector('img')).toBeNull();
+  });
+
   it.each([
     [403, 'Bạn không có quyền xem gợi ý tri thức cho ticket này.'],
     [404, 'Không tìm thấy ticket để tải gợi ý tri thức.'],

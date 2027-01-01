@@ -35,6 +35,19 @@ export const TicketPriority = {
 } as const;
 export type TicketPriority = (typeof TicketPriority)[keyof typeof TicketPriority];
 
+export const TriageLevel = {
+  Low: 'Low',
+  Medium: 'Medium',
+  High: 'High',
+} as const;
+export type TriageLevel = (typeof TriageLevel)[keyof typeof TriageLevel];
+
+export interface TriageTicketPayload {
+  impact: TriageLevel;
+  urgency: TriageLevel;
+  expectedRevision: number;
+}
+
 /**
  * SLA as the backend evaluates it (SlaSummaryDto, backend branch feat/ticketing-hoan-thien-backend).
  * The client only renders it; it never computes deadlines, remaining time or the state itself.
@@ -60,6 +73,12 @@ export interface SlaSummaryDto {
   /** Absent when the backend sends no such clock (a null on the wire is read as absent). */
   firstResponse?: SlaClockDto;
   resolution?: SlaClockDto;
+}
+
+export interface SlaPolicyDto {
+  priority: TicketPriority;
+  firstResponseMinutes: number;
+  resolutionMinutes: number;
 }
 
 /** The values GET /tickets/queue accepts as slaStatus (besides All, which is sent as no filter). */
@@ -121,6 +140,8 @@ export interface TicketDto {
   revision: number;
   /** Null (or absent) while the backend has not set one. */
   priority?: TicketPriority | null;
+  impact?: TriageLevel | null;
+  urgency?: TriageLevel | null;
   /** Absent while the backend does not send SLA data (a null on the wire is read as absent); never filled in by the client. */
   sla?: SlaSummaryDto;
   /**
@@ -175,6 +196,12 @@ export interface TimelineItemDto {
   content: string;
   isInternal: boolean;
   createdAt: string;
+}
+
+export interface TicketTimelineQuery {
+  beforeCreatedAt?: string;
+  beforeId?: string;
+  limit?: number;
 }
 
 export interface AddCommentPayload {

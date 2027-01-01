@@ -1,8 +1,13 @@
 import { formatSlaDuration, slaRemainingText, formatSlaDateTime } from '../../lib/formatSlaDateTime';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Card, Typography } from 'antd';
+import { Button, Card, Popover, Skeleton, Space, Typography } from 'antd';
+import { visibleData } from '@/shared/api/httpError';
+import { ErrorState } from '@/shared/ui/ErrorState';
+import { useSlaPolicies } from '../../hooks/useTicketQueries';
 import type { SlaClockDto, SlaSummaryDto } from '../../model/ticket.types';
 import { isOpenSlaClock, slaClockStateLabel } from '../../model/sla';
+import { ticketPriorityLabels } from '../../model/ticketPriority';
 import { SlaStatusBadge } from './SlaStatusBadge';
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -47,11 +52,34 @@ function SlaClock({ title, clock }: { title: string; clock?: SlaClockDto }) {
   );
 }
 
+function SlaPoliciesContent({ open }: { open: boolean }) {
+  const policies = useSlaPolicies(open);
+  const items = visibleData(policies.data, policies.error);
+
+  if (policies.error) return <ErrorState error={policies.error} onRetry={() => { void policies.refetch(); }} />;
+  if (policies.isPending || !items) return <Skeleton active paragraph={{ rows: 3 }} style={{ width: 260 }} />;
+  if (items.length === 0) return <Typography.Text type="secondary">Chưa có chính sách SLA.</Typography.Text>;
+
+  return (
+    <div style={{ minWidth: 260 }}>
+      {items.map((policy) => (
+        <div key={policy.priority} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, paddingBlock: 4, borderBottom: '1px solid var(--border-default)' }}>
+          <strong>{ticketPriorityLabels[policy.priority]}</strong>
+          <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+            Phản hồi {formatSlaDuration(policy.firstResponseMinutes)} · Giải quyết {formatSlaDuration(policy.resolutionMinutes)}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /**
  * The SLA of one ticket, rendered from the backend evaluation. It has three edge states of its own:
  * no data (backend sent none), not applicable, and an applicable SLA with its two clocks.
  */
 export function TicketSlaSection({ sla }: { sla: SlaSummaryDto | null | undefined }) {
+  const [policyOpen, setPolicyOpen] = useState(false);
   let body: ReactNode;
   if (!sla) {
     body = <Typography.Text type="secondary">Backend chưa trả thông tin SLA cho ticket này.</Typography.Text>;
@@ -74,7 +102,22 @@ export function TicketSlaSection({ sla }: { sla: SlaSummaryDto | null | undefine
     <Card
       variant="outlined"
       title="SLA"
-      extra={<SlaStatusBadge sla={sla} />}
+      extra={(
+        <Space size={6}>
+          <Popover
+            title="Chính sách SLA (P1–P4)"
+            trigger="click"
+            open={policyOpen}
+            onOpenChange={setPolicyOpen}
+            content={<SlaPoliciesContent open={policyOpen} />}
+          >
+            <Button size="small" type="link" style={{ paddingInline: 0 }}>
+              Chính sách SLA
+            </Button>
+          </Popover>
+          <SlaStatusBadge sla={sla} />
+        </Space>
+      )}
       size="small"
       className="tk-ws-sla-card"
     >

@@ -89,6 +89,11 @@ export const test = base.extend<{ api: ApiFixture }>({
       }
       // Like SearchPublishedAsync at backend dev ced117c: Published only, ILIKE on title or content,
       // the tag lower-cased, newest published first. (Staff here ask with status=1 for the same set.)
+      if (key === 'GET /api/knowledge/tags') return route.fulfill({ json: [] });
+      if (key === 'GET /api/sla-policies') {
+        if (!api.roles.includes('Agent') && !api.roles.includes('Admin')) return route.fulfill({ status: 403 });
+        return route.fulfill({ json: [] });
+      }
       if (key === 'GET /api/knowledge/articles/search') {
         const query = url.searchParams.get('query')?.trim().toLowerCase() ?? '';
         const tag = url.searchParams.get('tag')?.trim().toLowerCase() ?? '';
@@ -210,6 +215,11 @@ export const test = base.extend<{ api: ApiFixture }>({
       }
       const detail = api.tickets.find((ticket) => key === `GET /api/tickets/${ticket.id}`);
       if (detail) return route.fulfill({ status: api.detailStatus, ...(api.detailStatus === 200 ? { json: { ...detail, allowedActions: allowedActionsFor(api.roles, user.userId, detail) } } : {}) });
+      const similarTicket = api.tickets.find((ticket) => key === `GET /api/tickets/${ticket.id}/similar`);
+      if (similarTicket) {
+        if (!api.roles.includes('Agent') && !api.roles.includes('Admin')) return route.fulfill({ status: 403 });
+        return route.fulfill({ status: 200, json: [] });
+      }
       const timelineTicket = api.tickets.find((ticket) => key === `GET /api/tickets/${ticket.id}/timeline`);
       if (timelineTicket) return route.fulfill({ status: 200, json: [] });
       const commentTicket = api.tickets.find((ticket) => key === `POST /api/tickets/${ticket.id}/comments`);

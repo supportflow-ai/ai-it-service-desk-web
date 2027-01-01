@@ -1,11 +1,12 @@
 import type { UserDirectoryEntry } from '@/features/users';
+import { UNNAMED_AGENT, formatUnnamedAgent } from '@/shared/lib/agentDisplay';
 import type { TicketDto } from '../ticket.types';
 
-export const UNNAMED_AGENT = 'Kỹ thuật viên chưa có tên';
+export { UNNAMED_AGENT };
 
 /** The directory sends no email: an agent without a name is told apart by the start of their id. */
 export function agentName(entry: UserDirectoryEntry) {
-  return entry.fullName ?? `${UNNAMED_AGENT} (${entry.userId.slice(0, 8)})`;
+  return entry.fullName ?? formatUnnamedAgent(entry.userId);
 }
 
 /**

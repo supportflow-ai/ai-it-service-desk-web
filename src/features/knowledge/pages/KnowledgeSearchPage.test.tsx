@@ -143,3 +143,13 @@ it('shows article text as text, never as markup', async () => {
   expect(card.querySelector('img')).toBeNull();
   expect(card).toHaveTextContent('Nhấn rồi Enter');
 });
+
+it('shows popular tag chips from GET /knowledge/tags and filters when clicked', async () => {
+  server.use(http.get('http://localhost/api/knowledge/tags', () => HttpResponse.json([
+    { name: 'vpn', articleCount: 3 },
+    { name: 'wifi', articleCount: 1 },
+  ])));
+  renderSearch();
+  await userEvent.click(await screen.findByRole('button', { name: 'vpn (3)' }));
+  await waitFor(() => expect(requests.at(-1)).toEqual({ page: '1', pageSize: '10', status: '1', tag: 'vpn' }));
+});

@@ -17,6 +17,8 @@ function isSupportTeamMember(value: unknown): value is RawSupportTeamMember {
     && typeof value.isLead === 'boolean';
 }
 
+const optionalRevision = (value: unknown) => value === undefined || (typeof value === 'number' && Number.isInteger(value) && value >= 0);
+
 function isSupportTeam(value: unknown): value is RawSupportTeam {
   return isRecord(value)
     && typeof value.id === 'string' && value.id.length > 0
@@ -24,7 +26,8 @@ function isSupportTeam(value: unknown): value is RawSupportTeam {
     && (value.code === undefined || value.code === null || typeof value.code === 'string')
     && typeof value.isTriageQueue === 'boolean'
     && typeof value.isActive === 'boolean'
-    && (value.members === undefined || value.members === null || (Array.isArray(value.members) && value.members.every(isSupportTeamMember)));
+    && (value.members === undefined || value.members === null || (Array.isArray(value.members) && value.members.every(isSupportTeamMember)))
+    && optionalRevision(value.revision);
 }
 
 function normalizeMember({ userId, displayName, isLead }: RawSupportTeamMember): SupportTeamMemberDto {
@@ -32,8 +35,16 @@ function normalizeMember({ userId, displayName, isLead }: RawSupportTeamMember):
 }
 
 /** A missing code reads as empty and missing members as none. */
-function normalizeSupportTeam({ id, code, name, isTriageQueue, isActive, members }: RawSupportTeam): SupportTeamDto {
-  return { id, code: code ?? '', name, isTriageQueue, isActive, members: (members ?? []).map(normalizeMember) };
+function normalizeSupportTeam({ id, code, name, isTriageQueue, isActive, members, revision }: RawSupportTeam): SupportTeamDto {
+  return {
+    id,
+    code: code ?? '',
+    name,
+    isTriageQueue,
+    isActive,
+    members: (members ?? []).map(normalizeMember),
+    ...(typeof revision === 'number' ? { revision } : {}),
+  };
 }
 
 /** GET /support-teams: the active teams with their members. */
@@ -64,7 +75,8 @@ function isCategoryRoutingRule(value: unknown): value is CategoryRoutingRuleDto 
     && optionalStringOrNull(value.supportTeamName)
     && optionalStringOrNull(value.supportTeamCode)
     && typeof value.isActive === 'boolean'
-    && typeof value.updatedAt === 'string' && value.updatedAt.length > 0;
+    && typeof value.updatedAt === 'string' && value.updatedAt.length > 0
+    && optionalRevision(value.revision);
 }
 
 function normalizeRoutingRule(raw: CategoryRoutingRuleDto): CategoryRoutingRuleDto {
@@ -75,6 +87,7 @@ function normalizeRoutingRule(raw: CategoryRoutingRuleDto): CategoryRoutingRuleD
     supportTeamCode: raw.supportTeamCode ?? null,
     isActive: raw.isActive,
     updatedAt: raw.updatedAt,
+    ...(typeof raw.revision === 'number' ? { revision: raw.revision } : {}),
   };
 }
 

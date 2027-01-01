@@ -71,6 +71,34 @@ export function useAttachmentDownload(ticketId: string) {
   };
 }
 
+export function useDeleteAttachment(ticketId: string) {
+  const inFlightRef = useRef<Set<string>>(new Set());
+  const mutation = useTicketWrite({
+    ticketId,
+    action: 'delete',
+    change: 'attachments',
+    write: async (attachmentId: string) => {
+      inFlightRef.current.add(attachmentId);
+      try {
+        await ticketAttachmentApi.deleteTicketAttachment(ticketId, attachmentId);
+      } finally {
+        inFlightRef.current.delete(attachmentId);
+      }
+    },
+  });
+
+  return {
+    remove: (attachmentId: string) => {
+      if (inFlightRef.current.has(attachmentId)) return;
+      inFlightRef.current.add(attachmentId);
+      mutation.mutate(attachmentId);
+    },
+    deletingId: mutation.isPending ? mutation.variables : null,
+    error: mutation.error,
+    clearError: mutation.reset,
+  };
+}
+
 /**
  * A file belongs to the ticket only once the backend confirms it, so the upload is not done
  * until step 3 succeeds; the attachment list is then refreshed from the server.
