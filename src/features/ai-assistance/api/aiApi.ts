@@ -1,6 +1,6 @@
 import { apiClient } from '@/shared/api/apiClient';
 import { normalizeError } from '@/shared/api/httpError';
-import type { AgentTriageView, RequesterTriageView, TriageDecisionRequest, TriageDecisionResult } from '../model/ai.types';
+import type { AgentTriageView, AiClassifierProfile, RequesterTriageView, TriageDecisionRequest, TriageDecisionResult } from '../model/ai.types';
 import { impactCode, readAgentTriage, readRequesterTriage, readTriageDecisionResult, triageDecisionCode, urgencyCode } from './aiContract';
 
 /**
@@ -13,9 +13,11 @@ function isAiUnavailable(status: number | undefined) {
 
 export const aiApi = {
   /** Gợi ý danh mục trong lúc soạn phiếu. Backend kiểm tra quyền của người gọi. */
-  async classifyDraft(payload: { title: string; description: string }, signal?: AbortSignal): Promise<RequesterTriageView | null> {
+  async classifyDraft(payload: { title: string; description: string }, signal?: AbortSignal, profile: AiClassifierProfile = 'rule'): Promise<RequesterTriageView | null> {
     try {
-      const response = await apiClient.post<unknown>('/ai/classify-draft', payload, { signal });
+      const response = await apiClient.post<unknown>('/ai/classify-draft', payload, {
+        signal, headers: { 'X-SupportFlow-Classifier': profile },
+      });
       return readRequesterTriage(response.data);
     } catch (error) {
       const normalized = normalizeError(error);
@@ -37,9 +39,11 @@ export const aiApi = {
   },
 
   /** Agent/Admin: runs a new analysis and returns it. */
-  async triggerTicketAnalysis(ticketId: string, signal?: AbortSignal): Promise<AgentTriageView> {
+  async triggerTicketAnalysis(ticketId: string, signal?: AbortSignal, profile: AiClassifierProfile = 'rule'): Promise<AgentTriageView> {
     try {
-      const response = await apiClient.post<unknown>(`/tickets/${encodeURIComponent(ticketId)}/ai-analyze`, undefined, { signal });
+      const response = await apiClient.post<unknown>(`/tickets/${encodeURIComponent(ticketId)}/ai-analyze`, undefined, {
+        signal, headers: { 'X-SupportFlow-Classifier': profile },
+      });
       return readAgentTriage(response.data);
     } catch (error) {
       throw normalizeError(error);
