@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button, Form, Input, Select, Space, Tabs, Typography } from 'antd';
 import type { FormInstance } from 'antd';
+import { visibleData } from '@/shared/api/httpError';
+import { useKnowledgeTags } from '../../hooks/usePublishedArticles';
 import { ArticleVisibility } from '../../model/knowledge.types';
 import type { ArticleDraftPayload } from '../../model/knowledge.types';
 import { articleVisibilityOptions } from '../../model/articleList';
@@ -41,6 +43,11 @@ function ArticlePreviewPane({ form }: { form: FormInstance<ArticleDraftPayload> 
 
 export function ArticleEditorForm({ form, initialValues, pending, onSubmit, onCancel, status, actions }: ArticleEditorFormProps) {
   const [tab, setTab] = useState<EditorTab>('write');
+  const tagsQuery = useKnowledgeTags();
+  const tagOptions = (visibleData(tagsQuery.data, tagsQuery.error) ?? []).map((tag) => ({
+    value: tag.name,
+    label: `${tag.name} (${tag.articleCount})`,
+  }));
 
   return (
     <Form<ArticleDraftPayload>
@@ -78,7 +85,7 @@ export function ArticleEditorForm({ form, initialValues, pending, onSubmit, onCa
         normalize={(value: unknown) => (Array.isArray(value) ? normalizeTags(value.filter((tag): tag is string => typeof tag === 'string')) : [])}
         extra={`Nhập tag rồi nhấn Enter hoặc dấu phẩy; tối đa ${ARTICLE_TAGS_MAX} tag, mỗi tag tối đa 50 ký tự.`}
       >
-        <Select mode="tags" aria-label="Tags" virtual={false} tokenSeparators={[',']} suffixIcon={null} notFoundContent={null} placeholder="vpn, mat-khau" />
+        <Select mode="tags" aria-label="Tags" virtual={false} tokenSeparators={[',']} options={tagOptions} suffixIcon={null} notFoundContent={null} placeholder="vpn, mat-khau" />
       </Form.Item>
 
       <div style={{ fontWeight: 600, marginBottom: 4 }}>Nội dung (Markdown)</div>

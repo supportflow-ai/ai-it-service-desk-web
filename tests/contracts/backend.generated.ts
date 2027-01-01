@@ -202,6 +202,7 @@ export type CategoryRoutingRuleDto = {
   "supportTeamCode"?: string | null;
   "isActive"?: boolean;
   "updatedAt"?: string;
+  "revision"?: number;
 };
 
 export type ChangePasswordRequest = {
@@ -351,6 +352,14 @@ export type PagedTicketResult = {
 export type PendingTicketRequest = {
   "status"?: (TicketStatus);
   "expectedRevision"?: number | null;
+};
+
+export type ProblemDetails = {
+  "type"?: string | null;
+  "title"?: string | null;
+  "status"?: number | null;
+  "detail"?: string | null;
+  "instance"?: string | null;
 };
 
 export type PublishArticleRequest = {
@@ -503,6 +512,7 @@ export type SupportTeamDto = {
   "isTriageQueue"?: boolean;
   "isActive"?: boolean;
   "members"?: Array<SupportTeamMemberDto> | null;
+  "revision"?: number;
 };
 
 export type SupportTeamMemberDto = {
@@ -656,6 +666,7 @@ export type UpdateDraftArticleRequest = {
 export type UpdateSupportTeamRequest = {
   "name"?: string | null;
   "isActive"?: boolean;
+  "expectedRevision"?: number | null;
 };
 
 export type UpdateTicketRequest = {
@@ -685,6 +696,7 @@ export type UploadUrlResult = {
 export type UpsertCategoryRoutingRuleRequest = {
   "supportTeamId"?: string;
   "isActive"?: boolean;
+  "expectedRevision"?: number | null;
 };
 
 export type Urgency = 0 | 1 | 2;

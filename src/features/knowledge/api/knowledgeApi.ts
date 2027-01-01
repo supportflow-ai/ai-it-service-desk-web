@@ -1,7 +1,7 @@
 import { apiClient } from '@/shared/api/apiClient';
 import { ArticleStatus } from '../model/knowledge.types';
 import type { ArticleDraftPayload, ArticleListFilters, PublishedSearchFilters } from '../model/knowledge.types';
-import { readArticle, readArticlePage, readArticleVersions, readArticleVoteSummary } from './knowledgeContract';
+import { readArticle, readArticlePage, readArticleVersions, readArticleVoteSummary, readKnowledgeTags } from './knowledgeContract';
 
 function listParams({ status, visibility, tag, query, page, pageSize }: ArticleListFilters) {
   const trimmedTag = tag.trim();
@@ -86,5 +86,10 @@ export const knowledgeApi = {
   async removeArticleVote(id: string) {
     const response = await apiClient.delete<unknown>(`/knowledge/articles/${encodeURIComponent(id)}/vote`);
     return readArticleVoteSummary(response.data);
+  },
+  /** Available tags with article counts visible to the current caller. */
+  async getTags(signal?: AbortSignal) {
+    const response = await apiClient.get<unknown>('/knowledge/tags', { signal });
+    return readKnowledgeTags(response.data);
   },
 };

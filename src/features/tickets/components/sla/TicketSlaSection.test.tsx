@@ -1,5 +1,12 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { expect, it } from 'vitest';
+import { createTestWrapper } from '../../../../../tests/render';
+import { server } from '../../../../../tests/mocks/server';
+import { user } from '../../../../../tests/fixtures';
+import { proof } from '../../../../../tests/proof';
+import { sessionStore } from '@/features/auth';
 import type { SlaClockDto, SlaSummaryDto } from '../../model/ticket.types';
 import { TicketSlaSection } from './TicketSlaSection';
 
@@ -62,4 +69,19 @@ it('does not invent an SLA when the backend sent none', () => {
   expect(screen.getByText('Backend chưa trả thông tin SLA cho ticket này.')).toBeInTheDocument();
   expect(screen.getByText('Chưa có thông tin SLA')).toBeInTheDocument();
   expect(screen.queryByRole('region')).not.toBeInTheDocument();
+});
+
+it('loads and shows SLA policy targets when opening the policy popover', async () => {
+  sessionStore.setToken(proof('C'));
+  server.use(
+    http.get('http://localhost/api/auth/me', () => HttpResponse.json({ ...user, roles: ['Agent'] })),
+    http.get('http://localhost/api/sla-policies', () => HttpResponse.json([
+      { priority: 'P1', firstResponseMinutes: 60, resolutionMinutes: 240 },
+    ])),
+  );
+  const { Wrapper } = createTestWrapper();
+  render(<TicketSlaSection sla={sla} />, { wrapper: Wrapper });
+  await userEvent.click(screen.getByRole('button', { name: 'Chính sách SLA' }));
+  expect(await screen.findByText('P1 · Khẩn cấp')).toBeInTheDocument();
+  expect(screen.getByText(/Phản hồi 1 giờ · Giải quyết 4 giờ/)).toBeInTheDocument();
 });

@@ -170,10 +170,11 @@ export function MainLayout() {
             </Text>
             {user && (
               <Button
-                className="app-header-action-btn"
+                className="app-header-action-btn app-header-compact-btn"
                 size="small"
                 onClick={() => navigate(routeConfig.securitySettings.path)}
                 aria-label="Hồ sơ & Bảo mật"
+                title="Hồ sơ & Bảo mật"
                 icon={
                   <Avatar
                     size={18}
@@ -189,9 +190,11 @@ export function MainLayout() {
             )}
             <Button
               ref={passwordButtonRef}
-              className="app-header-action-btn"
+              className="app-header-action-btn app-header-compact-btn"
               icon={<KeyOutlined />}
               onClick={() => setOpenPasswordModal(true)}
+              aria-label="Đổi mật khẩu"
+              title="Đổi mật khẩu"
               size="small"
             >
               Đổi mật khẩu
@@ -200,6 +203,8 @@ export function MainLayout() {
               className="app-header-action-btn app-header-logout-btn"
               icon={<LogoutOutlined />}
               onClick={logout}
+              aria-label="Đăng xuất"
+              title="Đăng xuất"
               danger
               size="small"
             >

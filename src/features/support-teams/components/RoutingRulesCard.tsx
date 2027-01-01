@@ -37,11 +37,7 @@ function formatUpdatedAt(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
   return new Intl.DateTimeFormat('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
+    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
   }).format(date);
 }
 
@@ -116,16 +112,19 @@ export function RoutingRulesCard({ teams, teamsLoading }: RoutingRulesCardProps)
     }
     setModalError(null);
     try {
-      await upsertMutation.mutateAsync({
-        categoryId: editing.categoryId,
-        payload: { supportTeamId: selectedTeamId, isActive },
-      });
+      const payload = {
+        supportTeamId: selectedTeamId,
+        isActive,
+        ...(typeof editing.rule?.revision === 'number' ? { expectedRevision: editing.rule.revision } : {}),
+      };
+      await upsertMutation.mutateAsync({ categoryId: editing.categoryId, payload });
       message.success(`Đã lưu quy tắc định tuyến cho danh mục ${editing.categoryId}.`);
       closeEdit();
     } catch (err: unknown) {
       const msg = describeSupportTeamError(err, {
         403: 'Chỉ Quản trị viên mới có quyền cập nhật quy tắc định tuyến.',
         404: 'Không tìm thấy đội hỗ trợ đã chọn. Danh sách đã được làm mới.',
+        409: 'Quy tắc định tuyến đã được cập nhật ở nơi khác. Danh sách đã được làm mới, vui lòng mở lại để sửa.',
       });
       if (msg) setModalError(msg);
     }

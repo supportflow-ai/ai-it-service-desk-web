@@ -25,6 +25,9 @@ export const ticketAttachmentApi = {
     const response = await apiClient.get<unknown>(`/tickets/${encodeURIComponent(ticketId)}/attachments`, { signal });
     return readAttachments(response.data);
   },
+  async deleteTicketAttachment(ticketId: string, attachmentId: string) {
+    await apiClient.delete(`/tickets/${encodeURIComponent(ticketId)}/attachments/${encodeURIComponent(attachmentId)}`);
+  },
   async uploadFileToPresignedUrl(uploadUrl: string, file: File, options: Omit<PresignedUploadOptions, 'contentType'> = {}) {
     await uploadToPresignedUrl(uploadUrl, file, { ...options, contentType: resolveAttachmentContentType(file) });
   },

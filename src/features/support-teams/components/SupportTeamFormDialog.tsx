@@ -25,6 +25,7 @@ const createMessages = {
 const updateMessages = {
   403: 'Chỉ Quản trị viên (Admin) mới được sửa đội hỗ trợ.',
   404: 'Không tìm thấy đội này. Danh sách đã được làm mới.',
+  409: 'Thông tin đội đã được cập nhật ở nơi khác. Danh sách đã được làm mới, vui lòng mở lại để sửa.',
 };
 
 export function SupportTeamFormDialog({ open, team, onClose }: SupportTeamFormDialogProps) {
@@ -57,7 +58,14 @@ function SupportTeamForm({ team, onClose }: Omit<SupportTeamFormDialogProps, 'op
   const handleFinish = (values: SupportTeamFormValues) => {
     const name = values.name.trim();
     if (team) {
-      update.mutate({ teamId: team.id, payload: { name, isActive: values.isActive } }, { onSuccess: onClose });
+      update.mutate({
+        teamId: team.id,
+        payload: {
+          name,
+          isActive: values.isActive,
+          ...(typeof team.revision === 'number' ? { expectedRevision: team.revision } : {}),
+        },
+      }, { onSuccess: onClose });
     } else {
       create.mutate({ code: (values.code ?? '').trim(), name }, { onSuccess: onClose });
     }

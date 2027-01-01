@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import type { ChangeEvent } from 'react';
-import { Alert, Button, Card, Empty, Progress, Skeleton, Space, Typography } from 'antd';
-import { DownloadOutlined, PaperClipOutlined, UploadOutlined } from '@ant-design/icons';
+import { Alert, Button, Card, Empty, Popconfirm, Progress, Skeleton, Space, Typography } from 'antd';
+import { DeleteOutlined, DownloadOutlined, PaperClipOutlined, UploadOutlined } from '@ant-design/icons';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { formatFileSize } from '../../lib/formatFileSize';
 import { ATTACHMENT_ACCEPT } from '../../validation/attachmentRules';
@@ -10,10 +10,12 @@ import type { TicketAttachmentDto } from '../../model/ticket.types';
 interface AttachmentProps {
   items: readonly TicketAttachmentDto[];
   allowUpload: boolean;
+  canDelete: (attachment: TicketAttachmentDto) => boolean;
   loading: boolean;
   loadError: Error | null;
   uploadFailure: string | null;
   downloadFailure: string | null;
+  deleteFailure: string | null;
   onRetry: () => void;
   onUpload: (file: File) => void;
   upload: {
@@ -32,10 +34,15 @@ interface AttachmentProps {
     download: (file: { storageKey: string; fileName: string }) => void;
     clearError: () => void;
   };
+  remove: {
+    deletingId: string | null;
+    remove: (attachmentId: string) => void;
+    clearError: () => void;
+  };
 }
 
 export function TicketAttachmentView({
-  items, allowUpload, loading, loadError, uploadFailure, downloadFailure, onRetry, onUpload, upload, download,
+  items, allowUpload, canDelete, loading, loadError, uploadFailure, downloadFailure, deleteFailure, onRetry, onUpload, upload, download, remove,
 }: AttachmentProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -129,6 +136,17 @@ export function TicketAttachmentView({
         />
       )}
 
+      {deleteFailure && (
+        <Alert
+          type="error"
+          showIcon
+          closable
+          onClose={remove.clearError}
+          message={`Không xóa được tệp. ${deleteFailure}`}
+          style={{ marginBottom: 12 }}
+        />
+      )}
+
       {upload.isUploading && (
         <div style={{ marginBottom: 12 }}>
           <Typography.Text style={{ fontSize: 13 }}>Đang tải lên {upload.uploadingFileName}</Typography.Text>
@@ -170,15 +188,36 @@ export function TicketAttachmentView({
                 </span>
               </div>
 
-              <Button
-                size="small"
-                type="link"
-                icon={<DownloadOutlined />}
-                loading={download.downloadingKeys ? download.downloadingKeys.has(att.storageKey) : download.downloadingKey === att.storageKey}
-                onClick={() => download.download({ storageKey: att.storageKey, fileName: att.fileName })}
-              >
-                Tải xuống
-              </Button>
+              <Space size={4}>
+                <Button
+                  size="small"
+                  type="link"
+                  icon={<DownloadOutlined />}
+                  loading={download.downloadingKeys ? download.downloadingKeys.has(att.storageKey) : download.downloadingKey === att.storageKey}
+                  onClick={() => download.download({ storageKey: att.storageKey, fileName: att.fileName })}
+                >
+                  Tải xuống
+                </Button>
+                {canDelete(att) && (
+                  <Popconfirm
+                    title="Xóa tệp đính kèm?"
+                    description={`Tệp "${att.fileName}" sẽ bị xóa khỏi ticket.`}
+                    okText="Xóa"
+                    okButtonProps={{ danger: true }}
+                    cancelText="Không"
+                    onConfirm={() => remove.remove(att.id)}
+                  >
+                    <Button
+                      size="small"
+                      type="text"
+                      danger
+                      icon={<DeleteOutlined />}
+                      aria-label={`Xóa ${att.fileName}`}
+                      loading={remove.deletingId === att.id}
+                    />
+                  </Popconfirm>
+                )}
+              </Space>
             </div>
           ))}
         </Space>

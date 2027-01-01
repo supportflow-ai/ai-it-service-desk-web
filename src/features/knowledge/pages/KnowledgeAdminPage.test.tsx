@@ -188,3 +188,17 @@ it('offers edit, publish and archive on the rows the user may change, and refres
   await waitFor(() => expect(row(ownDraft.title).getByText('Đã xuất bản')).toBeInTheDocument());
   expect(row(ownDraft.title).getByRole('button', { name: /Lưu trữ/ })).toBeInTheDocument();
 });
+
+it('suggests tags from GET /knowledge/tags in the admin tag filter', async () => {
+  server.use(
+    http.get('http://localhost/api/knowledge/tags', () => HttpResponse.json([
+      { name: 'vpn', articleCount: 4 },
+      { name: 'mail', articleCount: 2 },
+    ])),
+  );
+  renderList(['Agent']);
+  await screen.findByText(ownDraft.title);
+
+  await userEvent.click(await screen.findByRole('button', { name: 'vpn (4)' }));
+  await waitFor(() => expect(requests.at(-1)).toEqual({ page: '1', pageSize: '10', tag: 'vpn' }));
+});

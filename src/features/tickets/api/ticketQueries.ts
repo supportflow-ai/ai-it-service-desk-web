@@ -26,7 +26,9 @@ export const ticketKeys = {
   },
   queueAll,
   queue: (version: number, filters: AgentQueueFilters) => [...queueAll(version), { ...filters }] as const,
+  slaPolicies: (version: number) => ['tickets', version, 'sla-policies'] as const,
   detail: (version: number, id: string) => ['tickets', version, 'detail', id] as const,
+  similar: (version: number, id: string, limit = 5) => ['tickets', version, 'similar', id, limit] as const,
   attachments: (version: number, id: string) => ['tickets', version, 'attachments', id] as const,
   timeline: (version: number, id: string) => ['tickets', version, 'timeline', id] as const,
   /** Prefix shared by every write to one ticket, so pending writes can be found per ticket. */

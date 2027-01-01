@@ -20,7 +20,7 @@ export function TicketCommandPanel({ ticket, onReload, view }: TicketCommandPane
   const { user } = useAuth();
   const [dialog, setDialog] = useState<'resolve' | 'pend' | 'edit' | null>(null);
   const closeDialog = () => setDialog(null);
-  const { pendingAction, isPending, failure, reset, run, pend } = useTicketLifecycle(ticket.id, ticket.revision);
+  const { pendingAction, isPending, failure, reset, run, resolve, pend } = useTicketLifecycle(ticket.id, ticket.revision);
   const allowed = ticketCommands(user, ticket, view);
   const reload = () => {
     reset();
@@ -47,7 +47,7 @@ export function TicketCommandPanel({ ticket, onReload, view }: TicketCommandPane
       <TicketResolveDialog
         open={dialog === 'resolve'}
         onClose={closeDialog}
-        onConfirm={() => run('resolve', closeDialog)}
+        onConfirm={(resolutionNote) => resolve(resolutionNote, closeDialog)}
         loading={pendingAction === 'resolve'}
       />
       <TicketPendDialog

@@ -3,11 +3,12 @@ import { test, expect } from './fixtures';
 import { ticketA } from '../tests/fixtures';
 
 // Cold production preview, decoded bytes and requests. Keep headroom for minor dependency updates.
-// The public landing route carries the axios 1.22 security bump (FE-03), so its budget sits ~1% higher.
+// The public landing route carries the axios 1.22 security bump (FE-03), and /requester-dashboard/tickets
+// includes the shared ticketCoreApi/Contract additions (similar, triage, sla-policies).
 for (const [route, bytes, requests] of [
   ['/', 1_110_000, 8],
   ['/login', 1_100_000, 6],
-  ['/requester-dashboard/tickets', 1_350_000, 11],
+  ['/requester-dashboard/tickets', 1_360_000, 11],
   ['/requester-dashboard/tickets/' + ticketA.id, 1_250_000, 18],
 ] as const) {
   test('cold ' + route, async ({ page, api }) => {
