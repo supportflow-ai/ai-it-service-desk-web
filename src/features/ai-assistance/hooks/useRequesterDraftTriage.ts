@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { aiApi } from '../api/aiApi';
 import { aiQueryKeys } from '../api/aiQueries';
+import type { AiClassifierProfile } from '../model/ai.types';
 
 interface UseRequesterDraftTriageOptions {
   title?: string;
@@ -9,6 +10,7 @@ interface UseRequesterDraftTriageOptions {
   enabled?: boolean;
   sessionVersion?: number;
   debounceMs?: number;
+  classifierProfile?: AiClassifierProfile;
 }
 
 export function useRequesterDraftTriage({
@@ -17,6 +19,7 @@ export function useRequesterDraftTriage({
   enabled = true,
   sessionVersion = 0,
   debounceMs = 400,
+  classifierProfile = 'rule',
 }: UseRequesterDraftTriageOptions) {
   const form = useId();
   const [debounced, setDebounced] = useState({ title, description, version: 0 });
@@ -36,8 +39,8 @@ export function useRequesterDraftTriage({
   const hasMeaningfulText = titleLength >= 3 || descriptionLength >= 5;
 
   return useQuery({
-    queryKey: aiQueryKeys.classifyDraft(sessionVersion, form, debounced.version),
-    queryFn: ({ signal }) => aiApi.classifyDraft(draft, signal),
+    queryKey: aiQueryKeys.classifyDraft(sessionVersion, form, debounced.version, classifierProfile),
+    queryFn: ({ signal }) => aiApi.classifyDraft(draft, signal, classifierProfile),
     enabled: enabled && matchesContract && hasMeaningfulText,
     retry: false,
     staleTime: 10_000,
