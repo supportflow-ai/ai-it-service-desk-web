@@ -19,7 +19,7 @@ interface WorkspaceTriagePanelProps {
   enabled?: boolean;
 }
 
-const profileOptions = [
+const profileOptions: { label: string; value: AiClassifierProfile }[] = [
   { label: 'Rule', value: 'rule' },
   { label: 'ML (thử nghiệm)', value: 'ml' },
 ];
