@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppError, normalizeError } from '@/shared/api/httpError';
 import { aiApi } from '../api/aiApi';
 import { aiQueryKeys } from '../api/aiQueries';
+import type { AiClassifierProfile } from '../model/ai.types';
 
 export function useTicketAIAnalysis(
   ticketId: string,
@@ -10,6 +11,7 @@ export function useTicketAIAnalysis(
   sessionVersion?: number,
   isCurrentSession?: () => boolean,
   revision?: number | null,
+  classifierProfile: AiClassifierProfile = 'rule',
 ) {
   const queryClient = useQueryClient();
   const queryKey = aiQueryKeys.ticketAnalysis(ticketId, sessionVersion, revision);
@@ -53,7 +55,7 @@ export function useTicketAIAnalysis(
     onMutate: () => accessEpoch.current,
     mutationFn: () => {
       if (!isActive() || !enabled) throw new AppError('Đã hủy yêu cầu.', 'canceled');
-      return aiApi.triggerTicketAnalysis(ticketId);
+      return aiApi.triggerTicketAnalysis(ticketId, undefined, classifierProfile);
     },
     retry: false,
     onSuccess: async (analysis, _variables, epoch) => {
