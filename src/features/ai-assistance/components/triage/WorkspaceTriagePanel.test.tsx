@@ -35,6 +35,27 @@ it('fetches and renders the analysis when enabled', async () => {
   expect(screen.getByRole('button', { name: 'Chấp nhận' })).toBeEnabled();
 });
 
+it('runs ticket analysis with the selected ML profile', async () => {
+  let selectedProfile: string | null = null;
+  server.use(
+    http.get('http://localhost/api/tickets/:id/triage', () => HttpResponse.json(wireAnalysis)),
+    http.post('http://localhost/api/tickets/:id/ai-analyze', ({ request }) => {
+      selectedProfile = request.headers.get('X-SupportFlow-Classifier');
+      return HttpResponse.json(wireAnalysis);
+    }),
+  );
+  const { Wrapper } = createTestWrapper();
+  render(
+    <WorkspaceTriagePanel ticketId={TICKET} ticketRevision={5} onTicketChanged={() => {}} enabled />,
+    { wrapper: Wrapper },
+  );
+
+  await userEvent.click(screen.getByRole('combobox', { name: 'Bộ phân loại AI' }));
+  await userEvent.click(await screen.findByText('ML (thử nghiệm)'));
+  await userEvent.click(screen.getByRole('button', { name: 'Phân tích theo profile' }));
+  await waitFor(() => expect(selectedProfile).toBe('ml'));
+});
+
 it('submits one decision for the analysis and refetches the ticket', async () => {
   let submittedBody: unknown;
   const onTicketChanged = vi.fn();
