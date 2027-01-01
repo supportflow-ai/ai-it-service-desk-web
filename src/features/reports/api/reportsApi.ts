@@ -1,4 +1,5 @@
 import { apiClient } from '@/shared/api/apiClient';
+import { localizeDistributionCsvBlob } from '../lib/localizeDistributionCsv';
 import type {
   AiPerformanceReportDto,
   ReportExportType,
@@ -61,6 +62,9 @@ export const reportsApi = {
     });
     const contentDisposition = response.headers?.['content-disposition'] as string | undefined;
     const fileName = parseFileName(contentDisposition, `supportflow-report-${type}.csv`);
-    return { blob: response.data, fileName };
+    const blob = type === 'distribution'
+      ? await localizeDistributionCsvBlob(response.data)
+      : response.data;
+    return { blob, fileName };
   },
 };

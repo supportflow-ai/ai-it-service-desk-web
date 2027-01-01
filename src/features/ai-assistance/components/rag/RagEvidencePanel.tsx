@@ -3,7 +3,7 @@ import { Card, Space, Tag, Typography } from 'antd';
 import { BookOutlined } from '@ant-design/icons';
 import { StatusTag } from '@/shared/ui/StatusTag';
 import type { RagClientState, RagSourceAdapter, RagSuggestionView } from '../../model/rag.types';
-import { formatGeneratedAt } from '../../lib/formatEvidence';
+import { formatGeneratedAt, stripMarkdownHeadings } from '../../lib/formatEvidence';
 import { ragPanelState } from '../../model/ragDisplay';
 import { ConfidenceTag } from '../triage/ConfidenceTag';
 import { RagCitationList } from './RagCitationList';
@@ -114,9 +114,9 @@ export function RagEvidencePanel({ result, clientState, loading = false, sources
       >
         <Space direction="vertical" style={{ width: '100%' }} size={12}>
           <AnswerMeta view={state.view} />
-          {/* Plain text: the answer is model output and never goes through a Markdown or HTML renderer. */}
+          {/* Plain text: strip heading markers without passing model output through Markdown or HTML renderers. */}
           <Typography.Paragraph style={{ margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-            {state.answer}
+            {stripMarkdownHeadings(state.answer)}
           </Typography.Paragraph>
           <RagCitationList citations={state.citations} sources={sources} />
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>

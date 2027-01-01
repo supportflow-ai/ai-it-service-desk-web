@@ -1,4 +1,6 @@
 import { Card, Col, Row, Space, Statistic, Table, Typography } from 'antd';
+import { formatAgentDisplayName } from '@/shared/lib/agentDisplay';
+import { formatTicketStatusLabel } from '@/shared/lib/ticketStatusLabels';
 import { ErrorState } from '@/shared/ui/ErrorState';
 import { StatusTag } from '@/shared/ui/StatusTag';
 import type { Tone } from '@/shared/ui/StatusTag';
@@ -16,10 +18,13 @@ interface BreakdownRow {
   count: number;
 }
 
-function toBreakdownRows(record: Record<string, number> | undefined): BreakdownRow[] {
+function toBreakdownRows(
+  record: Record<string, number> | undefined,
+  mapLabel?: (rawKey: string) => string,
+): BreakdownRow[] {
   if (!record) return [];
   return Object.entries(record)
-    .map(([label, count]) => ({ key: label, label, count }))
+    .map(([key, count]) => ({ key, label: mapLabel ? mapLabel(key) : key, count }))
     .sort((a, b) => b.count - a.count);
 }
 
@@ -49,7 +54,7 @@ const assigneeColumns = [
     title: 'Kỹ thuật viên',
     dataIndex: 'agentName',
     key: 'agentName',
-    render: (name: string | null, row: AgentWorkloadDto) => name || row.agentId,
+    render: (name: string | null, row: AgentWorkloadDto) => formatAgentDisplayName(name, row.agentId),
   },
   { title: 'Đang xử lý', dataIndex: 'activeTicketCount', key: 'activeTicketCount', align: 'right' as const, width: 120 },
   { title: 'Đã giải quyết', dataIndex: 'resolvedTicketCount', key: 'resolvedTicketCount', align: 'right' as const, width: 120 },
@@ -61,7 +66,7 @@ const aiBandColumns = [
     dataIndex: 'band',
     key: 'band',
     render: (band: string) => {
-      const meta = BAND_LABELS[band];
+      const meta = Object.prototype.hasOwnProperty.call(BAND_LABELS, band) ? BAND_LABELS[band] : undefined;
       return meta ? <StatusTag tone={meta.tone} label={meta.label} /> : <StatusTag tone="neutral" label={band} />;
     },
   },
@@ -128,7 +133,7 @@ export function TicketDistributionCard({ data: dist, loading, error, onRetry }: 
           <Col xs={24} md={8}>
             <div className="rp-subtable">
               <Typography.Text strong className="rp-subtable-title">Theo trạng thái</Typography.Text>
-              <Table size="small" pagination={false} scroll={{ x: 'max-content' }} dataSource={toBreakdownRows(dist?.byStatus)} columns={breakdownColumns} locale={{ emptyText: 'Không có dữ liệu' }} />
+              <Table size="small" pagination={false} scroll={{ x: 'max-content' }} dataSource={toBreakdownRows(dist?.byStatus, formatTicketStatusLabel)} columns={breakdownColumns} locale={{ emptyText: 'Không có dữ liệu' }} />
             </div>
           </Col>
           <Col xs={24} md={8}>
