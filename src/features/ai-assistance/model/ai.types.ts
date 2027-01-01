@@ -36,6 +36,9 @@ export type TriageDecision = (typeof TriageDecision)[keyof typeof TriageDecision
 
 // --- Panel data contracts ---
 
+/** Explicit AI classifier choice exposed by the authenticated Backend API. */
+export type AiClassifierProfile = 'rule' | 'ml';
+
 /** Requester-safe projection — no Impact/Urgency/raw scores. */
 export interface RequesterTriageView {
   outcome: TriageOutcome;
