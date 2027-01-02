@@ -1,7 +1,8 @@
 import { Button, Card, Empty, Input, Pagination, Skeleton, Space, Spin, Tag, Typography } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import { ErrorState } from '@/shared/ui/ErrorState';
-import { usePublishedArticles } from '../hooks/usePublishedArticles';
+import { visibleData } from '@/shared/api/httpError';
+import { useKnowledgeTags, usePublishedArticles } from '../hooks/usePublishedArticles';
 import { usePublishedSearch } from '../hooks/usePublishedSearch';
 import type { KnowledgeResultsState } from '../lib/knowledgePaths';
 import { ARTICLE_PAGE_SIZES, articleListEmptyKind, defaultArticleListFilters } from '../model/articleList';
@@ -24,7 +25,10 @@ export function KnowledgeSearchPage({ helpPath }: KnowledgeSearchPageProps) {
   const navigate = useNavigate();
   const { filters, setFilters, search } = usePublishedSearch();
   const articles = usePublishedArticles(filters);
-  const result = articles.data;
+  const tagsQuery = useKnowledgeTags();
+  const availableTags = (visibleData(tagsQuery.data, tagsQuery.error) ?? []).slice(0, 12);
+  // 403/404 hides a cached page; network and 5xx keep it on screen.
+  const result = visibleData(articles.data, articles.error);
   const resultsState: KnowledgeResultsState = { resultsSearch: search };
   const reload = () => { void articles.refetch(); };
   const askForHelp = helpPath ? <Button type="primary" onClick={() => navigate(helpPath)}>Tạo yêu cầu hỗ trợ</Button> : null;
@@ -32,7 +36,7 @@ export function KnowledgeSearchPage({ helpPath }: KnowledgeSearchPageProps) {
   const empty = {
     loading: (
       <Space direction="vertical" size={12} style={{ width: '100%' }} aria-busy="true" aria-label="Đang tải bài viết">
-        {[0, 1, 2].map((key) => <Card key={key} size="small"><Skeleton active paragraph={{ rows: 2 }} /></Card>)}
+        {[0, 1, 2].map((key) => <Card key={key} size="small" className="kb-result-card"><Skeleton active paragraph={{ rows: 2 }} /></Card>)}
       </Space>
     ),
     // The error above says what failed and offers a retry.
@@ -51,29 +55,36 @@ export function KnowledgeSearchPage({ helpPath }: KnowledgeSearchPageProps) {
       </Empty>
     ),
     noArticles: <Empty description="Kho tri thức chưa có bài viết nào được xuất bản.">{askForHelp}</Empty>,
-  }[articleListEmptyKind({ ...filters, status: null }, result !== undefined, articles.isError)];
+  }[articleListEmptyKind({ ...filters, status: null, visibility: null }, result !== undefined, articles.isError)];
 
   return (
-    <div style={{ maxWidth: 960, margin: '0 auto' }}>
-      <Typography.Title level={2} style={{ margin: 0, fontWeight: 700 }}>Kho tri thức</Typography.Title>
-      <Typography.Paragraph type="secondary" style={{ margin: '4px 0 16px' }}>
-        Tìm hướng dẫn tự xử lý các sự cố thường gặp.
-      </Typography.Paragraph>
+    <div className="kb-page">
+      <div className="kb-hero">
+        <div className="kb-hero-title-wrap">
+          <Typography.Title level={2} className="kb-hero-title">Kho tri thức</Typography.Title>
+        </div>
+        <Typography.Paragraph type="secondary" className="kb-hero-desc">
+          Tìm hướng dẫn tự xử lý các sự cố thường gặp.
+        </Typography.Paragraph>
 
-      {/* Remounted when the URL changes, so the box always shows the search in force. */}
-      <Input.Search
-        key={`q-${filters.query}`}
-        aria-label="Tìm bài viết"
-        allowClear
-        size="large"
-        enterButton="Tìm kiếm"
-        maxLength={200}
-        defaultValue={filters.query}
-        placeholder="Nhập từ khóa, ví dụ: VPN, mật khẩu, máy in"
-        onSearch={(value) => setFilters({ ...filters, query: value.trim(), page: 1 })}
-      />
+        {/* Remounted when the URL changes, so the box always shows the search in force. */}
+        <div className="kb-search-box-wrap">
+          <Input.Search
+            key={`q-${filters.query}`}
+            aria-label="Tìm bài viết"
+            allowClear
+            size="large"
+            enterButton="Tìm kiếm"
+            maxLength={200}
+            defaultValue={filters.query}
+            placeholder="Nhập từ khóa, ví dụ: VPN, mật khẩu, máy in"
+            style={{ width: '100%' }}
+            onSearch={(value) => setFilters({ ...filters, query: value.trim(), page: 1 })}
+          />
+        </div>
+      </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minHeight: 32, margin: '12px 0' }}>
+      <div className="kb-search-meta">
         <span role="status" className="meta">{result ? summary(result, filters) : ''}</span>
         {filters.tag && (
           <>
@@ -83,7 +94,25 @@ export function KnowledgeSearchPage({ helpPath }: KnowledgeSearchPageProps) {
         )}
       </div>
 
-      {articles.error && <div style={{ marginBottom: 12 }}><ErrorState error={articles.error} onRetry={reload} /></div>}
+      {availableTags.length > 0 && (
+        <Space wrap size={[6, 6]} style={{ marginBottom: 16 }} aria-label="Tag phổ biến">
+          {availableTags.map((tag) => {
+            const active = filters.tag === tag.name;
+            return (
+              <Button
+                key={tag.name}
+                size="small"
+                type={active ? 'primary' : 'default'}
+                onClick={() => setFilters({ ...filters, tag: active ? '' : tag.name, page: 1 })}
+              >
+                {tag.name} ({tag.articleCount})
+              </Button>
+            );
+          })}
+        </Space>
+      )}
+
+      {articles.error && <div><ErrorState error={articles.error} onRetry={reload} /></div>}
 
       {result && result.items.length > 0 ? (
         <Spin spinning={articles.isFetching}>

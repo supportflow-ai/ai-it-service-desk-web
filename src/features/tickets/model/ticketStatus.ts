@@ -1,16 +1,17 @@
+import { ticketStatusLabels } from '@/shared/lib/ticketStatusLabels';
 import { TicketStatus } from './ticket.types';
 
 export const ticketStatusMeta = {
-  [TicketStatus.Draft]: { label: 'Bản nháp', color: 'default' },
-  [TicketStatus.Submitted]: { label: 'Đã gửi', color: 'blue' },
-  [TicketStatus.InProgress]: { label: 'Đang xử lý', color: 'processing' },
-  [TicketStatus.PendingUser]: { label: 'Chờ phản hồi', color: 'warning' },
-  [TicketStatus.Resolved]: { label: 'Đã giải quyết', color: 'success' },
-  [TicketStatus.Closed]: { label: 'Đã đóng', color: 'default' },
-  [TicketStatus.Cancelled]: { label: 'Đã hủy', color: 'default' },
-  [TicketStatus.Triaged]: { label: 'Đã phân loại', color: 'blue' },
-  [TicketStatus.Assigned]: { label: 'Đã phân công', color: 'blue' },
-  [TicketStatus.PendingExternal]: { label: 'Chờ đối tác', color: 'warning' },
+  [TicketStatus.Draft]: { label: ticketStatusLabels.Draft, color: 'default' },
+  [TicketStatus.Submitted]: { label: ticketStatusLabels.Submitted, color: 'blue' },
+  [TicketStatus.InProgress]: { label: ticketStatusLabels.InProgress, color: 'processing' },
+  [TicketStatus.PendingUser]: { label: ticketStatusLabels.PendingUser, color: 'warning' },
+  [TicketStatus.Resolved]: { label: ticketStatusLabels.Resolved, color: 'success' },
+  [TicketStatus.Closed]: { label: ticketStatusLabels.Closed, color: 'default' },
+  [TicketStatus.Cancelled]: { label: ticketStatusLabels.Cancelled, color: 'default' },
+  [TicketStatus.Triaged]: { label: ticketStatusLabels.Triaged, color: 'blue' },
+  [TicketStatus.Assigned]: { label: ticketStatusLabels.Assigned, color: 'blue' },
+  [TicketStatus.PendingExternal]: { label: ticketStatusLabels.PendingExternal, color: 'warning' },
 } satisfies Record<TicketStatus, { label: string; color: string }>;
 
 /** Closed and Cancelled end the lifecycle: no transition or assignment command accepts them. */

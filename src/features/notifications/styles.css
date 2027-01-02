@@ -1,0 +1,204 @@
+/* ==========================================================================
+ * Notification Center — Soft UI Evolution (Futami S1)
+ * Scoped under .nf-drawer and .nf-bell-btn. Zero raw hex literals.
+ * ========================================================================== */
+.nf-bell-btn.ant-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nf-drawer .ant-drawer-content {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}
+
+.nf-drawer .ant-drawer-header {
+  border-bottom: var(--border-width) solid color-mix(in srgb, var(--border-default) 56%, transparent);
+  padding: 16px 20px;
+}
+
+.nf-drawer .ant-drawer-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: 16px 20px;
+}
+
+.nf-drawer-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.nf-drawer-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding-inline: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--action-primary-soft);
+  color: var(--action-primary);
+  font-size: 12px;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.nf-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface-subtle) 84%, var(--surface-page));
+  border: var(--border-width) solid color-mix(in srgb, var(--border-default) 44%, transparent);
+}
+
+.nf-toolbar .ant-btn {
+  border-radius: 10px;
+}
+
+.nf-error {
+  min-width: 0;
+}
+
+.nf-loading {
+  display: flex;
+  justify-content: center;
+  padding: 40px 0;
+}
+
+.nf-empty {
+  margin-block: 36px;
+}
+
+.nf-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nf-item-row {
+  margin: 0;
+  padding: 0;
+}
+
+.nf-item {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: start;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: var(--border-width) solid color-mix(in srgb, var(--border-default) 62%, transparent);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-fluid),
+    border-color var(--motion-fast) var(--ease-fluid),
+    box-shadow var(--motion-fast) var(--ease-fluid);
+}
+
+.nf-item--unread {
+  border-color: color-mix(in srgb, var(--action-primary) 42%, var(--border-default));
+  background: color-mix(in srgb, var(--action-primary-soft) 36%, var(--surface-raised));
+}
+
+.nf-item:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+.nf-item:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.nf-item:disabled {
+  opacity: 0.72;
+  cursor: wait;
+}
+
+.nf-item-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.nf-item-top .status-tag {
+  border-radius: 8px;
+  padding: 1px 7px;
+  font-size: 11px;
+}
+
+.nf-item-time {
+  margin-inline-start: auto;
+  font-size: 11px;
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.nf-item-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--action-primary);
+  flex-shrink: 0;
+}
+
+.nf-item-title {
+  font-size: var(--font-size-base);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.nf-item--read .nf-item-title {
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+}
+
+.nf-item-body.ant-typography {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.nf-item-cta {
+  font-size: 12px;
+  font-weight: var(--weight-medium);
+  color: var(--action-primary);
+}
+
+.nf-pagination {
+  display: flex;
+  justify-content: center;
+  padding-top: 4px;
+}
+
+@media (max-width: 575.98px) {
+  .nf-drawer .ant-drawer-header,
+  .nf-drawer .ant-drawer-body {
+    padding: 12px 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nf-item {
+    transition: none;
+  }
+}

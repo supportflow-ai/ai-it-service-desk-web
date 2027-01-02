@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { createTestWrapper } from '../../../../../tests/render';
+import { AppError } from '@/shared/api/httpError';
 import type { AgentTriageView } from '../../model/ai.types';
 import { AgentReviewPanel } from './AgentReviewPanel';
 
@@ -116,6 +117,39 @@ it('says when AI is not enabled for the ticket, and that manual work continues',
   renderPanel({ result: null, ticketRevision: null });
   expect(screen.getByText('Gợi ý AI chưa được bật cho ticket này.')).toBeInTheDocument();
   expect(screen.getByText(/xử lý thủ công như bình thường/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Phân tích bằng AI' })).not.toBeInTheDocument();
+});
+
+it('offers to run the first analysis when AI is enabled but the ticket has no result yet', async () => {
+  const onReanalyze = vi.fn();
+  renderPanel({ result: null, ticketRevision: null, onReanalyze });
+  expect(screen.getByText('Chưa có gợi ý AI cho ticket này.')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Phân tích bằng AI' }));
+  expect(onReanalyze).toHaveBeenCalledOnce();
+});
+
+it('ignores a click on the first-analysis button while it is running', async () => {
+  const onReanalyze = vi.fn();
+  renderPanel({ result: null, ticketRevision: null, onReanalyze, reanalyzing: true });
+  await userEvent.click(screen.getByRole('button', { name: /Phân tích bằng AI/ }));
+  expect(onReanalyze).not.toHaveBeenCalled();
+});
+
+it('shows a fixed error and keeps the first-analysis button usable to retry after a failure', () => {
+  renderPanel({
+    result: null, ticketRevision: null, onReanalyze: vi.fn(),
+    reanalyzeError: new AppError('Dịch vụ tạm thời chưa sẵn sàng.', 'http', 503),
+  });
+  expect(screen.getByText('Dịch vụ AI tạm thời không khả dụng. Hãy thử lại sau.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Phân tích bằng AI' })).toBeEnabled();
+});
+
+it('also offers the first-analysis action on a non-Success outcome once AI is enabled', async () => {
+  const onReanalyze = vi.fn();
+  renderPanel({ result: { ...analysis, outcome: 'Unavailable' }, ticketRevision: 1, onReanalyze });
+  expect(screen.getByText('Dịch vụ AI tạm thời không khả dụng.')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Phân tích bằng AI' }));
+  expect(onReanalyze).toHaveBeenCalledOnce();
 });
 
 it.each([
@@ -154,4 +188,43 @@ it('warns about manual-only and stale results, and offers a new analysis', async
   expect(screen.getByText('Gợi ý cũ')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Phân tích lại' }));
   expect(onReanalyze).toHaveBeenCalledOnce();
+});
+
+it.each([
+  { suggestedImpact: null, suggestedUrgency: 'High' as const, missingText: /AI chưa có gợi ý Mức ảnh hưởng nên/ },
+  { suggestedImpact: 'Low' as const, suggestedUrgency: null, missingText: /AI chưa có gợi ý Mức khẩn cấp nên/ },
+  { suggestedImpact: null, suggestedUrgency: null, missingText: /AI chưa có gợi ý Mức ảnh hưởng và Mức khẩn cấp nên/ },
+])('disables Accept when Impact or Urgency is missing while keeping Override and Reject usable: %j', async ({ suggestedImpact, suggestedUrgency, missingText }) => {
+  const onDecision = vi.fn(async () => {});
+  renderPanel({
+    result: { ...analysis, suggestedImpact, suggestedUrgency, impactConfidence: null, impactScore: null },
+    ticketRevision: 9,
+    onDecision,
+  });
+  expect(screen.getByText(missingText)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Chấp nhận' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Chọn giá trị khác' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Từ chối' })).toBeEnabled();
+  await userEvent.click(screen.getByRole('button', { name: 'Chấp nhận' }));
+  expect(onDecision).not.toHaveBeenCalled();
+
+  await userEvent.click(screen.getByRole('button', { name: 'Chọn giá trị khác' }));
+  await userEvent.click(screen.getByRole('combobox', { name: 'Mức ảnh hưởng thay thế' }));
+  await userEvent.click(await screen.findByTitle('Trung bình'));
+  await userEvent.click(screen.getByRole('textbox', { name: 'Lý do điều chỉnh' }));
+  await userEvent.paste('Bổ sung mức ảnh hưởng');
+  await userEvent.click(screen.getByRole('button', { name: 'Áp dụng' }));
+  await waitFor(() => expect(onDecision).toHaveBeenCalledExactlyOnceWith({
+    decision: 'Override', expectedRevision: 9, analysisId: 'analysis-1', impact: 'Medium', reason: 'Bổ sung mức ảnh hưởng',
+  }));
+});
+
+it('hides the missing Impact/Urgency notice when the whole card is already blocked or decided', () => {
+  const incomplete = { ...analysis, suggestedImpact: null, suggestedUrgency: null };
+  const { unmount } = renderPanel({ result: { ...incomplete, isStale: true }, ticketRevision: 5, onDecision: vi.fn(async () => {}) });
+  expect(screen.queryByText(/không thể chấp nhận trực tiếp/)).not.toBeInTheDocument();
+  unmount();
+
+  renderPanel({ result: { ...incomplete, decisionStatus: 'Rejected' }, ticketRevision: 5, onDecision: vi.fn(async () => {}) });
+  expect(screen.queryByText(/không thể chấp nhận trực tiếp/)).not.toBeInTheDocument();
 });

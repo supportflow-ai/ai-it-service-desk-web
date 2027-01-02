@@ -47,25 +47,32 @@ export function KnowledgeAdminPage() {
   }[articleListEmptyKind(filters, result !== undefined, articles.isError)];
 
   return (
-    <div style={{ maxWidth: 1300, margin: '0 auto' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, margin: '0 0 12px' }}>
-        <Typography.Title level={2} style={{ margin: 0, fontWeight: 700 }}>
-          Kho tri thức
-        </Typography.Title>
-        <Button type="primary" icon={<PlusOutlined />} onClick={writeNew} style={{ borderRadius: 6 }}>
-          Viết bài mới
-        </Button>
+    <div className="kb-page kb-page--wide">
+      <div className="kb-hero">
+        <div className="kb-hero-top">
+          <div className="kb-hero-title-wrap">
+            <Typography.Title level={2} className="kb-hero-title">
+              Kho tri thức
+            </Typography.Title>
+          </div>
+          <Button type="primary" icon={<PlusOutlined />} onClick={writeNew}>
+            Viết bài mới
+          </Button>
+        </div>
+        <Typography.Paragraph type="secondary" className="kb-hero-desc">
+          Quản lý bản nháp, xuất bản phiên bản mới và lưu trữ bài viết hướng dẫn nội bộ.
+        </Typography.Paragraph>
       </div>
 
       <KnowledgeToolbar filters={filters} totalCount={result?.totalCount} onChange={changeFilters} />
 
       {articles.error && (
-        <div style={{ marginBottom: 12 }}>
+        <div>
           <ErrorState error={articles.error} onRetry={() => { void articles.refetch(); }} />
         </div>
       )}
 
-      <Card styles={{ body: { padding: 0 } }} style={{ borderRadius: 8, borderColor: 'var(--bd)', overflow: 'hidden' }}>
+      <Card className="kb-sheet kb-sheet--flush" styles={{ body: { padding: 0 } }}>
         <KnowledgeTable
           result={result}
           loading={articles.isFetching}

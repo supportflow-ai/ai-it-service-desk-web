@@ -15,9 +15,15 @@ const mockDraftView: RequesterTriageView = {
   failureReason: null,
 };
 
-it('shows empty tip when title and description are too short', () => {
+it('shows awaiting-input tip when title and description are too short', () => {
   const { Wrapper } = createTestWrapper();
   render(<RequesterDraftTriagePanel title="" description="" />, { wrapper: Wrapper });
+  expect(screen.getByText('Nhập tiêu đề và mô tả để AI gợi ý danh mục.')).toBeInTheDocument();
+});
+
+it('shows not-enabled message when panel is disabled', () => {
+  const { Wrapper } = createTestWrapper();
+  render(<RequesterDraftTriagePanel title="" description="" enabled={false} />, { wrapper: Wrapper });
   expect(screen.getByText('Gợi ý AI chưa được bật. Bạn vẫn có thể gửi yêu cầu bình thường.')).toBeInTheDocument();
 });
 
@@ -45,6 +51,24 @@ it('sends both trimmed draft fields and renders the suggested category', async (
     description: 'Lỗi authentication timeout khi kết nối từ xa',
   });
   expect(screen.getByText('Độ tin cậy: Cao')).toBeInTheDocument();
+});
+
+it('shows a real error instead of "chưa được bật" when classify-draft fails for a real reason', async () => {
+  server.use(
+    http.post('http://localhost/api/ai/classify-draft', () => new HttpResponse(null, { status: 400 })),
+  );
+
+  const { Wrapper } = createTestWrapper();
+  render(
+    <RequesterDraftTriagePanel
+      title="Không thể kết nối VPN"
+      description="Lỗi authentication timeout khi kết nối từ xa"
+    />,
+    { wrapper: Wrapper },
+  );
+
+  expect(await screen.findByText(/lỗi hệ thống/)).toBeInTheDocument();
+  expect(screen.queryByText(/chưa được bật/)).not.toBeInTheDocument();
 });
 
 it('calls onApplyCategory when apply button is clicked', async () => {

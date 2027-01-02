@@ -1,0 +1,131 @@
+.sf-account-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  min-width: 0;
+}
+
+.sf-account-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.sf-account-title {
+  margin: 0 !important;
+  color: var(--text-primary);
+}
+
+.sf-account-subtitle {
+  margin: 0 !important;
+  color: var(--text-muted);
+}
+
+.sf-account-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.sf-account-card {
+  background: var(--surface-raised);
+  border-color: var(--border-default);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.sf-account-avatar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.sf-account-avatar {
+  flex-shrink: 0;
+  background: var(--action-primary-soft);
+  color: var(--action-primary);
+  font-weight: var(--weight-semibold);
+}
+
+.sf-account-avatar-meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.sf-account-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.sf-account-hint {
+  color: var(--text-muted);
+  font-size: var(--font-size-base);
+}
+
+.sf-account-secret-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-base);
+  background: var(--surface-subtle);
+  border: var(--border-width) solid var(--border-default);
+  overflow-wrap: anywhere;
+}
+
+.sf-account-recovery {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.sf-account-code-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-base);
+  background: var(--surface-subtle);
+  border: var(--border-width) solid var(--border-default);
+}
+
+.sf-account-code-item {
+  font-family: var(--font-mono);
+}
+
+.sf-account-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sf-account-filter-item {
+  min-width: 180px;
+  max-width: 100%;
+  flex: 1 1 180px;
+}
+
+@media (max-width: 575.98px) {
+  .sf-account-filter-item {
+    min-width: 100%;
+    flex: 1 1 100%;
+  }
+}

@@ -63,3 +63,82 @@ it('creates, renames and deactivates a team, and adds and removes a member, at t
     'DELETE',
   ]);
 });
+
+it('reads, upserts, and deletes category routing rules and reads ticket categories', async () => {
+  const teamId = '00000000-0000-0000-0000-0000000000a2';
+  const rule = {
+    categoryId: 'NET',
+    supportTeamId: teamId,
+    supportTeamName: 'Đội Mạng',
+    supportTeamCode: 'NET',
+    isActive: true,
+    updatedAt: '2026-12-23T10:00:00Z',
+  };
+  const calls: string[] = [];
+  server.use(
+    http.get('http://localhost/api/support-teams/routing-rules', () => HttpResponse.json([rule])),
+    http.put('http://localhost/api/support-teams/routing-rules/NET', async ({ request }) => {
+      calls.push(`PUT ${JSON.stringify(await request.json())}`);
+      return HttpResponse.json({ ...rule, isActive: false });
+    }),
+    http.delete('http://localhost/api/support-teams/routing-rules/NET', () => {
+      calls.push('DELETE NET');
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.get('http://localhost/api/categories', () => HttpResponse.json([
+      { code: 'NET', name: 'Mạng nội bộ', description: 'Wi-Fi, LAN', defaultPriority: 'Medium' },
+    ])),
+  );
+
+  expect(await supportTeamApi.getRoutingRules()).toEqual([rule]);
+  expect((await supportTeamApi.upsertRoutingRule('NET', { supportTeamId: teamId, isActive: false })).isActive).toBe(false);
+  await supportTeamApi.deleteRoutingRule('NET');
+  expect(await supportTeamApi.getTicketCategories()).toEqual([
+    { code: 'NET', name: 'Mạng nội bộ', description: 'Wi-Fi, LAN', defaultPriority: 'Medium' },
+  ]);
+  expect(calls).toEqual([`PUT {"supportTeamId":"${teamId}","isActive":false}`, 'DELETE NET']);
+
+  server.use(http.get('http://localhost/api/support-teams/routing-rules', () => HttpResponse.json([{ categoryId: 'NET' }])));
+  await expect(supportTeamApi.getRoutingRules()).rejects.toMatchObject({ kind: 'invalid-response' });
+});
+
+it('preserves optional revision on teams and routing rules, rejects malformed revision, and sends expectedRevision', async () => {
+  const id = '00000000-0000-0000-0000-0000000000a1';
+  const team = { id, code: 'NET', name: 'Đội Mạng', isTriageQueue: false, isActive: true, members: [], revision: 3 };
+  const rule = {
+    categoryId: 'NET',
+    supportTeamId: id,
+    supportTeamName: 'Đội Mạng',
+    supportTeamCode: 'NET',
+    isActive: true,
+    updatedAt: '2026-12-23T10:00:00Z',
+    revision: 5,
+  };
+  const calls: string[] = [];
+  server.use(
+    http.get('http://localhost/api/support-teams', () => HttpResponse.json([team])),
+    http.put(`http://localhost/api/support-teams/${id}`, async ({ request }) => {
+      calls.push(`PUT team ${JSON.stringify(await request.json())}`);
+      return HttpResponse.json({ ...team, name: 'Đội Mạng 2', revision: 4 });
+    }),
+    http.get('http://localhost/api/support-teams/routing-rules', () => HttpResponse.json([rule])),
+    http.put('http://localhost/api/support-teams/routing-rules/NET', async ({ request }) => {
+      calls.push(`PUT rule ${JSON.stringify(await request.json())}`);
+      return HttpResponse.json({ ...rule, isActive: false, revision: 6 });
+    }),
+  );
+
+  expect((await supportTeamApi.getSupportTeams())[0]?.revision).toBe(3);
+  expect((await supportTeamApi.updateSupportTeam(id, { name: 'Đội Mạng 2', isActive: true, expectedRevision: 3 })).revision).toBe(4);
+  expect((await supportTeamApi.getRoutingRules())[0]?.revision).toBe(5);
+  expect((await supportTeamApi.upsertRoutingRule('NET', { supportTeamId: id, isActive: false, expectedRevision: 5 })).revision).toBe(6);
+  expect(calls).toEqual([
+    'PUT team {"name":"Đội Mạng 2","isActive":true,"expectedRevision":3}',
+    `PUT rule {"supportTeamId":"${id}","isActive":false,"expectedRevision":5}`,
+  ]);
+
+  server.use(http.get('http://localhost/api/support-teams', () => HttpResponse.json([{ ...team, revision: 'bad' }])));
+  await expect(supportTeamApi.getSupportTeams()).rejects.toMatchObject({ kind: 'invalid-response' });
+  server.use(http.get('http://localhost/api/support-teams/routing-rules', () => HttpResponse.json([{ ...rule, revision: 1.5 }])));
+  await expect(supportTeamApi.getRoutingRules()).rejects.toMatchObject({ kind: 'invalid-response' });
+});

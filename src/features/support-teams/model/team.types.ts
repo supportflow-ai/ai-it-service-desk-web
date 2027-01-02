@@ -13,6 +13,7 @@ export interface SupportTeamDto {
   isTriageQueue: boolean;
   isActive: boolean;
   members: SupportTeamMemberDto[];
+  revision?: number;
 }
 
 /** POST /support-teams (Admin). The code cannot be changed afterwards; a code already in use gives 409. */
@@ -25,10 +26,34 @@ export interface CreateSupportTeamPayload {
 export interface UpdateSupportTeamPayload {
   name: string;
   isActive: boolean;
+  expectedRevision?: number | null;
 }
 
 /** POST /support-teams/{id}/members (Admin or the team's lead): the user must be an Agent or Admin. */
 export interface AddTeamMemberPayload {
   userId: string;
   isLead: boolean;
+}
+
+export interface CategoryRoutingRuleDto {
+  categoryId: string;
+  supportTeamId: string;
+  supportTeamName: string | null;
+  supportTeamCode: string | null;
+  isActive: boolean;
+  updatedAt: string;
+  revision?: number;
+}
+
+export interface UpsertCategoryRoutingRulePayload {
+  supportTeamId: string;
+  isActive: boolean;
+  expectedRevision?: number | null;
+}
+
+export interface TicketCategoryMetadataDto {
+  code: string;
+  name: string;
+  description: string | null;
+  defaultPriority: string | null;
 }

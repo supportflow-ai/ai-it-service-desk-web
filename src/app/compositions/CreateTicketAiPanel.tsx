@@ -21,6 +21,7 @@ export function CreateTicketAiPanel({
   onApplyCategory,
 }: CreateTicketAiPanelProps) {
   const { sessionVersion } = useAuth();
+  const requesterAiEnabled = import.meta.env.VITE_ENABLE_REQUESTER_AI_PANEL !== 'false';
   return (
     <ErrorBoundary compact fallbackTitle="Không hiển thị được gợi ý AI">
       <Suspense fallback={null}>
@@ -31,6 +32,7 @@ export function CreateTicketAiPanel({
           description={description}
           selectedCategory={selectedCategory}
           onApplyCategory={onApplyCategory}
+          enabled={requesterAiEnabled}
         />
       </Suspense>
     </ErrorBoundary>

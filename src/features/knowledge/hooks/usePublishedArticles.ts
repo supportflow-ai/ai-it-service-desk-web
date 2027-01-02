@@ -13,3 +13,13 @@ export function usePublishedArticles(filters: PublishedSearchFilters) {
     enabled: status === 'authenticated',
   });
 }
+
+/** Tag suggestions visible to the signed-in reader/author (`GET /knowledge/tags`). */
+export function useKnowledgeTags() {
+  const { sessionVersion, status } = useAuth();
+  return useQuery({
+    queryKey: knowledgeKeys.tags(sessionVersion),
+    queryFn: ({ signal }) => knowledgeApi.getTags(signal),
+    enabled: status === 'authenticated',
+  });
+}

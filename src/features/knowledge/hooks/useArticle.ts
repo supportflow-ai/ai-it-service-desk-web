@@ -16,3 +16,13 @@ export function useArticle(id: string) {
     enabled: status === 'authenticated' && isArticleId(id),
   });
 }
+
+/** Fetches the published version history (V1, V2, ...) for an article. */
+export function useArticleVersions(articleId: string, enabled = true) {
+  const { sessionVersion } = useAuth();
+  return useQuery({
+    queryKey: knowledgeKeys.versions(sessionVersion, articleId),
+    queryFn: ({ signal }) => knowledgeApi.getArticleVersions(articleId, signal),
+    enabled: enabled && isArticleId(articleId),
+  });
+}

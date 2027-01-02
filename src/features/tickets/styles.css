@@ -1,31 +1,133 @@
 /* Priority styling */
 .pri {
-  font-weight: 600;
-  font-size: 12px;
+  font-weight: var(--weight-semibold);
+  font-size: var(--font-size-sm);
 }
 .pri.p1 {
-  color: var(--er);
+  color: var(--status-danger-text);
 }
 .pri.p2 {
-  color: var(--wn);
+  color: var(--status-warning-text);
 }
 .pri.p3 {
-  color: var(--tx2);
+  color: var(--text-muted);
 }
 .pri.p4 {
-  color: var(--tx3);
+  color: var(--text-subtle);
+}
+
+/* Queue tabs and responsive filter bar (P2B-1) */
+.tk-queue-tabs {
+  display: flex;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  border-bottom: 1px solid var(--border-default);
+  margin-bottom: var(--space-2);
+  padding: 4px 2px;
+  gap: 2px;
+}
+.tk-queue-tab {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  transition: color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
+}
+.tk-queue-tab:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: -2px;
+}
+.tk-queue-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 176px), 1fr));
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  width: 100%;
+}
+.tk-queue-filters > * {
+  width: 100%;
+  min-width: 0;
+}
+.tk-queue-scope-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.tk-queue-search-row {
+  margin-top: var(--space-2);
+  margin-bottom: var(--space-2);
+  max-width: 420px;
+  width: 100%;
+}
+.tk-my-toolbar {
+  margin-bottom: var(--space-4);
+}
+.tk-my-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+  width: 100%;
+}
+.tk-clear-filters-btn {
+  padding-inline: 8px;
+  flex-shrink: 0;
+}
+@media (max-width: 639.98px) {
+  .tk-my-filters {
+    grid-template-columns: 1fr;
+  }
+  .tk-queue-search-row {
+    max-width: none;
+  }
+}
+
+/* Prevent narrow status tag wrapping inside dashboard table (P2B-3) */
+.tk-status-cell,
+.tk-status-cell .status-tag {
+  white-space: nowrap;
+}
+
+/* Accessible dark/light contrast overrides for action buttons */
+.tk-btn-resolve:not(:disabled) {
+  background: var(--action-primary);
+  border-color: var(--action-primary);
+  color: var(--on-primary);
+}
+.tk-btn-resolve:not(:disabled):hover {
+  background: var(--action-primary-hover);
+  border-color: var(--action-primary-hover);
+  color: var(--on-primary);
+}
+.ant-btn.ant-btn-primary.tk-btn-internal:not(:disabled):not(.ant-btn-disabled) {
+  background: var(--accent);
+  border-color: var(--accent-ink);
+  color: var(--on-accent);
+  transition: none;
+}
+.ant-btn.ant-btn-primary.tk-btn-internal:not(:disabled):not(.ant-btn-disabled):hover,
+.ant-btn.ant-btn-primary.tk-btn-internal:not(:disabled):not(.ant-btn-disabled):active {
+  background: var(--accent-hover);
+  border-color: var(--accent-ink);
+  color: var(--on-accent);
+}
+.tk-btn-resolve:focus-visible,
+.tk-btn-internal:focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }
 
 /* Activity Timeline */
 .activity-tl {
-  margin: 16px 0 0;
+  margin: var(--space-4) 0 0;
   padding: 0;
   list-style: none;
 }
 .activity-tl li {
   position: relative;
-  padding: 0 0 16px 20px;
-  border-left: 1px solid var(--bd2);
+  padding: 0 0 var(--space-4) var(--space-5);
+  border-left: 1px solid var(--border-strong);
   margin-left: 6px;
   font-size: 13px;
 }
@@ -37,16 +139,17 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--bd2);
+  background: var(--border-strong);
 }
 
 /* Message styling */
 .msg-card {
-  border: 1px solid var(--bd);
-  border-radius: 8px;
-  background: var(--sf);
-  padding: 12px 14px;
-  margin-bottom: 12px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  padding: var(--space-3) 14px;
+  margin-bottom: var(--space-3);
+  overflow-wrap: anywhere;
 }
 .msg-card.note {
   background: var(--note);
@@ -55,29 +158,32 @@
 .msg-card header {
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
-  color: var(--tx2);
-  margin-bottom: 4px;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--text-muted);
+  margin-bottom: var(--space-1);
 }
 
 /* Stale Banner */
 .stale-banner {
-  background: var(--wns);
-  color: var(--wn);
-  padding: 8px 10px;
-  border-radius: 6px;
+  background: var(--status-warning-bg);
+  color: var(--status-warning-text);
+  padding: var(--space-2) 10px;
+  border-radius: var(--radius-base);
   font-size: 13px;
-  margin-top: 12px;
+  margin-top: var(--space-3);
   border: 1px solid var(--noteb);
 }
 
 /* Attachment styling */
 .att-row {
   display: flex;
-  gap: 12px;
+  gap: var(--space-3);
   align-items: center;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--bd);
+  flex-wrap: wrap;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border-default);
   font-size: 13px;
 }
 .att-row:last-child {
@@ -86,10 +192,11 @@
 .att-grow {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 .att-prog {
   height: 4px;
-  background: var(--sf2);
+  background: var(--surface-subtle);
   border-radius: 2px;
   margin-top: 6px;
   overflow: hidden;
@@ -97,6 +204,2251 @@
 .att-prog i {
   display: block;
   height: 100%;
-  background: var(--pr);
+  background: var(--action-primary);
   border-radius: 2px;
+}
+
+/* ==========================================================================
+ * Representative Ticket Workspace Sample — Soft UI Evolution (Futami S1)
+ * Three-layer scoped tokens under .tk-workspace so other screens stay untouched.
+ * Zero raw hex literals: every color/surface derives from approved S1 tokens.
+ * ========================================================================== */
+.tk-workspace {
+  /* Layer 1→2 scoped radius hierarchy (no uniform 8px card grid) */
+  --tk-r-surface: 20px;
+  --tk-r-organic: 22px 14px 20px 12px;
+  --tk-r-organic-alt: 15px 22px 13px 20px;
+  --tk-r-panel: 16px;
+  --tk-r-inset: 12px;
+  --tk-r-message: 6px 14px 14px 14px;
+  --tk-r-control: 10px;
+  --tk-r-soft-tag: 8px;
+  --tk-r-micro: 6px;
+
+  /* Layer 2 semantic tonal surfaces (warm Futami layering, light mode) */
+  --tk-surface-sheet: var(--surface-raised);
+  --tk-surface-hero: linear-gradient(
+    158deg,
+    color-mix(in srgb, var(--surface-subtle) 72%, var(--surface-raised)) 0%,
+    var(--surface-raised) 58%
+  );
+  --tk-surface-nest: color-mix(in srgb, var(--surface-subtle) 82%, var(--surface-page));
+  --tk-surface-msg: color-mix(in srgb, var(--surface-subtle) 46%, var(--surface-raised));
+  --tk-surface-row: color-mix(in srgb, var(--surface-subtle) 58%, var(--surface-raised));
+  --tk-surface-warm: color-mix(in srgb, var(--note) 90%, var(--surface-raised));
+  --tk-surface-ai-wash: linear-gradient(
+    168deg,
+    color-mix(in srgb, var(--accent-soft) 68%, var(--surface-raised)) 0%,
+    color-mix(in srgb, var(--note) 32%, var(--surface-raised)) 28%,
+    var(--surface-raised) 58%
+  );
+  --tk-surface-info-well: color-mix(in srgb, var(--status-info-bg) 82%, var(--surface-raised));
+
+  /* Lighter hairline & warm borders */
+  --tk-border-hairline: color-mix(in srgb, var(--border-default) 64%, transparent);
+  --tk-border-soft: color-mix(in srgb, var(--border-default) 44%, transparent);
+  --tk-border-warm: color-mix(in srgb, var(--noteb) 54%, transparent);
+  --tk-border-warm-strong: color-mix(in srgb, var(--accent-ink) 48%, transparent);
+  --tk-border-danger-soft: color-mix(in srgb, var(--status-danger-text) 42%, transparent);
+
+  /* Gentle diffuse shadows (only where elevation aids grouping) */
+  --tk-shadow-float:
+    0 1px 2px color-mix(in srgb, var(--palette-ink) 4%, transparent),
+    0 10px 28px -12px color-mix(in srgb, var(--palette-ink) 9%, transparent);
+  --tk-shadow-soft:
+    0 1px 2px color-mix(in srgb, var(--palette-ink) 3%, transparent),
+    0 6px 18px -10px color-mix(in srgb, var(--palette-ink) 6%, transparent);
+  --tk-shadow-btn: 0 2px 6px -2px color-mix(in srgb, var(--palette-ink) 12%, transparent);
+
+  max-width: 1380px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+:root[data-theme="dark"] .tk-workspace {
+  --tk-surface-sheet: var(--surface-raised);
+  --tk-surface-hero: linear-gradient(
+    158deg,
+    color-mix(in srgb, var(--surface-elevated) 92%, var(--surface-subtle)) 0%,
+    var(--surface-raised) 62%
+  );
+  --tk-surface-nest: color-mix(in srgb, var(--surface-subtle) 88%, var(--surface-raised));
+  --tk-surface-msg: color-mix(in srgb, var(--surface-elevated) 84%, var(--surface-subtle));
+  --tk-surface-row: color-mix(in srgb, var(--surface-elevated) 78%, var(--surface-subtle));
+  --tk-surface-warm: color-mix(in srgb, var(--note) 92%, var(--surface-raised));
+  --tk-surface-ai-wash: linear-gradient(
+    168deg,
+    color-mix(in srgb, var(--accent-soft) 72%, var(--surface-raised)) 0%,
+    color-mix(in srgb, var(--note) 30%, var(--surface-raised)) 28%,
+    var(--surface-raised) 60%
+  );
+  --tk-surface-info-well: color-mix(in srgb, var(--status-info-bg) 88%, var(--surface-raised));
+
+  --tk-border-hairline: color-mix(in srgb, var(--border-default) 82%, transparent);
+  --tk-border-soft: color-mix(in srgb, var(--border-default) 56%, transparent);
+  --tk-border-warm: color-mix(in srgb, var(--noteb) 62%, transparent);
+  --tk-border-warm-strong: color-mix(in srgb, var(--accent-ink) 52%, transparent);
+
+  --tk-shadow-float:
+    inset 0 1px 0 color-mix(in srgb, var(--text-primary) 5%, transparent),
+    0 12px 30px -14px rgb(0 0 0 / 52%);
+  --tk-shadow-soft:
+    inset 0 1px 0 color-mix(in srgb, var(--text-primary) 4%, transparent),
+    0 6px 18px -10px rgb(0 0 0 / 40%);
+  --tk-shadow-btn: 0 2px 8px -2px rgb(0 0 0 / 38%);
+}
+
+.tk-ws-stack {
+  width: 100%;
+}
+
+/* Softened controls scoped to workspace */
+.tk-workspace .ant-btn:not(.tk-queue-tab) {
+  border-radius: var(--tk-r-control) !important;
+  transition:
+    background-color var(--motion-base) var(--ease-fluid),
+    border-color var(--motion-base) var(--ease-fluid),
+    color var(--motion-base) var(--ease-fluid),
+    box-shadow var(--motion-base) var(--ease-fluid),
+    transform var(--motion-fast) var(--ease-fluid);
+}
+
+.tk-workspace .ant-btn-default:not(:disabled) {
+  border-color: var(--tk-border-hairline);
+  background: var(--tk-surface-sheet);
+}
+
+.tk-workspace .ant-btn-default:not(:disabled):hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+.tk-workspace .ant-btn-primary:not(:disabled):not(.tk-btn-internal) {
+  box-shadow: var(--tk-shadow-btn);
+}
+
+.tk-workspace .ant-select-selector {
+  border-radius: var(--tk-r-control) !important;
+  border-color: var(--tk-border-hairline) !important;
+  background: var(--tk-surface-sheet) !important;
+}
+
+.tk-workspace .ant-input,
+.tk-workspace .ant-input-affix-wrapper {
+  border-radius: var(--tk-r-inset);
+  border-color: var(--tk-border-hairline);
+  background: color-mix(in srgb, var(--surface-page) 82%, var(--surface-subtle));
+  transition:
+    border-color var(--motion-base) var(--ease-fluid),
+    background-color var(--motion-base) var(--ease-fluid),
+    box-shadow var(--motion-base) var(--ease-fluid);
+}
+
+.tk-workspace .ant-input:focus,
+.tk-workspace .ant-input-focused,
+.tk-workspace .ant-input:focus-visible {
+  background: var(--tk-surface-sheet);
+  border-color: var(--action-primary);
+}
+
+/* Keep focus rings crisp & unmistakable for keyboard users */
+.tk-workspace :where(a[href], button, input, select, textarea, [tabindex]):focus-visible,
+.tk-workspace :is(button, a).ant-btn:not(:disabled):focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+/* Calm breadcrumb */
+.tk-ws-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.tk-ws-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: var(--weight-medium);
+  color: var(--action-primary);
+  text-decoration: none;
+  border-radius: var(--tk-r-soft-tag);
+  padding: 4px 10px;
+  margin-inline-start: -10px;
+  transition:
+    color var(--motion-fast) var(--ease-fluid),
+    background-color var(--motion-fast) var(--ease-fluid);
+}
+
+.tk-ws-back-link:hover {
+  color: var(--action-primary-hover);
+  background: var(--surface-hover);
+}
+
+.tk-ws-breadcrumb-sep {
+  color: var(--text-subtle);
+  opacity: 0.7;
+}
+
+.tk-ws-breadcrumb-id {
+  color: var(--text-subtle);
+  overflow-wrap: anywhere;
+}
+
+.tk-ws-banner {
+  margin: 0;
+}
+
+/* Structural fix for narrow Alerts with action buttons (resolves S2 caveat). */
+.tk-ws-alert.ant-alert {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--space-2);
+  row-gap: var(--space-2);
+  padding: 12px 14px;
+  border-radius: var(--tk-r-inset);
+  border-width: var(--border-width);
+  box-shadow: none;
+}
+
+.tk-ws-alert.ant-alert-warning {
+  background: var(--status-warning-bg);
+  border-color: var(--tk-border-warm);
+}
+
+.tk-ws-alert.ant-alert-warning .ant-btn-default:not(:disabled) {
+  border-color: var(--tk-border-warm-strong);
+  background: color-mix(in srgb, var(--surface-raised) 84%, var(--status-warning-bg));
+  color: var(--text-primary);
+}
+
+.tk-ws-alert.ant-alert-warning .ant-btn-default:not(:disabled):hover {
+  border-color: var(--accent-ink);
+  background: var(--surface-raised);
+}
+
+.tk-ws-alert.ant-alert-info {
+  background: var(--tk-surface-info-well);
+  border-color: transparent;
+}
+
+.tk-ws-alert.ant-alert-error {
+  background: var(--status-danger-bg);
+  border-color: var(--tk-border-danger-soft);
+}
+
+.tk-ws-alert .ant-alert-icon {
+  margin-inline-end: 0;
+  margin-top: 3px;
+}
+
+.tk-ws-alert .ant-alert-content {
+  min-width: 0;
+}
+
+.tk-ws-alert .ant-alert-message,
+.tk-ws-alert .ant-alert-description {
+  overflow-wrap: anywhere;
+}
+
+.tk-ws-alert .ant-alert-action {
+  grid-column: 2;
+  justify-self: start;
+  margin-inline-start: 0;
+}
+
+/* Signature organic surface #1: Ticket Header hero */
+.tk-ws-header-card.ant-card {
+  border-radius: var(--tk-r-organic);
+  border: var(--border-width) solid var(--tk-border-hairline);
+  background: var(--tk-surface-hero);
+  box-shadow: var(--tk-shadow-float);
+  overflow: hidden;
+}
+
+.tk-ws-header-card .ant-card-body {
+  padding: var(--space-6) 28px;
+}
+
+.tk-ws-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Futami editorial green dash echoing S3 landing kicker */
+.tk-ws-header-top .ant-space::before {
+  content: "";
+  display: inline-block;
+  width: 20px;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--action-primary);
+  margin-inline-end: 2px;
+  flex-shrink: 0;
+}
+
+.tk-ws-ticket-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--tk-r-soft-tag);
+  border: 0;
+  background: var(--tk-surface-nest);
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.tk-ws-title.ant-typography {
+  margin: var(--space-3) 0 0;
+  font-weight: 700;
+  font-size: clamp(1.3rem, 1.9vw, 1.625rem);
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.tk-ws-description-wrap {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--tk-border-soft);
+}
+
+.tk-ws-description.ant-typography {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-base);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 72ch;
+}
+
+/* 2-column responsive workspace grid (Main first in DOM for mobile readability) */
+.tk-ws-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.tk-ws-main,
+.tk-ws-rail,
+.tk-ws-ai-slot {
+  min-width: 0;
+}
+
+@media (min-width: 1180px) {
+  .tk-ws-grid {
+    grid-template-columns: minmax(0, 1fr) clamp(348px, 31vw, 412px);
+  }
+}
+
+/* Command Toolbar: borderless calm recessed strip (not a framed card) */
+.tk-ws-command-band .ant-card {
+  border-radius: var(--tk-r-inset) !important;
+  border: var(--border-width) solid transparent !important;
+  background: var(--tk-surface-nest) !important;
+  box-shadow: none !important;
+}
+
+:root[data-theme="dark"] .tk-workspace .tk-ws-command-band .ant-card {
+  border-color: var(--tk-border-soft) !important;
+}
+
+.tk-ws-command-band .ant-card-head {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border-bottom: var(--border-width) solid var(--tk-border-soft);
+  font-size: 13px;
+}
+
+.tk-ws-command-band .ant-card-head-title {
+  padding: 10px 0;
+  color: var(--text-muted);
+  font-weight: var(--weight-semibold);
+}
+
+.tk-ws-command-band .ant-card-body {
+  padding: var(--space-3) var(--space-4);
+}
+
+.tk-ws-command-band .ant-btn {
+  min-height: 36px;
+  padding-inline: 16px;
+}
+
+@media (min-width: 768px) {
+  .tk-ws-command-band .ant-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 18px;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .tk-ws-command-band .ant-card-head {
+    flex: 0 0 auto;
+    min-height: 0;
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .tk-ws-command-band .ant-card-head-title {
+    padding: 0;
+  }
+
+  .tk-ws-command-band .ant-card-body {
+    flex: 1 1 320px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .tk-ws-command-band .ant-card-body > .ant-alert {
+    width: 100%;
+  }
+}
+
+/* Primary reading sheet: Activity Timeline (soft floating sheet, borderless messages) */
+.tk-ws-timeline-band .ant-card {
+  border-radius: var(--tk-r-surface) !important;
+  border: var(--border-width) solid var(--tk-border-hairline) !important;
+  background: var(--tk-surface-sheet) !important;
+  box-shadow: var(--tk-shadow-float) !important;
+}
+
+.tk-ws-timeline-band .ant-card-head {
+  border-bottom: var(--border-width) solid var(--tk-border-soft);
+  padding: 2px var(--space-6) 0;
+}
+
+.tk-ws-timeline-band .ant-card-body {
+  padding: var(--space-5) var(--space-6);
+}
+
+.tk-ws-timeline-band .ant-card-body > .ant-space {
+  gap: 14px !important;
+}
+
+.tk-ws-timeline-band .msg-card {
+  position: relative;
+  margin-bottom: 0;
+  margin-inline-start: 20px;
+  border-radius: var(--tk-r-message);
+  border: 0;
+  background: var(--tk-surface-msg);
+  padding: 14px 18px;
+}
+
+.tk-ws-timeline-band .msg-card header {
+  margin-bottom: 6px;
+}
+
+.tk-ws-timeline-band .msg-card::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -16px;
+  top: -12px;
+  bottom: -12px;
+  width: 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--border-default) 72%, transparent);
+}
+
+.tk-ws-timeline-band .ant-space-item:first-child .msg-card::before {
+  top: 18px;
+}
+
+.tk-ws-timeline-band .ant-space-item:last-child .msg-card::before {
+  bottom: calc(100% - 22px);
+}
+
+.tk-ws-timeline-band .msg-card::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: -19.5px;
+  top: 16px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--action-primary);
+  box-shadow: 0 0 0 3px var(--tk-surface-sheet);
+}
+
+.tk-ws-timeline-band .msg-card.note {
+  background: var(--tk-surface-warm);
+  border: var(--border-width) solid var(--tk-border-warm);
+}
+
+.tk-ws-timeline-band .msg-card.note::after {
+  background: var(--accent-ink);
+}
+
+/* Composer sheet: calm secondary raised surface */
+.tk-ws-composer-band .ant-card {
+  border-radius: var(--tk-r-panel) !important;
+  border: var(--border-width) solid var(--tk-border-hairline) !important;
+  background: var(--tk-surface-sheet) !important;
+  box-shadow: var(--tk-shadow-soft) !important;
+}
+
+.tk-ws-composer-band .ant-card-head {
+  border-bottom: var(--border-width) solid var(--tk-border-soft);
+  padding: 2px var(--space-6) 0;
+}
+
+.tk-ws-composer-band .ant-card-body {
+  padding: var(--space-4) var(--space-6) var(--space-5);
+}
+
+.tk-ws-composer-band [role="group"][aria-label="Loại phản hồi"] {
+  border-bottom-color: var(--tk-border-soft) !important;
+  gap: 6px !important;
+  margin-bottom: 14px !important;
+}
+
+.tk-ws-composer-band .tk-queue-tab {
+  border-radius: var(--tk-r-soft-tag) var(--tk-r-soft-tag) 0 0 !important;
+  padding: 8px 14px !important;
+  transition:
+    color var(--motion-base) var(--ease-fluid),
+    background-color var(--motion-base) var(--ease-fluid),
+    border-color var(--motion-base) var(--ease-fluid);
+}
+
+.tk-ws-composer-band .tk-queue-tab[aria-pressed="true"]:last-child {
+  border-bottom-color: var(--accent-ink) !important;
+  color: var(--status-warning-text) !important;
+  background: var(--accent-soft);
+}
+
+.tk-ws-composer-band .ant-input-textarea-show-count::after {
+  margin-top: 6px;
+}
+
+/* Attachments sheet: quiet panel with borderless open-hover rows */
+.tk-ws-attachments-band .ant-card {
+  border-radius: var(--tk-r-panel) !important;
+  border: var(--border-width) solid var(--tk-border-hairline) !important;
+  background: var(--tk-surface-sheet) !important;
+  box-shadow: none !important;
+}
+
+.tk-ws-attachments-band .ant-card-head {
+  border-bottom: var(--border-width) solid var(--tk-border-soft);
+  padding: 2px var(--space-6) 0;
+}
+
+.tk-ws-attachments-band .ant-card-head-wrapper {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+}
+
+.tk-ws-attachments-band .ant-card-head-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  overflow: visible;
+  white-space: normal;
+}
+
+.tk-ws-attachments-band .ant-card-extra {
+  margin-inline-start: auto;
+  padding: 0;
+}
+
+.tk-ws-attachments-band .ant-card-body {
+  padding: var(--space-4) var(--space-6);
+}
+
+/* Override inline bordered box rows inside .tk-workspace without touching shared view */
+.tk-ws-attachments-band .ant-card-body > .ant-space > .ant-space-item > div {
+  background: var(--tk-surface-row) !important;
+  border: 0 !important;
+  border-radius: var(--tk-r-inset) !important;
+  padding: 10px 14px !important;
+  transition: background-color var(--motion-fast) var(--ease-fluid);
+}
+
+.tk-ws-attachments-band .ant-card-body > .ant-space > .ant-space-item > div:hover {
+  background: var(--surface-hover) !important;
+}
+
+/* Context rail: Metadata ledger (borderless warm tinted surface, no shadow) */
+.tk-ws-meta-card.ant-card {
+  border-radius: var(--tk-r-panel);
+  border: var(--border-width) solid transparent;
+  background: var(--tk-surface-nest);
+  box-shadow: none;
+  font-size: 13px;
+}
+
+:root[data-theme="dark"] .tk-workspace .tk-ws-meta-card.ant-card {
+  border-color: var(--tk-border-soft);
+}
+
+.tk-ws-meta-card .ant-card-head {
+  padding: 2px var(--space-5) 0;
+  border-bottom: var(--border-width) solid var(--tk-border-soft);
+}
+
+.tk-ws-meta-card .ant-card-body {
+  padding: var(--space-4) var(--space-5);
+}
+
+.tk-ws-meta-grid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px var(--space-4);
+}
+
+.tk-ws-meta-item {
+  min-width: 0;
+  padding-bottom: 10px;
+  border-bottom: var(--border-width) solid var(--tk-border-soft);
+}
+
+.tk-ws-meta-item--wide {
+  grid-column: 1 / -1;
+}
+
+.tk-ws-meta-item:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.tk-ws-meta-label {
+  color: var(--text-subtle);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-compact);
+  margin-bottom: 3px;
+}
+
+.tk-ws-meta-value {
+  margin: 0;
+  color: var(--text-primary);
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+/* Soften nested tags in metadata & AI rows so page does not look like bubble soup */
+.tk-ws-meta-card .status-tag,
+.tk-ai-suggestion-value .status-tag {
+  border-radius: var(--tk-r-soft-tag);
+  padding: 2px 8px;
+}
+
+.tk-ws-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* SLA dual-clock panel: soft sheet with borderless recessed clocks */
+.tk-ws-sla-card.ant-card {
+  border-radius: var(--tk-r-panel);
+  border: var(--border-width) solid var(--tk-border-hairline);
+  background: var(--tk-surface-sheet);
+  box-shadow: var(--tk-shadow-soft);
+  font-size: 13px;
+}
+
+.tk-ws-sla-card .ant-card-head {
+  padding: 2px var(--space-5) 0;
+  border-bottom: var(--border-width) solid var(--tk-border-soft);
+}
+
+.tk-ws-sla-card .ant-card-body {
+  padding: var(--space-4) var(--space-5);
+}
+
+.tk-sla-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+@media (min-width: 520px) {
+  .tk-sla-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.tk-sla-clock {
+  padding: 12px 14px;
+  border-radius: var(--tk-r-inset);
+  border: var(--border-width) solid transparent;
+  background: var(--tk-surface-nest);
+  min-width: 0;
+}
+
+.tk-sla-clock--breached {
+  border-color: var(--tk-border-danger-soft);
+  background: var(--status-danger-bg);
+}
+
+.tk-sla-clock-title {
+  display: block;
+  font-size: 12px;
+  color: var(--text-primary);
+  line-height: var(--line-height-compact);
+}
+
+.tk-sla-clock-empty {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.tk-sla-clock-state {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: var(--line-height-compact);
+}
+
+.tk-sla-rows {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: var(--border-width) solid var(--tk-border-soft);
+}
+
+.tk-sla-row {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px var(--space-2);
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.tk-sla-row-label {
+  color: var(--text-subtle);
+}
+
+.tk-sla-row-value {
+  color: var(--text-primary);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tk-sla-evaluated {
+  display: block;
+  font-size: 12px;
+  margin-top: 10px;
+  line-height: var(--line-height-compact);
+}
+
+/* Assignment Card: calm sheet + borderless soft team badge */
+.tk-ws-assignment-card.ant-card {
+  border-radius: var(--tk-r-panel);
+  border: var(--border-width) solid var(--tk-border-hairline);
+  background: var(--tk-surface-sheet);
+  box-shadow: var(--tk-shadow-soft);
+}
+
+.tk-ws-assignment-card .ant-card-head {
+  padding: 2px var(--space-5) 0;
+  border-bottom: var(--border-width) solid var(--tk-border-soft);
+}
+
+.tk-ws-assignment-card .ant-card-body {
+  padding: var(--space-4) var(--space-5);
+}
+
+.tk-ws-assignment-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: var(--border-width) solid var(--tk-border-soft);
+}
+
+.tk-ws-assignment-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+
+.tk-ws-assignment-label {
+  font-size: var(--font-size-sm);
+}
+
+.tk-ws-assignment-person {
+  font-size: 13px;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.tk-ws-team-tag.ant-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: var(--tk-r-soft-tag);
+  font-size: 12px;
+  font-weight: var(--weight-medium);
+  color: var(--status-info-text);
+  background: var(--status-info-bg);
+  border: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: var(--line-height-compact);
+  height: auto;
+}
+
+.tk-ws-assignment-card .ant-btn {
+  min-height: 36px;
+}
+
+/* Signature organic surface #2: AI Proposal Card (warm Futami wash, human-in-the-loop) */
+.tk-ai-review-card.ant-card {
+  border-radius: var(--tk-r-organic-alt);
+  border: var(--border-width) solid var(--tk-border-warm);
+  background: var(--tk-surface-ai-wash);
+  box-shadow: var(--tk-shadow-float);
+  overflow: hidden;
+}
+
+.tk-ai-review-card .ant-card-head {
+  padding: 4px var(--space-5) 0;
+  background: transparent;
+  border-bottom: 0;
+}
+
+.tk-ai-review-card .ant-card-head-title {
+  color: var(--text-primary);
+}
+
+.tk-ai-review-card .ant-card-body {
+  padding: var(--space-2) var(--space-5) var(--space-5);
+}
+
+.tk-ai-suggestion-list {
+  border-top: var(--border-width) solid var(--tk-border-soft);
+}
+
+.tk-ai-suggestion-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  padding: 10px 0;
+  border-bottom: var(--border-width) solid var(--tk-border-soft);
+}
+
+.tk-ai-suggestion-label {
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.tk-ai-suggestion-value {
+  margin-inline-start: auto;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.tk-ai-note {
+  display: block;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-compact);
+}
+
+/* Borderless recessed well for agent decision inside AI card */
+.tk-ai-decision-card.ant-card {
+  border-radius: var(--tk-r-inset);
+  border: 0;
+  background: var(--tk-surface-nest);
+  box-shadow: none;
+}
+
+.tk-ai-decision-card .ant-card-body {
+  padding: 14px var(--space-4);
+}
+
+/* Quiet companion RAG card */
+.tk-ai-rag-card.ant-card {
+  border-radius: var(--tk-r-panel);
+  border: var(--border-width) solid var(--tk-border-hairline);
+  background: var(--tk-surface-sheet);
+  box-shadow: none;
+}
+
+.tk-ai-rag-card .ant-card-head {
+  padding: 2px var(--space-5) 0;
+  border-bottom: var(--border-width) solid var(--tk-border-soft);
+}
+
+.tk-ai-rag-card .ant-card-body {
+  padding: var(--space-4) var(--space-5);
+}
+
+.tk-ai-rag-card .ant-alert-info {
+  border-radius: var(--tk-r-inset);
+  border: 0;
+  background: var(--tk-surface-info-well);
+}
+
+@media (max-width: 575.98px) {
+  .tk-workspace {
+    --tk-r-surface: 16px;
+    --tk-r-organic: 18px 12px 16px 10px;
+    --tk-r-organic-alt: 12px 18px 11px 16px;
+    --tk-r-panel: 14px;
+    --tk-r-inset: 11px;
+    gap: var(--space-4);
+  }
+
+  .tk-ws-header-card .ant-card-body {
+    padding: var(--space-4) 18px;
+  }
+
+  .tk-ws-timeline-band .ant-card-head,
+  .tk-ws-composer-band .ant-card-head,
+  .tk-ws-attachments-band .ant-card-head,
+  .tk-ws-meta-card .ant-card-head,
+  .tk-ws-sla-card .ant-card-head,
+  .tk-ws-assignment-card .ant-card-head,
+  .tk-ai-review-card .ant-card-head,
+  .tk-ai-rag-card .ant-card-head {
+    padding-inline: var(--space-4);
+  }
+
+  .tk-ws-composer-band .tk-queue-tab {
+    padding: 6px 10px !important;
+    font-size: 13px;
+    white-space: normal;
+    text-align: left;
+  }
+
+  .tk-ws-timeline-band .ant-card-body,
+  .tk-ws-composer-band .ant-card-body,
+  .tk-ws-attachments-band .ant-card-body,
+  .tk-ws-meta-card .ant-card-body,
+  .tk-ws-sla-card .ant-card-body,
+  .tk-ws-assignment-card .ant-card-body,
+  .tk-ai-review-card .ant-card-body,
+  .tk-ai-rag-card .ant-card-body {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .tk-ws-timeline-band .msg-card {
+    margin-inline-start: 14px;
+    padding: var(--space-3) 14px;
+  }
+
+  .tk-ws-timeline-band .msg-card::before {
+    inset-inline-start: -12px;
+  }
+
+  .tk-ws-timeline-band .msg-card::after {
+    inset-inline-start: -15.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tk-workspace .ant-btn,
+  .tk-workspace .ant-input,
+  .tk-workspace .ant-input-affix-wrapper,
+  .tk-workspace .tk-queue-tab,
+  .tk-workspace .tk-ws-attachments-band .ant-card-body > .ant-space > .ant-space-item > div,
+  .tk-ws-back-link,
+  .tk-ws-header-card,
+  .tk-ws-meta-card,
+  .tk-ws-sla-card,
+  .tk-ws-assignment-card,
+  .tk-ai-review-card,
+  .tk-ai-rag-card {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+
+/* ==========================================================================
+ * S5 Rollout — Other Ticket Screens & AI-Assistance (Soft UI Evolution × S1)
+ * Scoped strictly to .tk-page, .tk-ai-draft-card, .tk-ai-citation-card, and
+ * .tk-ai-alert so the approved .tk-workspace sample remains untouched.
+ * Zero raw hex literals: every color derives from approved S1 tokens.
+ * ========================================================================== */
+.tk-page,
+.tk-ai-draft-card,
+.tk-ai-citation-card,
+.tk-ai-alert {
+  --tk-r-surface: 20px;
+  --tk-r-organic: 22px 14px 20px 12px;
+  --tk-r-organic-alt: 15px 22px 13px 20px;
+  --tk-r-panel: 16px;
+  --tk-r-inset: 12px;
+  --tk-r-message: 6px 14px 14px 14px;
+  --tk-r-control: 10px;
+  --tk-r-soft-tag: 8px;
+
+  --tk-surface-sheet: var(--surface-raised);
+  --tk-surface-hero: linear-gradient(
+    158deg,
+    color-mix(in srgb, var(--surface-subtle) 72%, var(--surface-raised)) 0%,
+    var(--surface-raised) 58%
+  );
+  --tk-surface-nest: color-mix(in srgb, var(--surface-subtle) 82%, var(--surface-page));
+  --tk-surface-msg: color-mix(in srgb, var(--surface-subtle) 46%, var(--surface-raised));
+  --tk-surface-row: color-mix(in srgb, var(--surface-subtle) 58%, var(--surface-raised));
+  --tk-surface-warm: color-mix(in srgb, var(--note) 90%, var(--surface-raised));
+  --tk-surface-ai-wash: linear-gradient(
+    168deg,
+    color-mix(in srgb, var(--accent-soft) 68%, var(--surface-raised)) 0%,
+    color-mix(in srgb, var(--note) 32%, var(--surface-raised)) 28%,
+    var(--surface-raised) 58%
+  );
+  --tk-surface-info-well: color-mix(in srgb, var(--status-info-bg) 82%, var(--surface-raised));
+  --tk-surface-success-well: color-mix(in srgb, var(--status-success-bg) 82%, var(--surface-raised));
+
+  --tk-border-hairline: color-mix(in srgb, var(--border-default) 64%, transparent);
+  --tk-border-soft: color-mix(in srgb, var(--border-default) 44%, transparent);
+  --tk-border-warm: color-mix(in srgb, var(--noteb) 54%, transparent);
+  --tk-border-warm-strong: color-mix(in srgb, var(--accent-ink) 48%, transparent);
+  --tk-border-danger-soft: color-mix(in srgb, var(--status-danger-text) 42%, transparent);
+
+  --tk-shadow-float:
+    0 1px 2px color-mix(in srgb, var(--palette-ink) 4%, transparent),
+    0 10px 28px -12px color-mix(in srgb, var(--palette-ink) 9%, transparent);
+  --tk-shadow-soft:
+    0 1px 2px color-mix(in srgb, var(--palette-ink) 3%, transparent),
+    0 6px 18px -10px color-mix(in srgb, var(--palette-ink) 6%, transparent);
+  --tk-shadow-btn: 0 2px 6px -2px color-mix(in srgb, var(--palette-ink) 12%, transparent);
+}
+
+:root[data-theme="dark"] .tk-page,
+:root[data-theme="dark"] .tk-ai-draft-card,
+:root[data-theme="dark"] .tk-ai-citation-card,
+:root[data-theme="dark"] .tk-ai-alert {
+  --tk-surface-sheet: var(--surface-raised);
+  --tk-surface-hero: linear-gradient(
+    158deg,
+    color-mix(in srgb, var(--surface-elevated) 92%, var(--surface-subtle)) 0%,
+    var(--surface-raised) 62%
+  );
+  --tk-surface-nest: color-mix(in srgb, var(--surface-subtle) 88%, var(--surface-raised));
+  --tk-surface-msg: color-mix(in srgb, var(--surface-elevated) 84%, var(--surface-subtle));
+  --tk-surface-row: color-mix(in srgb, var(--surface-elevated) 78%, var(--surface-subtle));
+  --tk-surface-warm: color-mix(in srgb, var(--note) 92%, var(--surface-raised));
+  --tk-surface-ai-wash: linear-gradient(
+    168deg,
+    color-mix(in srgb, var(--accent-soft) 72%, var(--surface-raised)) 0%,
+    color-mix(in srgb, var(--note) 30%, var(--surface-raised)) 28%,
+    var(--surface-raised) 60%
+  );
+  --tk-surface-info-well: color-mix(in srgb, var(--status-info-bg) 88%, var(--surface-raised));
+  --tk-surface-success-well: color-mix(in srgb, var(--status-success-bg) 88%, var(--surface-raised));
+
+  --tk-border-hairline: color-mix(in srgb, var(--border-default) 82%, transparent);
+  --tk-border-soft: color-mix(in srgb, var(--border-default) 56%, transparent);
+  --tk-border-warm: color-mix(in srgb, var(--noteb) 62%, transparent);
+  --tk-border-warm-strong: color-mix(in srgb, var(--accent-ink) 52%, transparent);
+
+  --tk-shadow-float:
+    inset 0 1px 0 color-mix(in srgb, var(--text-primary) 5%, transparent),
+    0 12px 30px -14px rgb(0 0 0 / 52%);
+  --tk-shadow-soft:
+    inset 0 1px 0 color-mix(in srgb, var(--text-primary) 4%, transparent),
+    0 6px 18px -10px rgb(0 0 0 / 40%);
+  --tk-shadow-btn: 0 2px 8px -2px rgb(0 0 0 / 38%);
+}
+
+/* Base page containers */
+.tk-page {
+  margin: 0 auto;
+  max-width: 1200px;
+}
+
+.tk-queue-page {
+  max-width: 1320px;
+}
+
+.tk-create-page,
+.tk-detail-page {
+  max-width: 1120px;
+}
+
+.tk-section-gap {
+  margin-bottom: var(--space-4);
+}
+
+.tk-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Editorial page header with Futami green dash kicker */
+.tk-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.tk-dashboard-hero {
+  align-items: flex-start;
+  margin-bottom: var(--space-6);
+}
+
+.tk-page-header-copy {
+  min-width: 0;
+}
+
+.tk-page-kicker {
+  display: block;
+  width: 24px;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--action-primary);
+  margin-bottom: var(--space-2);
+}
+
+.tk-page-title.ant-typography {
+  margin: 0;
+  font-weight: 700;
+  font-size: clamp(1.375rem, 2.2vw, 1.75rem);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.tk-dashboard-date.ant-typography {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.tk-dashboard-cta.ant-btn {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding-inline: 18px;
+}
+
+.tk-list-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 8px 16px;
+  border-radius: var(--tk-r-control);
+  background: var(--action-primary);
+  color: var(--on-primary);
+  font-weight: var(--weight-semibold);
+  font-size: var(--font-size-base);
+  text-decoration: none;
+  box-shadow: var(--tk-shadow-btn);
+  transition:
+    background-color var(--motion-base) var(--ease-fluid),
+    box-shadow var(--motion-base) var(--ease-fluid),
+    transform var(--motion-fast) var(--ease-fluid);
+}
+
+.tk-list-cta:hover {
+  background: var(--action-primary-hover);
+  color: var(--on-primary);
+}
+
+.tk-list-cta:active {
+  background: var(--action-primary-active);
+  color: var(--on-primary);
+}
+
+/* Softened controls & crisp focus-visible across all S5 pages and AI cards */
+.tk-page .ant-btn:not(.tk-queue-tab),
+.tk-ai-draft-card .ant-btn {
+  border-radius: var(--tk-r-control);
+  transition:
+    background-color var(--motion-base) var(--ease-fluid),
+    border-color var(--motion-base) var(--ease-fluid),
+    color var(--motion-base) var(--ease-fluid),
+    box-shadow var(--motion-base) var(--ease-fluid),
+    transform var(--motion-fast) var(--ease-fluid);
+}
+
+.tk-page .ant-btn-default:not(:disabled),
+.tk-ai-draft-card .ant-btn-default:not(:disabled) {
+  border-color: var(--tk-border-hairline);
+  background: var(--tk-surface-sheet);
+}
+
+.tk-page .ant-btn-default:not(:disabled):hover,
+.tk-ai-draft-card .ant-btn-default:not(:disabled):hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+.tk-page .ant-btn-primary:not(:disabled):not(.tk-btn-internal) {
+  box-shadow: var(--tk-shadow-btn);
+}
+
+.tk-page .ant-select-selector {
+  border-radius: var(--tk-r-control) !important;
+  border-color: var(--tk-border-hairline) !important;
+  background: var(--tk-surface-sheet) !important;
+}
+
+.tk-page .ant-input,
+.tk-page .ant-input-affix-wrapper {
+  border-radius: var(--tk-r-inset);
+  border-color: var(--tk-border-hairline);
+  background: color-mix(in srgb, var(--surface-page) 82%, var(--surface-subtle));
+  transition:
+    border-color var(--motion-base) var(--ease-fluid),
+    background-color var(--motion-base) var(--ease-fluid),
+    box-shadow var(--motion-base) var(--ease-fluid);
+}
+
+.tk-page .ant-input:focus,
+.tk-page .ant-input-focused,
+.tk-page .ant-input:focus-visible {
+  background: var(--tk-surface-sheet);
+  border-color: var(--action-primary);
+}
+
+.tk-page :where(a[href], button, input, select, textarea, [tabindex]):focus-visible,
+.tk-page :is(button, a).ant-btn:not(:disabled):focus-visible,
+.tk-ai-draft-card :where(a[href], button, [tabindex]):focus-visible,
+.tk-ai-citation-card :where(a[href], button, [tabindex]):focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.tk-page .status-tag,
+.tk-ai-draft-card .status-tag {
+  border-radius: var(--tk-r-soft-tag);
+  padding: 2px 8px;
+}
+
+/* Soft Alerts (shared structural wrapping fix for narrow containers) */
+.tk-alert.ant-alert,
+.tk-ai-alert.ant-alert {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--space-2);
+  row-gap: var(--space-2);
+  padding: 12px 14px;
+  border-radius: var(--tk-r-inset);
+  border-width: var(--border-width);
+  box-shadow: none;
+}
+
+.tk-alert.ant-alert-warning,
+.tk-ai-alert.ant-alert-warning {
+  background: var(--status-warning-bg);
+  border-color: var(--tk-border-warm);
+}
+
+.tk-alert.ant-alert-info,
+.tk-ai-alert.ant-alert-info {
+  background: var(--tk-surface-info-well);
+  border-color: transparent;
+}
+
+.tk-alert.ant-alert-error,
+.tk-ai-alert.ant-alert-error {
+  background: var(--status-danger-bg);
+  border-color: var(--tk-border-danger-soft);
+}
+
+.tk-alert .ant-alert-icon,
+.tk-ai-alert .ant-alert-icon {
+  margin-inline-end: 0;
+  margin-top: 3px;
+}
+
+.tk-alert .ant-alert-content,
+.tk-ai-alert .ant-alert-content {
+  min-width: 0;
+}
+
+.tk-alert .ant-alert-message,
+.tk-alert .ant-alert-description,
+.tk-ai-alert .ant-alert-message,
+.tk-ai-alert .ant-alert-description {
+  overflow-wrap: anywhere;
+}
+
+.tk-alert .ant-alert-action,
+.tk-ai-alert .ant-alert-action {
+  grid-column: 2;
+  justify-self: start;
+  margin-inline-start: 0;
+}
+
+/* Floating sheet card for tables & forms */
+.tk-sheet-card.ant-card {
+  border-radius: var(--tk-r-surface);
+  border: var(--border-width) solid var(--tk-border-hairline);
+  background: var(--tk-surface-sheet);
+  box-shadow: var(--tk-shadow-float);
+  overflow: hidden;
+}
+
+.tk-sheet-card--table.ant-card .ant-card-body {
+  padding: 0;
+}
+
+.tk-form-card.ant-card .ant-card-body {
+  padding: var(--space-6);
+}
+
+/* Section heading row */
+.tk-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.tk-section-title.ant-typography {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.tk-section-link.ant-btn {
+  padding-inline: 8px;
+  height: auto;
+  font-weight: var(--weight-medium);
+}
+
+/* Requester Dashboard — tonal stat cards */
+.tk-dashboard-stats {
+  margin-bottom: var(--space-6);
+}
+
+.tk-stat-card.ant-card {
+  border-radius: var(--tk-r-panel);
+  border: var(--border-width) solid var(--tk-border-soft);
+  box-shadow: var(--tk-shadow-soft);
+  transition:
+    transform var(--motion-base) var(--ease-fluid),
+    box-shadow var(--motion-base) var(--ease-fluid);
+}
+
+.tk-stat-card.ant-card .ant-card-body {
+  padding: var(--space-5) var(--space-5);
+}
+
+.tk-stat-card--waiting.ant-card {
+  background: var(--tk-surface-nest);
+}
+
+.tk-stat-card--waiting .tk-stat-value {
+  color: var(--text-primary);
+}
+
+.tk-stat-card--progress.ant-card {
+  background: var(--tk-surface-info-well);
+}
+
+.tk-stat-card--progress .tk-stat-value {
+  color: var(--status-info-text);
+}
+
+.tk-stat-card--resolved.ant-card {
+  background: var(--tk-surface-success-well);
+}
+
+.tk-stat-card--resolved .tk-stat-value {
+  color: var(--status-success-text);
+}
+
+.tk-stat-value {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.tk-stat-label {
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: var(--weight-medium);
+  margin-top: 6px;
+}
+
+.tk-dashboard-note.ant-typography {
+  font-size: 12px;
+  display: block;
+  margin-top: var(--space-2);
+}
+
+/* Dashboard recent tickets table */
+.tk-recent-scroll {
+  overflow-x: auto;
+}
+
+.tk-recent-table {
+  width: 100%;
+  min-width: 540px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.tk-recent-table thead tr {
+  background: var(--tk-surface-nest);
+  border-bottom: var(--border-width) solid var(--tk-border-hairline);
+}
+
+.tk-recent-table th {
+  padding: 12px 16px;
+  text-align: left;
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+}
+
+.tk-recent-th-nowrap {
+  white-space: nowrap;
+}
+
+.tk-recent-th-right {
+  text-align: right !important;
+  white-space: nowrap;
+}
+
+.tk-recent-row {
+  border-bottom: var(--border-width) solid var(--tk-border-soft);
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-fluid);
+}
+
+.tk-recent-row:last-child {
+  border-bottom: 0;
+}
+
+.tk-recent-row:hover {
+  background: var(--surface-hover);
+}
+
+.tk-recent-table td {
+  padding: 14px 16px;
+}
+
+.tk-recent-td-nowrap {
+  white-space: nowrap;
+}
+
+.tk-recent-td-title {
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.tk-recent-td-date {
+  text-align: right;
+  color: var(--text-subtle);
+  white-space: nowrap;
+}
+
+/* Shared ticket ID link & table polish */
+.tk-ticket-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--tk-r-soft-tag);
+  background: var(--tk-surface-nest);
+  color: var(--action-primary);
+  font-weight: var(--weight-semibold);
+  font-size: 12px;
+  text-decoration: none;
+  transition:
+    background-color var(--motion-fast) var(--ease-fluid),
+    color var(--motion-fast) var(--ease-fluid);
+}
+
+.tk-ticket-link:hover {
+  background: var(--action-primary-soft);
+  color: var(--action-primary-hover);
+}
+
+.tk-table-title {
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.tk-data-table .ant-table {
+  background: transparent;
+}
+
+.tk-data-table .ant-table-thead > tr > th {
+  background: var(--tk-surface-nest) !important;
+  color: var(--text-muted) !important;
+  font-weight: var(--weight-semibold);
+  border-bottom: var(--border-width) solid var(--tk-border-hairline) !important;
+  padding: 12px 16px;
+}
+
+.tk-data-table .ant-table-thead > tr > th::before {
+  background-color: var(--tk-border-soft) !important;
+}
+
+.tk-queue-table .ant-table-thead > tr > th,
+.tk-queue-table .ant-table-tbody > tr > td {
+  padding: 12px 12px;
+}
+
+.tk-data-table .ant-table-tbody > tr > td {
+  border-bottom: var(--border-width) solid var(--tk-border-soft) !important;
+  padding: 13px 16px;
+  transition: background-color var(--motion-fast) var(--ease-fluid);
+}
+
+.tk-data-table .ant-table-tbody > tr:hover > td {
+  background: var(--surface-hover) !important;
+}
+
+.tk-data-table .ant-table-tbody > tr:last-child > td {
+  border-bottom: 0 !important;
+}
+
+.tk-data-table .ant-table-pagination.ant-pagination {
+  margin: var(--space-4) var(--space-5);
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.tk-queue-sla-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+/* Agent Queue toolbar: soft recessed tab strip (scoped to .tk-queue-page) */
+.tk-queue-toolbar {
+  margin-bottom: var(--space-4);
+}
+
+.tk-queue-page .tk-queue-tabs {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  gap: 4px;
+  padding: 5px;
+  border-radius: var(--tk-r-inset);
+  border: var(--border-width) solid var(--tk-border-soft);
+  background: var(--tk-surface-nest);
+  margin-bottom: var(--space-2);
+}
+
+.tk-queue-page .tk-queue-tab.ant-btn {
+  border-radius: var(--tk-r-control) !important;
+  border-bottom: 0 !important;
+  padding: 7px 14px !important;
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted) !important;
+  background: transparent !important;
+  transition:
+    background-color var(--motion-base) var(--ease-fluid),
+    color var(--motion-base) var(--ease-fluid),
+    box-shadow var(--motion-base) var(--ease-fluid);
+}
+
+.tk-queue-page .tk-queue-tab.ant-btn:hover {
+  color: var(--text-primary) !important;
+  background: color-mix(in srgb, var(--surface-raised) 55%, transparent) !important;
+}
+
+.tk-queue-page .tk-queue-tab--active.ant-btn {
+  background: var(--tk-surface-sheet) !important;
+  color: var(--action-primary) !important;
+  box-shadow: var(--tk-shadow-soft);
+}
+
+.tk-queue-scope-desc.ant-typography {
+  display: block;
+  font-size: 12px;
+  margin-bottom: var(--space-3);
+  color: var(--text-muted);
+}
+
+.tk-queue-page .tk-queue-filters {
+  margin-bottom: 0;
+  gap: 10px;
+}
+
+/* Create Ticket form & AttachmentPicker */
+.tk-form-hint {
+  color: var(--text-subtle);
+  font-size: 12px;
+  margin-bottom: var(--space-5);
+}
+
+.tk-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--tk-border-soft);
+}
+
+.tk-form-submit.ant-btn {
+  min-width: 132px;
+}
+
+.tk-upload-progress {
+  margin-top: var(--space-4);
+  padding: 12px 14px;
+  border-radius: var(--tk-r-inset);
+  background: var(--tk-surface-nest);
+}
+
+.tk-picker {
+  margin-bottom: var(--space-2);
+}
+
+.tk-picker-btn.ant-btn {
+  background: var(--tk-surface-nest) !important;
+  border-color: var(--tk-border-hairline) !important;
+}
+
+.tk-picker-btn.ant-btn:not(:disabled):hover {
+  background: var(--surface-hover) !important;
+  border-color: var(--border-strong) !important;
+}
+
+.tk-picker-help.ant-typography {
+  display: block;
+  font-size: 12px;
+  margin-top: 8px;
+  line-height: var(--line-height-base);
+}
+
+.tk-picker-alert.ant-alert {
+  margin-top: var(--space-2);
+}
+
+.tk-picker-list {
+  width: 100%;
+  margin-top: var(--space-3);
+}
+
+.tk-picker-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 10px 14px;
+  background: var(--tk-surface-row);
+  border: 0;
+  border-radius: var(--tk-r-inset);
+  transition: background-color var(--motion-fast) var(--ease-fluid);
+}
+
+.tk-picker-row:hover {
+  background: var(--surface-hover);
+}
+
+.tk-picker-file {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tk-picker-file-icon {
+  color: var(--action-primary);
+  margin-inline-end: 8px;
+}
+
+.tk-picker-file-name {
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+}
+
+.tk-picker-file-size {
+  color: var(--text-subtle);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* Ticket Detail Page — mirrors approved workspace visual hierarchy */
+.tk-detail-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.tk-detail-stack {
+  width: 100%;
+}
+
+.tk-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.tk-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: var(--weight-medium);
+  color: var(--action-primary);
+  text-decoration: none;
+  border-radius: var(--tk-r-soft-tag);
+  padding: 4px 10px;
+  margin-inline-start: -10px;
+  transition:
+    color var(--motion-fast) var(--ease-fluid),
+    background-color var(--motion-fast) var(--ease-fluid);
+}
+
+.tk-back-link:hover {
+  color: var(--action-primary-hover);
+  background: var(--surface-hover);
+}
+
+.tk-breadcrumb-sep {
+  color: var(--text-subtle);
+  opacity: 0.7;
+}
+
+.tk-breadcrumb-id {
+  color: var(--text-subtle);
+  overflow-wrap: anywhere;
+}
+
+.tk-detail-banner {
+  margin: 0;
+}
+
+.tk-detail-header-card.ant-card {
+  border-radius: var(--tk-r-organic);
+  border: var(--border-width) solid var(--tk-border-hairline);
+  background: var(--tk-surface-hero);
+  box-shadow: var(--tk-shadow-float);
+  overflow: hidden;
+}
+
+.tk-detail-header-card .ant-card-body {
+  padding: var(--space-6) 28px;
+}
+
+.tk-detail-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.tk-detail-header-top .ant-space::before {
+  content: "";
+  display: inline-block;
+  width: 20px;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--action-primary);
+  margin-inline-end: 2px;
+  flex-shrink: 0;
+}
+
+.tk-detail-ticket-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--tk-r-soft-tag);
+  background: var(--tk-surface-nest);
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.tk-detail-title.ant-typography {
+  margin: var(--space-3) 0 0;
+  font-weight: 700;
+  font-size: clamp(1.3rem, 1.9vw, 1.625rem);
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.tk-detail-meta {
+  margin-top: var(--space-4);
+}
+
+.tk-detail-meta-grid {
+  margin: 0;
+  padding: 14px 18px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-3) var(--space-6);
+  border-radius: var(--tk-r-inset);
+  background: var(--tk-surface-nest);
+}
+
+.tk-detail-meta-item {
+  min-width: 0;
+}
+
+.tk-detail-meta-label {
+  color: var(--text-subtle);
+  font-size: var(--font-size-sm);
+  margin-bottom: 2px;
+}
+
+.tk-detail-meta-value {
+  margin: 0;
+  color: var(--text-primary);
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.tk-detail-desc-wrap {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--tk-border-soft);
+}
+
+.tk-detail-desc-label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+  margin-bottom: var(--space-2);
+}
+
+.tk-detail-desc-body.ant-typography {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-base);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 72ch;
+}
+
+/* Detail page bands — mirror workspace command, attachments, timeline, composer */
+.tk-detail-command-band .ant-card {
+  border-radius: var(--tk-r-inset) !important;
+  border: var(--border-width) solid transparent !important;
+  background: var(--tk-surface-nest) !important;
+  box-shadow: none !important;
+}
+
+:root[data-theme="dark"] .tk-detail-page .tk-detail-command-band .ant-card {
+  border-color: var(--tk-border-soft) !important;
+}
+
+.tk-detail-command-band .ant-card-head {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border-bottom: var(--border-width) solid var(--tk-border-soft);
+  font-size: 13px;
+}
+
+.tk-detail-command-band .ant-card-head-title {
+  padding: 10px 0;
+  color: var(--text-muted);
+  font-weight: var(--weight-semibold);
+}
+
+.tk-detail-command-band .ant-card-body {
+  padding: var(--space-3) var(--space-4);
+}
+
+@media (min-width: 768px) {
+  .tk-detail-command-band .ant-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 18px;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .tk-detail-command-band .ant-card-head {
+    flex: 0 0 auto;
+    min-height: 0;
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .tk-detail-command-band .ant-card-head-title {
+    padding: 0;
+  }
+
+  .tk-detail-command-band .ant-card-body {
+    flex: 1 1 320px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .tk-detail-command-band .ant-card-body > .ant-alert {
+    width: 100%;
+  }
+}
+
+.tk-detail-attachments-band .ant-card {
+  border-radius: var(--tk-r-panel) !important;
+  border: var(--border-width) solid var(--tk-border-hairline) !important;
+  background: var(--tk-surface-sheet) !important;
+  box-shadow: none !important;
+}
+
+.tk-detail-attachments-band .ant-card-head {
+  border-bottom: var(--border-width) solid var(--tk-border-soft);
+  padding: 2px var(--space-6) 0;
+}
+
+.tk-detail-attachments-band .ant-card-head-wrapper {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+}
+
+.tk-detail-attachments-band .ant-card-head-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  overflow: visible;
+  white-space: normal;
+}
+
+.tk-detail-attachments-band .ant-card-extra {
+  margin-inline-start: auto;
+  padding: 0;
+}
+
+.tk-detail-attachments-band .ant-card-body {
+  padding: var(--space-4) var(--space-6);
+}
+
+.tk-detail-attachments-band .ant-card-body > .ant-space > .ant-space-item > div {
+  background: var(--tk-surface-row) !important;
+  border: 0 !important;
+  border-radius: var(--tk-r-inset) !important;
+  padding: 10px 14px !important;
+  transition: background-color var(--motion-fast) var(--ease-fluid);
+}
+
+.tk-detail-attachments-band .ant-card-body > .ant-space > .ant-space-item > div:hover {
+  background: var(--surface-hover) !important;
+}
+
+.tk-detail-timeline-band .ant-card {
+  border-radius: var(--tk-r-surface) !important;
+  border: var(--border-width) solid var(--tk-border-hairline) !important;
+  background: var(--tk-surface-sheet) !important;
+  box-shadow: var(--tk-shadow-float) !important;
+}
+
+.tk-detail-timeline-band .ant-card-head {
+  border-bottom: var(--border-width) solid var(--tk-border-soft);
+  padding: 2px var(--space-6) 0;
+}
+
+.tk-detail-timeline-band .ant-card-body {
+  padding: var(--space-5) var(--space-6);
+}
+
+.tk-detail-timeline-band .ant-card-body > .ant-space {
+  gap: 14px !important;
+}
+
+.tk-detail-timeline-band .msg-card {
+  position: relative;
+  margin-bottom: 0;
+  margin-inline-start: 20px;
+  border-radius: var(--tk-r-message);
+  border: 0;
+  background: var(--tk-surface-msg);
+  padding: 14px 18px;
+}
+
+.tk-detail-timeline-band .msg-card header {
+  margin-bottom: 6px;
+}
+
+.tk-detail-timeline-band .msg-card::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -16px;
+  top: -12px;
+  bottom: -12px;
+  width: 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--border-default) 72%, transparent);
+}
+
+.tk-detail-timeline-band .ant-space-item:first-child .msg-card::before {
+  top: 18px;
+}
+
+.tk-detail-timeline-band .ant-space-item:last-child .msg-card::before {
+  bottom: calc(100% - 22px);
+}
+
+.tk-detail-timeline-band .msg-card::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: -19.5px;
+  top: 16px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--action-primary);
+  box-shadow: 0 0 0 3px var(--tk-surface-sheet);
+}
+
+.tk-detail-composer-band .ant-card {
+  border-radius: var(--tk-r-panel) !important;
+  border: var(--border-width) solid var(--tk-border-hairline) !important;
+  background: var(--tk-surface-sheet) !important;
+  box-shadow: var(--tk-shadow-soft) !important;
+}
+
+.tk-detail-composer-band .ant-card-head {
+  border-bottom: var(--border-width) solid var(--tk-border-soft);
+  padding: 2px var(--space-6) 0;
+}
+
+.tk-detail-composer-band .ant-card-body {
+  padding: var(--space-4) var(--space-6) var(--space-5);
+}
+
+/* AI Assistance: RequesterAIPanel (warm Futami organic AI wash matching AgentReviewPanel) */
+.tk-ai-draft-card.ant-card {
+  border-radius: var(--tk-r-organic-alt);
+  border: var(--border-width) solid var(--tk-border-warm);
+  background: var(--tk-surface-ai-wash);
+  box-shadow: var(--tk-shadow-float);
+  overflow: hidden;
+}
+
+.tk-ai-draft-card .ant-card-head {
+  padding: 6px var(--space-5) 0;
+  background: transparent;
+  border-bottom: 0;
+}
+
+.tk-ai-draft-card .ant-card-head-title {
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+}
+
+.tk-ai-draft-card .ant-card-body {
+  padding: var(--space-3) var(--space-5) var(--space-5);
+}
+
+.tk-ai-draft-stack {
+  width: 100%;
+}
+
+.tk-ai-draft-well {
+  padding: 14px var(--space-4);
+  border-radius: var(--tk-r-inset);
+  background: var(--tk-surface-nest);
+}
+
+.tk-ai-draft-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
+.tk-ai-draft-label {
+  font-size: 13px;
+}
+
+.tk-ai-draft-unsure {
+  margin-top: 8px;
+}
+
+.tk-ai-draft-action {
+  margin-top: 12px;
+}
+
+.tk-ai-draft-note.ant-typography {
+  display: block;
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-compact);
+}
+
+/* AI Assistance: RagCitationList soft inset cards */
+.tk-ai-citation-card.ant-card {
+  border-radius: var(--tk-r-inset);
+  border: var(--border-width) solid var(--tk-border-soft);
+  background: var(--tk-surface-row);
+  box-shadow: none;
+  transition:
+    background-color var(--motion-fast) var(--ease-fluid),
+    border-color var(--motion-fast) var(--ease-fluid);
+}
+
+.tk-ai-citation-card.ant-card:hover {
+  background: var(--surface-hover);
+  border-color: var(--tk-border-hairline);
+}
+
+@media (max-width: 575.98px) {
+  .tk-page,
+  .tk-ai-draft-card,
+  .tk-ai-citation-card,
+  .tk-ai-alert {
+    --tk-r-surface: 16px;
+    --tk-r-organic: 18px 12px 16px 10px;
+    --tk-r-organic-alt: 12px 18px 11px 16px;
+    --tk-r-panel: 14px;
+    --tk-r-inset: 11px;
+  }
+
+  .tk-form-card.ant-card .ant-card-body,
+  .tk-detail-header-card .ant-card-body {
+    padding: var(--space-4) 18px;
+  }
+
+  .tk-detail-attachments-band .ant-card-head,
+  .tk-detail-timeline-band .ant-card-head,
+  .tk-detail-composer-band .ant-card-head,
+  .tk-ai-draft-card .ant-card-head {
+    padding-inline: var(--space-4);
+  }
+
+  .tk-detail-attachments-band .ant-card-body,
+  .tk-detail-timeline-band .ant-card-body,
+  .tk-detail-composer-band .ant-card-body,
+  .tk-ai-draft-card .ant-card-body {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .tk-detail-timeline-band .msg-card {
+    margin-inline-start: 14px;
+    padding: var(--space-3) 14px;
+  }
+
+  .tk-detail-timeline-band .msg-card::before {
+    inset-inline-start: -12px;
+  }
+
+  .tk-detail-timeline-band .msg-card::after {
+    inset-inline-start: -15.5px;
+  }
+
+  .tk-form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .tk-form-actions .ant-btn {
+    width: 100%;
+  }
+
+  .tk-list-cta,
+  .tk-dashboard-cta.ant-btn {
+    width: 100%;
+  }
+
+  .tk-stat-card.ant-card .ant-card-body {
+    padding: var(--space-4);
+  }
+
+  .tk-recent-table td,
+  .tk-recent-table th {
+    padding: 10px 12px;
+  }
+
+  .tk-data-table .ant-table-pagination.ant-pagination {
+    margin: var(--space-3) var(--space-4);
+  }
+}
+
+.tk-table-wrap {
+  min-width: 0;
+  position: relative;
+}
+
+.tk-table-scroll-hint {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
+  .tk-table-scroll-hint {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: var(--weight-medium);
+    color: var(--text-muted);
+    background: color-mix(in srgb, var(--surface-subtle) 84%, var(--surface-raised));
+    border-bottom: var(--border-width) solid color-mix(in srgb, var(--border-default) 56%, transparent);
+  }
+
+  .tk-table-wrap .ant-table-content {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    box-shadow: inset -14px 0 12px -12px color-mix(in srgb, var(--palette-ink) 28%, transparent);
+  }
+
+  :root[data-theme="dark"] .tk-table-wrap .ant-table-content {
+    box-shadow: inset -14px 0 12px -12px rgb(0 0 0 / 55%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tk-page .ant-btn,
+  .tk-page .ant-input,
+  .tk-page .ant-input-affix-wrapper,
+  .tk-list-cta,
+  .tk-back-link,
+  .tk-stat-card,
+  .tk-recent-row,
+  .tk-ticket-link,
+  .tk-data-table .ant-table-tbody > tr > td,
+  .tk-queue-page .tk-queue-tab,
+  .tk-picker-row,
+  .tk-detail-attachments-band .ant-card-body > .ant-space > .ant-space-item > div,
+  .tk-ai-draft-card,
+  .tk-ai-draft-card .ant-btn,
+  .tk-ai-citation-card {
+    transition: none !important;
+    transform: none !important;
+  }
 }

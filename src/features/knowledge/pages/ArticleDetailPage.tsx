@@ -1,5 +1,6 @@
-import { Alert, Button, Card, Divider, Space, Tag, Typography } from 'antd';
-import { EditOutlined } from '@ant-design/icons';
+import { useState } from 'react';
+import { Alert, Button, Card, Divider, Space, Tabs, Tag, Typography } from 'antd';
+import { CloudUploadOutlined, EditOutlined, HistoryOutlined } from '@ant-design/icons';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '@/features/auth';
 import { ErrorState } from '@/shared/ui/ErrorState';
@@ -11,10 +12,14 @@ import { editArticlePath, knowledgeListPath, listStateFrom } from '../lib/knowle
 import { isArticleId } from '../model/articleId';
 import { ArticleStatus } from '../model/knowledge.types';
 import type { ArticleDto } from '../model/knowledge.types';
-import { canEditArticle, isArticleAuthor } from '../model/knowledgePermissions';
+import { canEditArticle, canRepublishArticle, isArticleAuthor } from '../model/knowledgePermissions';
 import { ArticleLifecycleActions } from '../components/admin/ArticleLifecycleActions';
+import { ArticleVersionHistory } from '../components/admin/ArticleVersionHistory';
+import { RepublishArticleModal } from '../components/admin/RepublishArticleModal';
 import { ArticlePageHeader } from '../components/reader/ArticlePageHeader';
 import { ArticleStatusTag } from '../components/reader/ArticleStatusTag';
+import { ArticleVisibilityTag } from '../components/reader/ArticleVisibilityTag';
+import { ArticleVoteControl } from '../components/reader/ArticleVoteControl';
 import { ArticleUnavailable } from '../components/reader/ArticleUnavailable';
 import { MarkdownPreview } from '../components/editor/MarkdownPreview';
 
@@ -40,6 +45,8 @@ export function ArticleDetailPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const article = useArticle(id ?? '');
+  const [activeTab, setActiveTab] = useState<'content' | 'versions'>('content');
+  const [republishOpen, setRepublishOpen] = useState(false);
   const reload = () => { void article.refetch(); };
   const listPath = knowledgeListPath(location.state);
 
@@ -51,8 +58,9 @@ export function ArticleDetailPage() {
 
   const data = article.data;
   const note = statusNotes[data.status];
+  const allowRepublish = canRepublishArticle(user, data);
   return (
-    <div style={{ maxWidth: 960, margin: '0 auto' }}>
+    <div className="kb-page">
       <ArticlePageHeader
         title={data.title}
         backPath={listPath}
@@ -64,27 +72,76 @@ export function ArticleDetailPage() {
                 Sửa
               </Button>
             )}
-            <ArticleLifecycleActions article={data} expectedRevision={data.revision} onReload={reload} />
+            {allowRepublish && (
+              <Button type="primary" icon={<CloudUploadOutlined />} onClick={() => setRepublishOpen(true)}>
+                Xuất bản phiên bản mới
+              </Button>
+            )}
+            <ArticleLifecycleActions
+              article={data}
+              expectedRevision={data.revision}
+              onReload={reload}
+              onDeleted={() => navigate(listPath, { replace: true })}
+            />
           </>
         )}
       />
 
       {/* A failed refetch keeps the article last read, with a way to try again. */}
-      {article.error && <div style={{ marginBottom: 16 }}><ErrorState error={article.error} onRetry={reload} /></div>}
+      {article.error && <div><ErrorState error={article.error} onRetry={reload} /></div>}
 
-      <Card style={{ borderRadius: 8, borderColor: 'var(--bd)' }}>
+      <Card className="kb-sheet">
         <Space wrap size={8} style={{ marginBottom: 8 }}>
           <ArticleStatusTag status={data.status} />
+          <ArticleVisibilityTag visibility={data.visibility} />
           <span className="meta">v{data.version}</span>
           {data.tags.map((tag) => <Tag key={tag}>{tag}</Tag>)}
         </Space>
         <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginBottom: 0 }}>
           {metaLine(data, isArticleAuthor(user, data) ? 'Bạn' : 'Người khác')}
         </Typography.Paragraph>
-        {note && <Alert type="info" showIcon message={note} style={{ marginTop: 12 }} />}
-        <Divider />
-        <MarkdownPreview markdown={data.content} />
+        {note && <Alert className="kb-soft-alert" type="info" showIcon message={note} style={{ marginTop: 12 }} />}
+        <Divider style={{ marginBottom: 8 }} />
+        <Tabs
+          activeKey={activeTab}
+          onChange={(key) => setActiveTab(key as 'content' | 'versions')}
+          items={[
+            {
+              key: 'content',
+              label: 'Nội dung',
+              children: (
+                <>
+                  <div className="kb-article-body"><MarkdownPreview markdown={data.content} /></div>
+                  {data.status === ArticleStatus.Published && (
+                    <div style={{ marginTop: 20 }}>
+                      <ArticleVoteControl article={data} onReload={reload} />
+                    </div>
+                  )}
+                </>
+              ),
+            },
+            {
+              key: 'versions',
+              label: (
+                <span>
+                  <HistoryOutlined style={{ marginRight: 6 }} />
+                  Lịch sử phiên bản
+                </span>
+              ),
+              children: <ArticleVersionHistory articleId={data.id} active={activeTab === 'versions'} />,
+            },
+          ]}
+        />
       </Card>
+
+      {allowRepublish && (
+        <RepublishArticleModal
+          open={republishOpen}
+          article={data}
+          onClose={() => setRepublishOpen(false)}
+          onReload={reload}
+        />
+      )}
     </div>
   );
 }

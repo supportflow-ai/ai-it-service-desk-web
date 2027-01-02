@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OVERRIDE_REASON_MAX_LENGTH, decisionStatusMeta, validateOverride } from './suggestionDecision';
+import { OVERRIDE_REASON_MAX_LENGTH, acceptBlockReason, decisionStatusMeta, validateOverride } from './suggestionDecision';
 import { reviewHint } from './triageDisplay';
 import { canReviewSuggestion, reviewBlockReason } from './reviewEligibility';
 
@@ -38,5 +38,16 @@ describe('confidence and decision wording (TC-367)', () => {
     expect(decisionStatusMeta('Overridden').label).toBe('Đã điều chỉnh');
     expect(decisionStatusMeta('Rejected').label).toBe('Đã từ chối');
     expect(decisionStatusMeta('Other')).toEqual({ label: 'Other', color: 'default' });
+  });
+});
+
+describe('accept guard', () => {
+  it('blocks Accept when Impact or Urgency is missing and allows it when both are present', () => {
+    expect(acceptBlockReason('Low', 'High')).toBeNull();
+    expect(acceptBlockReason(null, 'High')).toMatch(/Mức ảnh hưởng/);
+    expect(acceptBlockReason(null, 'High')).not.toMatch(/Mức khẩn cấp/);
+    expect(acceptBlockReason('Medium', null)).toMatch(/Mức khẩn cấp/);
+    expect(acceptBlockReason('Medium', null)).not.toMatch(/Mức ảnh hưởng/);
+    expect(acceptBlockReason(null, null)).toMatch(/Mức ảnh hưởng và Mức khẩn cấp/);
   });
 });

@@ -1,4 +1,6 @@
+import { useEffect, useRef } from 'react';
 import { Table, Typography } from 'antd';
+import type { TableRef } from 'antd/es/table';
 import { Link } from 'react-router-dom';
 import { hasAnyRole, useAuth } from '@/features/auth';
 import type { PagedTicketResult, TicketDto } from '../../model/ticket.types';
@@ -36,13 +38,28 @@ export function AgentQueueTable({ result, failed = false, loading, page, pageSiz
   const { user } = useAuth();
   // The ticket carries only the assignee's id; the name comes from the staff-only directory.
   const staff = useStaffDirectory();
+  const tableRef = useRef<TableRef>(null);
+
+  useEffect(() => {
+    const scroller = tableRef.current?.nativeElement.querySelector<HTMLElement>('.ant-table-content');
+    if (!scroller) return;
+    // Keep the horizontal table scroller keyboard-reachable with an accessible region name.
+    scroller.setAttribute('tabindex', '0');
+    scroller.setAttribute('role', 'region');
+    scroller.setAttribute('aria-label', 'Bảng hàng đợi xử lý');
+  }, []);
+
   // Without a result the table is either still loading (its spinner shows over a blank body) or
   // failed: only a loaded, empty result may say there is nothing to show.
   const emptyText = result !== undefined
     ? agentQueueEmptyText(hasAnyRole(user?.roles ?? [], ['Admin']))
     : failed ? 'Chưa tải được hàng đợi.' : <div style={{ minHeight: 96 }} />;
   return (
-    <Table<TicketDto>
+    <div className="tk-table-wrap">
+      <div className="tk-table-scroll-hint" aria-hidden="true">Vuốt ngang để xem thêm cột →</div>
+      <Table<TicketDto>
+        ref={tableRef}
+      className="tk-data-table tk-queue-table"
       rowKey="id"
       size="middle"
       // The columns keep their width; a narrow screen scrolls the table sideways instead of cutting the last ones off.
@@ -64,7 +81,7 @@ export function AgentQueueTable({ result, failed = false, loading, page, pageSiz
           key: 'number',
           width: 140,
           render: (_, ticket) => (
-            <Link className="mono" to={workspaceTicketPath(ticket.id)} state={returnState} aria-label={`Mở ticket ${ticket.ticketNumber}`}>
+            <Link className="mono tk-ticket-link" to={workspaceTicketPath(ticket.id)} state={returnState} aria-label={`Mở ticket ${ticket.ticketNumber}`}>
               {ticket.ticketNumber}
             </Link>
           ),
@@ -73,12 +90,12 @@ export function AgentQueueTable({ result, failed = false, loading, page, pageSiz
           title: 'Tiêu đề',
           key: 'title',
           render: (_, ticket) => (
-            <>
-              <div style={{ fontWeight: 600, color: 'var(--tx)' }}>{ticket.title}</div>
-              <Typography.Text type="secondary" ellipsis style={{ fontSize: 12, maxWidth: 420 }}>
+            <div style={{ minWidth: 0 }}>
+              <div className="tk-table-title">{ticket.title}</div>
+              <Typography.Text type="secondary" ellipsis style={{ fontSize: 12, maxWidth: 'min(420px, 60vw)' }}>
                 {ticket.description}
               </Typography.Text>
-            </>
+            </div>
           ),
         },
         { title: 'Danh mục', key: 'category', render: (_, ticket) => ticketCategoryLabels[ticket.categoryId] },
@@ -88,10 +105,10 @@ export function AgentQueueTable({ result, failed = false, loading, page, pageSiz
           title: 'SLA',
           key: 'sla',
           render: (_, ticket) => (
-            <>
+            <div className="tk-queue-sla-cell">
               <SlaStatusBadge sla={ticket.sla} />
               <SlaDeadline sla={ticket.sla} />
-            </>
+            </div>
           ),
         },
         {
@@ -101,7 +118,7 @@ export function AgentQueueTable({ result, failed = false, loading, page, pageSiz
             ? <Typography.Text type="secondary">Chưa phân công</Typography.Text>
             : assignmentLabel(ticket, user?.userId, staff.data),
         },
-        { title: 'Ngày tạo', key: 'created', align: 'right', render: (_, ticket) => formatCreatedAt(ticket.createdAt) },
+        { title: 'Ngày tạo', key: 'created', align: 'right', render: (_, ticket) => <span className="tk-tabular">{formatCreatedAt(ticket.createdAt)}</span> },
       ]}
       pagination={{
         current: page,
@@ -112,6 +129,7 @@ export function AgentQueueTable({ result, failed = false, loading, page, pageSiz
         showTotal: (total, [from, to]) => `${from}–${to} trên ${total} ticket`,
         onChange: onPageChange,
       }}
-    />
+      />
+    </div>
   );
 }

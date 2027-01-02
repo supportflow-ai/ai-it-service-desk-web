@@ -32,7 +32,7 @@ function unloadPrevented() {
 
 function renderNew(state: unknown = null) {
   const { Wrapper } = createTestWrapper();
-  render(
+  const { container } = render(
     <MemoryRouter initialEntries={[{ pathname: '/knowledge/manage/new', state }]}>
       <Routes>
         <Route path="/knowledge/manage/new" element={<NewArticlePage />} />
@@ -42,12 +42,18 @@ function renderNew(state: unknown = null) {
     </MemoryRouter>,
     { wrapper: Wrapper },
   );
+  const form = container.querySelector('form');
+  expect(form).toBeInstanceOf(HTMLFormElement);
+  if (!(form instanceof HTMLFormElement)) {
+    throw new Error('Expected article editor form to be rendered.');
+  }
+  return within(form);
 }
 
 // Pasting instead of typing: antd's auto-sizing text area makes per-key typing very slow in jsdom.
-async function fill(label: string, text: string) {
-  await userEvent.click(await screen.findByLabelText(label));
-  await userEvent.paste(text);
+async function fill(editor: ReturnType<typeof within>, actor: ReturnType<typeof userEvent.setup>, label: string, text: string) {
+  await actor.click(editor.getByLabelText(label));
+  await actor.paste(text);
 }
 
 beforeEach(() => {
@@ -64,64 +70,72 @@ beforeEach(() => {
 });
 
 it('checks the fields like the backend before sending anything', async () => {
-  renderNew();
-  await userEvent.click(await screen.findByRole('button', { name: 'Lưu nháp' }));
-  expect(await screen.findByText('Vui lòng nhập tiêu đề.')).toBeInTheDocument();
-  expect(screen.getByText('Vui lòng nhập nội dung.')).toBeInTheDocument();
-  await fill('Nội dung', 'Quá ngắn');
-  expect(await screen.findByText('Nội dung cần ít nhất 10 ký tự.')).toBeInTheDocument();
+  const actor = userEvent.setup();
+  const editor = renderNew();
+  await actor.click(editor.getByRole('button', { name: 'Lưu nháp' }));
+  expect(await editor.findByText('Vui lòng nhập tiêu đề.')).toBeInTheDocument();
+  expect(editor.getByText('Vui lòng nhập nội dung.')).toBeInTheDocument();
+  await fill(editor, actor, 'Nội dung', 'Quá ngắn');
+  expect(await editor.findByText('Nội dung cần ít nhất 10 ký tự.')).toBeInTheDocument();
   expect(sent).toEqual([]);
 });
 
 it('creates the draft with trimmed fields and normalized tags, then opens it for editing', async () => {
-  renderNew({ listSearch: '?status=draft' });
-  await fill('Tiêu đề', '  Kết nối VPN  ');
+  const actor = userEvent.setup();
+  const editor = renderNew({ listSearch: '?status=draft' });
+  await fill(editor, actor, 'Tiêu đề', '  Kết nối VPN  ');
   // Commas split tags here; Enter is covered in the browser (e2e), where rc-select's popup renders.
-  await userEvent.type(screen.getByRole('combobox', { name: 'Tags' }), 'VPN,vpn,Mạng,');
-  await fill('Nội dung', content);
-  await userEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }));
-  await waitFor(() => expect(sent).toEqual([{ title: 'Kết nối VPN', content, tags: ['vpn', 'mạng'] }]));
+  await actor.click(editor.getByRole('combobox', { name: 'Tags' }));
+  await actor.paste('VPN,vpn,Mạng,');
+  await fill(editor, actor, 'Nội dung', content);
+  await actor.click(editor.getByRole('button', { name: 'Lưu nháp' }));
+  await waitFor(() => expect(sent).toEqual([{ title: 'Kết nối VPN', content, tags: ['vpn', 'mạng'], visibility: 0 }]));
   expect(await screen.findByTestId('opened')).toHaveTextContent(
     `/knowledge/manage/${ownDraft.id}/edit {"listSearch":"?status=draft","createdAt":"${ownDraft.createdAt}"}`,
   );
 });
 
 it('keeps the form and explains a refusal', async () => {
+  const actor = userEvent.setup();
   createStatus = 403;
-  renderNew();
-  await fill('Tiêu đề', 'Kết nối VPN');
-  await fill('Nội dung', 'Mở ứng dụng VPN rồi đăng nhập.');
-  await userEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }));
+  const editor = renderNew();
+  await fill(editor, actor, 'Tiêu đề', 'Kết nối VPN');
+  await fill(editor, actor, 'Nội dung', 'Mở ứng dụng VPN rồi đăng nhập.');
+  await actor.click(editor.getByRole('button', { name: 'Lưu nháp' }));
   expect(await screen.findByText('Bạn không có quyền thực hiện thao tác này với bài viết.')).toBeInTheDocument();
-  expect(screen.getByLabelText('Tiêu đề')).toHaveValue('Kết nối VPN');
+  expect(editor.getByLabelText('Tiêu đề')).toHaveValue('Kết nối VPN');
 });
 
 it('goes back to the list it came from on cancel without sending anything', async () => {
-  renderNew({ listSearch: '?tag=vpn' });
-  await userEvent.click(await screen.findByRole('button', { name: 'Hủy' }));
+  const actor = userEvent.setup();
+  const editor = renderNew({ listSearch: '?tag=vpn' });
+  await actor.click(editor.getByRole('button', { name: 'Hủy' }));
   expect(await screen.findByText('article list ?tag=vpn')).toBeInTheDocument();
   expect(sent).toEqual([]);
 });
 
 it('asks before the tab closes once something is typed, and not after the draft is created', async () => {
-  renderNew();
-  await screen.findByLabelText('Tiêu đề');
+  const actor = userEvent.setup();
+  const editor = renderNew();
+  editor.getByLabelText('Tiêu đề');
   expect(unloadPrevented()).toBe(false);
-  await fill('Tiêu đề', 'Kết nối VPN');
+  await fill(editor, actor, 'Tiêu đề', 'Kết nối VPN');
   await waitFor(() => expect(unloadPrevented()).toBe(true));
-  await fill('Nội dung', 'Mở ứng dụng VPN rồi đăng nhập.');
-  await userEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }));
+  await fill(editor, actor, 'Nội dung', 'Mở ứng dụng VPN rồi đăng nhập.');
+  await actor.click(editor.getByRole('button', { name: 'Lưu nháp' }));
   expect(await screen.findByTestId('opened')).toBeInTheDocument();
   expect(unloadPrevented()).toBe(false);
 });
 
 it('previews the draft as readers will see it, showing HTML as text instead of running it', async () => {
-  renderNew();
-  await fill('Tiêu đề', 'Kết nối VPN');
-  await userEvent.type(screen.getByRole('combobox', { name: 'Tags' }), 'vpn,');
-  await fill('Nội dung', ['## Bước 1', '', 'Mở **VPN**.', '', '<script>window.__xss = 1</script>'].join('\n'));
-  await userEvent.click(screen.getByRole('tab', { name: 'Xem trước' }));
-  const preview = await screen.findByRole('article', { name: 'Xem trước bài viết' });
+  const actor = userEvent.setup();
+  const editor = renderNew();
+  await fill(editor, actor, 'Tiêu đề', 'Kết nối VPN');
+  await actor.click(editor.getByRole('combobox', { name: 'Tags' }));
+  await actor.paste('vpn,');
+  await fill(editor, actor, 'Nội dung', ['## Bước 1', '', 'Mở **VPN**.', '', '<script>window.__xss = 1</script>'].join('\n'));
+  await actor.click(editor.getByRole('tab', { name: 'Xem trước' }));
+  const preview = await editor.findByRole('article', { name: 'Xem trước bài viết' });
   expect(within(preview).getByRole('heading', { level: 3, name: 'Kết nối VPN' })).toBeInTheDocument();
   expect(within(preview).getByRole('heading', { level: 2, name: 'Bước 1' })).toBeInTheDocument();
   expect(within(preview).getByText('VPN', { selector: 'strong' })).toBeInTheDocument();
@@ -131,11 +145,12 @@ it('previews the draft as readers will see it, showing HTML as text instead of r
 });
 
 it('says there is nothing to preview yet, and returns to the write tab when a save fails its checks', async () => {
-  renderNew();
-  await userEvent.click(await screen.findByRole('tab', { name: 'Xem trước' }));
-  expect(await screen.findByText('Chưa có nội dung để xem trước.')).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: 'Lưu nháp' }));
-  expect(await screen.findByText('Vui lòng nhập nội dung.')).toBeVisible();
-  expect(screen.getByRole('tab', { name: 'Viết' })).toHaveAttribute('aria-selected', 'true');
+  const actor = userEvent.setup();
+  const editor = renderNew();
+  await actor.click(editor.getByRole('tab', { name: 'Xem trước' }));
+  expect(await editor.findByText('Chưa có nội dung để xem trước.')).toBeInTheDocument();
+  await actor.click(editor.getByRole('button', { name: 'Lưu nháp' }));
+  expect(await editor.findByText('Vui lòng nhập nội dung.')).toBeVisible();
+  expect(editor.getByRole('tab', { name: 'Viết' })).toHaveAttribute('aria-selected', 'true');
   expect(sent).toEqual([]);
 });

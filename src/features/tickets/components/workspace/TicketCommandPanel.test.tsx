@@ -276,3 +276,21 @@ it('explains a pause rejected for lack of permission and offers a reload', async
   await userEvent.click(screen.getByRole('button', { name: 'Tải lại' }));
   expect(onReload).toHaveBeenCalledOnce();
 });
+
+it('sends an optional resolution note when resolving a ticket', async () => {
+  const sent: { query: string | null; body: unknown }[] = [];
+  server.use(http.post(`http://localhost/api/tickets/${ticketA.id}/resolve`, async ({ request }) => {
+    sent.push({
+      query: new URL(request.url).searchParams.get('expectedRevision'),
+      body: await request.json(),
+    });
+    return HttpResponse.json({ ...ticketA, status: TicketStatus.Resolved });
+  }));
+  renderPanel(['Agent'], TicketStatus.InProgress, { assignedToId: user.userId });
+  await userEvent.click(await screen.findByRole('button', { name: /Giải quyết/ }));
+  await userEvent.type(screen.getByLabelText('Ghi chú giải quyết'), '  Đã hướng dẫn người dùng kết nối lại VPN  ');
+  await userEvent.click(screen.getByRole('button', { name: 'Xác nhận giải quyết' }));
+  await waitFor(() => expect(sent).toEqual([
+    { query: String(ticketA.revision), body: { resolutionNote: 'Đã hướng dẫn người dùng kết nối lại VPN' } },
+  ]));
+});

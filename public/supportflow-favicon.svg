@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <title>SupportFlow</title>
+  <rect width="32" height="32" rx="7" fill="#216647"/>
+  <path fill="#fffefa" d="M5 13 13 5h14l-5 5h-7l-3 3H5Zm0 7 5-5h10l3-3h4l-8 8H5Zm0 7 5-5h8l-5 5H5Z"/>
+</svg>

@@ -11,15 +11,21 @@ it('preserves every pinned numeric status', () => {
   expect(TicketStatus.Resolved).toBe(4);
   expect(TicketStatus.Cancelled).toBe(6);
 });
-it('sends server paging and preserves response metadata', async () => {
+it('sends server paging, optional query and status, and preserves response metadata', async () => {
   const result = { items: [ticketA], page: 2, pageSize: 5, totalCount: 12 };
+  const seen: Record<string, string>[] = [];
   server.use(http.get('http://localhost/api/tickets/me', ({ request }) => {
-    const url = new URL(request.url);
-    expect(url.searchParams.get('page')).toBe('2');
-    expect(url.searchParams.get('pageSize')).toBe('5');
+    seen.push(Object.fromEntries(new URL(request.url).searchParams));
     return HttpResponse.json(result);
   }));
   expect(await ticketCoreApi.getMyTickets(2, 5)).toEqual(result);
+  await ticketCoreApi.getMyTickets(1, 10, undefined, { query: '  VPN lỗi  ', status: TicketStatus.InProgress });
+  await ticketCoreApi.getMyTickets(1, 10, undefined, { query: '   ', status: null });
+  expect(seen).toEqual([
+    { page: '2', pageSize: '5' },
+    { page: '1', pageSize: '10', query: 'VPN lỗi', status: '2' },
+    { page: '1', pageSize: '10' },
+  ]);
 });
 it('creates a Submitted ticket using the exact existing payload and the idempotency key', async () => {
   const payload = { title: ticketA.title, categoryId: 'NET' as const, description: ticketA.description };
@@ -42,10 +48,48 @@ it('sends agent queue filters and omits the ones that are not set', async () => 
     seen.push(Object.fromEntries(new URL(request.url).searchParams));
     return HttpResponse.json({ items: [ticketA], page: 1, pageSize: 10, totalCount: 1 });
   }));
-  await ticketCoreApi.getAgentQueue({ scope: 'unassigned', status: TicketStatus.Submitted, category: 'NET', priority: 'P1', slaStatus: 'Breached', sortByPriority: true, page: 2, pageSize: 20 });
-  await ticketCoreApi.getAgentQueue({ scope: 'all', status: null, category: null, priority: null, slaStatus: null, sortByPriority: false, page: 1, pageSize: 10 });
+  const teamId = '00000000-0000-0000-0000-0000000000a1';
+  const assigneeId = '00000000-0000-0000-0000-0000000000b1';
+  await ticketCoreApi.getAgentQueue({
+    scope: 'unassigned',
+    status: TicketStatus.Submitted,
+    category: 'NET',
+    priority: 'P1',
+    slaStatus: 'Breached',
+    sortByPriority: true,
+    query: '  máy in  ',
+    teamId,
+    assigneeId,
+    page: 2,
+    pageSize: 20,
+  });
+  await ticketCoreApi.getAgentQueue({
+    scope: 'all',
+    status: null,
+    category: null,
+    priority: null,
+    slaStatus: null,
+    sortByPriority: false,
+    query: '   ',
+    teamId: null,
+    assigneeId: null,
+    page: 1,
+    pageSize: 10,
+  });
   expect(seen).toEqual([
-    { page: '2', pageSize: '20', scope: 'unassigned', status: '1', category: 'NET', priority: 'P1', slaStatus: 'Breached', sortByPriority: 'true' },
+    {
+      page: '2',
+      pageSize: '20',
+      scope: 'unassigned',
+      status: '1',
+      category: 'NET',
+      priority: 'P1',
+      slaStatus: 'Breached',
+      sortByPriority: 'true',
+      query: 'máy in',
+      teamId,
+      assigneeId,
+    },
     { page: '1', pageSize: '10' },
   ]);
 });
@@ -98,6 +142,7 @@ it('sends the revision the user acted on with every status and assignment comman
   await ticketCoreApi.unassignTicket(ticketA.id, 12);
   await ticketCoreApi.claimTicket(ticketA.id, 13);
   await ticketCoreApi.resolveTicket(ticketA.id, 14);
+  await ticketCoreApi.resolveTicket(ticketA.id, 14, '  Đã cấp lại chứng chỉ VPN  ');
   await ticketCoreApi.closeTicket(ticketA.id, 15);
   await ticketCoreApi.reopenTicket(ticketA.id, 16);
   await ticketCoreApi.cancelTicket(ticketA.id, 17);
@@ -106,6 +151,7 @@ it('sends the revision the user acted on with every status and assignment comman
     'unassign?expectedRevision=12 ',
     'claim?expectedRevision=13 ',
     'resolve?expectedRevision=14 ',
+    'resolve?expectedRevision=14 {"resolutionNote":"Đã cấp lại chứng chỉ VPN"}',
     'close?expectedRevision=15 ',
     'reopen?expectedRevision=16 ',
     'cancel?expectedRevision=17 ',
@@ -135,7 +181,19 @@ it('reads the SLA summary the backend evaluated, in the detail and in the queue'
     http.get('http://localhost/api/tickets/queue', () => HttpResponse.json({ items: [{ ...ticketA, sla }, ticketB], page: 1, pageSize: 10, totalCount: 2 })),
   );
   expect((await ticketCoreApi.getTicketById(ticketA.id)).sla).toEqual(sla);
-  const queue = await ticketCoreApi.getAgentQueue({ scope: 'all', status: null, category: null, priority: null, slaStatus: null, sortByPriority: false, page: 1, pageSize: 10 });
+  const queue = await ticketCoreApi.getAgentQueue({
+    scope: 'all',
+    status: null,
+    category: null,
+    priority: null,
+    slaStatus: null,
+    sortByPriority: false,
+    query: '',
+    teamId: null,
+    assigneeId: null,
+    page: 1,
+    pageSize: 10,
+  });
   expect(queue.items[0]?.sla?.overallStatus).toBe('AtRisk');
   // No SLA from the backend stays absent: the client never invents one.
   expect(queue.items[1]?.sla).toBeUndefined();
@@ -174,5 +232,30 @@ it('pauses a ticket with the status and revision in the body, and resumes it wit
     'pending? {"status":3,"expectedRevision":21}',
     'pending? {"status":9,"expectedRevision":22}',
     'resume?expectedRevision=23 ',
+  ]);
+});
+
+it('reads similar tickets, sends manual triage codes, and reads SLA policies', async () => {
+  const triageBodies: unknown[] = [];
+  server.use(
+    http.get(`http://localhost/api/tickets/${ticketA.id}/similar`, ({ request }) => {
+      expect(new URL(request.url).searchParams.get('limit')).toBe('5');
+      return HttpResponse.json([ticketB]);
+    }),
+    http.post(`http://localhost/api/tickets/${ticketA.id}/triage`, async ({ request }) => {
+      triageBodies.push(await request.json());
+      return HttpResponse.json({ ...ticketA, impact: 'High', urgency: 'Medium', priority: 'P2' });
+    }),
+    http.get('http://localhost/api/sla-policies', () => HttpResponse.json([
+      { priority: 'P1', firstResponseMinutes: 60, resolutionMinutes: 240 },
+    ])),
+  );
+
+  expect(await ticketCoreApi.getSimilarTickets(ticketA.id, 5)).toEqual([ticketB]);
+  const triaged = await ticketCoreApi.triageTicket(ticketA.id, { impact: 'High', urgency: 'Medium', expectedRevision: 3 });
+  expect(triaged.priority).toBe('P2');
+  expect(triageBodies).toEqual([{ impact: 2, urgency: 1, expectedRevision: 3 }]);
+  expect(await ticketCoreApi.getSlaPolicies()).toEqual([
+    { priority: 'P1', firstResponseMinutes: 60, resolutionMinutes: 240 },
   ]);
 });

@@ -1,5 +1,5 @@
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
-import type { AgentQueueFilters } from '../model/ticket.types';
+import type { AgentQueueFilters, TicketStatus } from '../model/ticket.types';
 
 const mine = (version: number) => ['tickets', version, 'mine'] as const;
 const queueAll = (version: number) => ['tickets', version, 'queue'] as const;
@@ -11,10 +11,24 @@ export type TicketChange = 'state' | 'publicComment' | 'internalNote' | 'attachm
 export const ticketKeys = {
   session: (version: number) => ['tickets', version] as const,
   mine,
-  list: (version: number, page: number, pageSize: number) => [...mine(version), { page, pageSize }] as const,
+  list: (version: number, page: number, pageSize: number, filters?: { query?: string; status?: TicketStatus | null }) => {
+    const query = filters?.query?.trim() ?? '';
+    const status = filters?.status ?? null;
+    return [
+      ...mine(version),
+      {
+        page,
+        pageSize,
+        ...(query ? { query } : {}),
+        ...(status === null ? {} : { status }),
+      },
+    ] as const;
+  },
   queueAll,
   queue: (version: number, filters: AgentQueueFilters) => [...queueAll(version), { ...filters }] as const,
+  slaPolicies: (version: number) => ['tickets', version, 'sla-policies'] as const,
   detail: (version: number, id: string) => ['tickets', version, 'detail', id] as const,
+  similar: (version: number, id: string, limit = 5) => ['tickets', version, 'similar', id, limit] as const,
   attachments: (version: number, id: string) => ['tickets', version, 'attachments', id] as const,
   timeline: (version: number, id: string) => ['tickets', version, 'timeline', id] as const,
   /** Prefix shared by every write to one ticket, so pending writes can be found per ticket. */
